@@ -16,6 +16,10 @@ your own numbers rather than fixed prices: **always check the provider's own pri
   same page. Your provider's bill is the real number.
 - **Budgets:** team tasks and coding-agent jobs can have a token or dollar limit. At the limit she
   stops cleanly, says so, and offers *Continue with more budget*.
+- A turn's token budget estimates the main model's usage when the provider gives no token counts.
+  Usage reported by a helper on the same step still counts toward the budget.
+- **Usage details** on the budget card shows provider-reported tokens, estimated tokens, the API
+  cost estimate, subscription calls and API calls with unknown cost.
 - Most providers also let you set a monthly spending limit on the key itself. Do that too.
 
 ## Spend control: prices, limits, Token Saver

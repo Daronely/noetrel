@@ -164,7 +164,7 @@ test('T207a wiring: the feature, its tools, the tick jobs, the web markup', () =
   assert.match(app, /else if \(\/\^project\(:\\d\+\(:\[a-z\]\+\)\?\)\?\$\/\.test\(v\)\)/, '#view=project, #view=project:<id> and #view=project:<id>:<tab>');
   assert.match(app, /import \{ fillFromMine as fillStarterMine, initProjectHome, loadProjectHomeSettings, makeFromMine as makeStarterFromMine \} from '\.\/project-home\.js';/);
   // T209 E: the owner's project opens on the asked tab, else the one remembered for it, else Overview.
-  assert.match(src('web/project-tabs.js'), /selectTab\(pickTab\(page\.shown, want, page\.owner \? remembered\(page\.id\) : '', 'overview'\), \{ keep: !want \}\);/, 'a project opens on its home');
+  assert.match(src('web/project-tabs.js'), /selectTab\(pickTab\(page\.shown, want, page\.owner \? remembered\(page\.id\) : '', 'overview'\), \{ keep: !want, route: false \}\);/, 'a project opens on its home without adding a history entry during rendering');
   assert.match(src('web/today.js'), /\{ id: 'td-devlog', section: 'work', sizes: \['S', 'M'\], size: 'M', ownerOnly: true \}/);
   assert.match(src('src/today-layout.ts'), /\{ id: 'td-devlog', section: 'work', sizes: \['S', 'M'\], size: 'M', ownerOnly: true \}/);
 });

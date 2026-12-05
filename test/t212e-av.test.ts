@@ -5,7 +5,7 @@
 // yes, members 403, demo 404) and her tools. No real FFmpeg, ComfyUI, voice or model runs here.
 import assert from 'node:assert/strict';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import test from 'node:test';
 import { avTools, cappedArgs, dubArgs, formatFilter, loopArgs, parseProbe, renderArgs, runCapped, spreadCaptions, toSrt, oneAtATime, type AvRun } from '../src/av/ffmpeg.ts';
 import { avJob, avPrefs, setAvPrefs, waitAvJob, type AvJob } from '../src/av/core.ts';
@@ -20,7 +20,7 @@ import { setGpuQueue, type GpuGate, type GpuRunSpec, type GpuSlot } from '../src
 import { LibraryStore } from '../src/library/store.ts';
 import { createAvTools } from '../src/tools/av.ts';
 import { FEATURES } from '../src/features/index.ts';
-import { listen, makeApp, readBody, tempDir, type TestApp } from './helpers.ts';
+import { listen, makeApp, mockDefaultComfyOffline, readBody, tempDir, type TestApp } from './helpers.ts';
 import { routeServer } from './helpers/route.ts';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -431,6 +431,7 @@ test('t212e A5: two-voice audio from a document: a script, two voices joined (di
 // ---------- routes, tools, the feature -------------------------------------------------------------------
 
 test('t212e routes: the owner gets the place; GPU work without a host answers the connect state; members 403, the demo refused', async (t) => {
+  mockDefaultComfyOffline(t);
   const s = await routeServer(t, { setup: (app) => ((app as Any).library = new LibraryStore(app.store.db, app.dataDir)) });
   const home = await s.call('/av');
   assert.equal(home.status, 200);
@@ -447,6 +448,85 @@ test('t212e routes: the owner gets the place; GPU work without a host answers th
   assert.equal((await member.call('/av')).status, 403);
   const demo = await routeServer(t, { mode: 'demo' });
   assert.ok([403, 404].includes((await demo.call('/av')).status), 'the demo never gets it');
+});
+
+test('t212e routes: the owner can seek in a media file with byte ranges', async (t) => {
+  const s = await routeServer(t, { setup: (app) => ((app as Any).library = new LibraryStore(app.store.db, app.dataDir)) });
+  const bytes = readFileSync(new URL('./fixtures/alive/idle-256.mp4', import.meta.url));
+  const sound = wav(30);
+  const lib = s.app.library!;
+  const videoId = lib.add({ name: 'seek.mp4', bytes, keep: true, learn: false }).id;
+  const audioId = lib.add({ name: 'seek.wav', bytes: sound, keep: true, learn: false }).id;
+  const path = (id: number) => `${s.base}/api/av/file/${id}`;
+  const get = (range?: string, ifRange?: string, id = videoId) => fetch(path(id), { headers: {
+    authorization: `Bearer ${s.auth.newToken}`,
+    ...(range === undefined ? {} : { range }),
+    ...(ifRange === undefined ? {} : { 'if-range': ifRange }),
+  } });
+  for (const [range, start, end] of [['bytes=0-1', 0, 1], ['bytes=-4', bytes.length - 4, bytes.length - 1], ['bytes=8-', 8, bytes.length - 1]] as const) {
+    const part = await get(range);
+    assert.equal(part.status, 206);
+    assert.equal(part.headers.get('accept-ranges'), 'bytes');
+    assert.equal(part.headers.get('content-range'), `bytes ${start}-${end}/${bytes.length}`);
+    assert.equal(part.headers.get('content-length'), String(end - start + 1));
+    assert.equal(part.headers.get('content-type'), 'video/mp4');
+    assert.equal(part.headers.get('cache-control'), 'private, no-store');
+    assert.deepEqual(Buffer.from(await part.arrayBuffer()), bytes.subarray(start, end + 1));
+  }
+  const audio = await get('bytes=8-11', undefined, audioId);
+  assert.equal(audio.status, 206);
+  assert.equal(audio.headers.get('content-type'), 'audio/wav');
+  assert.equal(audio.headers.get('content-range'), `bytes 8-11/${sound.length}`);
+  assert.deepEqual(Buffer.from(await audio.arrayBuffer()), sound.subarray(8, 12));
+  const impossible = await get(`bytes=${bytes.length}-`);
+  assert.equal(impossible.status, 416);
+  assert.equal(impossible.headers.get('content-range'), `bytes */${bytes.length}`);
+  assert.equal((await impossible.arrayBuffer()).byteLength, 0);
+  for (const [range, ifRange] of [[undefined, undefined], ['bytes=0-1,3-4', undefined], ['bytes=0-1', '"previous-version"']]) {
+    const full = await get(range, ifRange);
+    assert.equal(full.status, 200);
+    assert.deepEqual(Buffer.from(await full.arrayBuffer()), bytes);
+  }
+  assert.equal((await fetch(path(videoId), { headers: { range: 'bytes=0-1' } })).status, 401);
+  const member = await routeServer(t, { mode: 'member', setup: (app) => ((app as Any).library = new LibraryStore(app.store.db, app.dataDir)) });
+  const memberId = addVideo(member.app, 'seek.mp4');
+  assert.equal((await member.call(`/av/file/${memberId}`, { headers: { range: 'bytes=0-1' } })).status, 403);
+});
+
+test('t212e routes: only an animated WebP video gets the animatedImage preview flag', async (t) => {
+  const s = await routeServer(t, { setup: (app) => ((app as Any).library = new LibraryStore(app.store.db, app.dataDir)) });
+  const lib = s.app.library!;
+  // Two real 2×2 WebP animations and one still. The Library title has no file extension.
+  const animatedClip = Buffer.from('UklGRoQAAABXRUJQVlA4WAoAAAACAAAAAQAAAQAAQU5JTQYAAAAAAAAAAQBBTk1GKAAAAAAAAAAAAAEAAAEAAGQAAAJWUDhMDwAAAC8BQAAABxD9j/4HIqL/AQBBTk1GKAAAAAAAAAAAAAEAAAEAAGQAAABWUDhMDwAAAC8BQAAABxDR//4HIqL/AQA=', 'base64');
+  const animatedPicture = Buffer.from('UklGRoQAAABXRUJQVlA4WAoAAAACAAAAAQAAAQAAQU5JTQYAAAAAAAAAAQBBTk1GKAAAAAAAAAAAAAEAAAEAAGQAAAJWUDhMDwAAAC8BQAAAB1DAiP4HIqL/AQBBTk1GKAAAAAAAAAAAAAEAAAEAAGQAAABWUDhMEAAAAC8BQAAAB9D//kf/AxHR/wA=', 'base64');
+  const stillPicture = Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAfQ//73v/+BiOh/AAA=', 'base64');
+  const add = (name: string, bytes: Buffer, kind: 'image' | 'video') => {
+    const { id } = lib.add({ name, bytes, keep: true, learn: false });
+    lib.setRead(id, { kind, title: 'Extensionless title', parts: [], warnings: [] });
+    return id;
+  };
+  const clip = add('clip.webp', animatedClip, 'video');
+  const picture = add('art.webp', animatedPicture, 'image');
+  const still = add('still.webp', stillPicture, 'video');
+  const spoof = add('wrong.webp', wav(20), 'video');
+  const mp4 = add('movie.mp4', readFileSync(new URL('./fixtures/alive/idle-256.mp4', import.meta.url)), 'video');
+  const list = await s.call('/av/items');
+  assert.equal(list.status, 200);
+  const items = list.json.items as { id: number; name: string; fileName: string; kind: string; animatedImage?: boolean }[];
+  const item = items.find((video) => video.id === clip)!;
+  assert.equal(item.name, 'Extensionless title');
+  assert.equal(item.fileName, 'clip.webp');
+  assert.equal(item.kind, 'video');
+  assert.equal(item.animatedImage, true);
+  assert.ok(!items.some((video) => video.id === picture));
+  for (const id of [still, spoof, mp4]) {
+    assert.ok(items.some((video) => video.id === id));
+    assert.equal(items.find((video) => video.id === id)?.animatedImage, undefined);
+  }
+  const preview = await fetch(`${s.base}/api/av/file/${clip}`, { headers: { authorization: `Bearer ${s.auth.newToken}` } });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.headers.get('content-type'), 'image/webp');
+  assert.deepEqual(Buffer.from(await preview.arrayBuffer()), animatedClip);
 });
 
 test('t212e the feature and her tools: one place under More after Create, six owner tools, settings kept per owner', (t) => {

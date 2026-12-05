@@ -151,7 +151,7 @@ function drawTop(p, d) {
   const top = $('#pe-top');
   const home = $('#pp-home');
   // T209 E: the page's header shows the same health as a dot (web/project-tabs.js).
-  document.dispatchEvent(new CustomEvent('pe-health', { detail: { id: p.id, level: d.health.level, line: healthLine(d.health) } }));
+  document.dispatchEvent(new CustomEvent('pe-health', { detail: { id: p.id, level: d.health.level, line: healthLine(d.health), nextKey: d.health.next?.key } }));
   home?.classList.toggle('pe-simple', d.view === 'simple');
   const row = node('div', 'pe-health');
   const dot = node('span', `pe-dot pe-${d.health.level}`);
@@ -882,7 +882,7 @@ export function projectEaseEvent(type, data) {
   if (!shown) return;
   const page = $('#project-page');
   const home = $('#pp-home');
-  if (!page?.open || !home || home.hidden) return;
+  if (!page || page.hidden || !home || home.hidden) return;
   const p = ctx.project();
   if (!p || p.id !== shown.id) return;
   if (type === 'project' || type === 'brief') {

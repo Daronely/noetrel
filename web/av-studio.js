@@ -5,18 +5,23 @@
 // is ready (web/gpu-connect.js); the rest of the page keeps working. Every word through t().
 import { serverText, t } from './naming.js';
 import { renderGpuConnect } from './gpu-connect.js';
+import { createAvCapture } from './av-capture.js';
 
 const $ = (s) => document.querySelector(s);
 const TABS = ['video', 'tutorial', 'music', 'voice', 'talk'];
 let tab = 'video';
-let ctx = { api: null };
+let ctx = { openPage: () => {}, navigate: () => {} };
 let items = [];
 let langs = [];
 let jobTimer = 0;
+let jobRequest = 0;
+let pageRequest = 0;
+let latestJobs = [];
+let clipReady = false;
+let clipHostRequest = 0;
 const trim = { start: null, end: null };
 let steps = [];
-let recorder = null;
-let chunks = [];
+const capture = createAvCapture();
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -73,16 +78,49 @@ const STEP = {
   'Starting…': () => t('Starting…'),
   'Translating…': () => t('Translating…'),
   'Waiting for its turn on the GPU…': () => t('Waiting for its turn on the GPU…'),
+  'Waiting for ComfyUI…': () => t('Waiting for ComfyUI…'),
+  'Working…': () => t('Working…'),
   'Writing the script…': () => t('Writing the script…'),
 };
 const STATUS = { done: () => t('Done.'), cancelled: () => t('Stopped; nothing was saved.') };
+function paintLatestMedia() {
+  const box = $('#av-media-preview');
+  const ids = latestJobs.filter((job) => job.status === 'done').flatMap((job) => job.made ?? []);
+  const item = ids.map((id) => items.find((media) => media.id === id)).find((media) => media?.kind === 'video' || media?.kind === 'audio');
+  if (box.dataset.item === String(item?.id ?? '')) return;
+  box.dataset.item = String(item?.id ?? '');
+  box.replaceChildren();
+  box.hidden = !item;
+  $('#av-preview-jump').hidden = !item;
+  if (!item) return;
+  const preview = item.animatedImage ? el('img', 'av-preview') : el(item.kind === 'video' ? 'video' : 'audio', item.kind === 'video' ? 'av-preview' : 'av-audio');
+  preview.src = fileUrl(item.id);
+  if (item.animatedImage) preview.alt = item.name;
+  else {
+    preview.controls = true;
+    preview.preload = item.kind === 'video' ? 'metadata' : 'none';
+    preview.setAttribute('aria-label', item.name);
+  }
+  const title = el('strong', '', item.name);
+  title.dataset.raw = '';
+  const heading = el('h2', '', t('Preview'));
+  heading.tabIndex = -1;
+  const download = el('a', 'small', t('Download'));
+  download.href = fileUrl(item.id);
+  download.download = item.fileName || item.name;
+  const fallback = el('p', 'small muted');
+  fallback.setAttribute('role', 'status');
+  preview.addEventListener('error', () => { fallback.textContent = t('Preview unavailable. Download this file to play it.'); });
+  box.append(heading, title, preview, fallback, download);
+}
 function jobRow(j) {
   const row = el('div', 'av-job');
+  row.dataset.jobId = j.id;
   const head = el('div', 'av-job-head');
   const label = el('span', 'av-job-label', `${KIND[j.kind]?.() ?? ''} · ${j.label}`);
   label.dataset.raw = '';
   head.append(label);
-  if (j.status === 'running') head.append(btn(t('Stop'), 'ghost small', () => void stopJob(j.id)));
+  if (j.status === 'running') head.append(btn(t('Stop'), 'ghost small av-stop-job', () => void stopJob(j.id)));
   row.append(head);
   if (j.status === 'running') {
     const step = el('span', 'muted small', STEP[j.step]?.() ?? j.step);
@@ -91,6 +129,7 @@ function jobRow(j) {
       const p = el('progress');
       p.max = 1;
       p.value = j.progress;
+      p.setAttribute('aria-label', j.label);
       row.append(p);
     }
   } else if (j.status === 'failed') {
@@ -116,25 +155,38 @@ async function stopJob(id) {
   void loadJobs();
 }
 async function loadJobs() {
+  if ($('#av')?.hidden) return;
+  const request = ++jobRequest;
   let d;
   try {
     d = await api('/av/jobs');
   } catch {
+    if (request === jobRequest && !$('#av').hidden) {
+      clearTimeout(jobTimer);
+      jobTimer = setTimeout(() => void loadJobs(), 5000);
+    }
     return;
   }
+  if (request !== jobRequest || $('#av').hidden) return;
   const box = $('#av-jobs');
+  const focused = document.activeElement?.closest('.av-stop-job')?.closest('[data-job-id]')?.dataset.jobId;
+  const completedMusic = d.jobs.some((job) => ['song', 'stems', 'loop'].includes(job.kind) && job.status === 'done' && !latestJobs.some((old) => old.id === job.id && old.status === 'done'));
+  latestJobs = d.jobs;
   box.replaceChildren(...(d.jobs.length ? d.jobs.slice(0, 12).map(jobRow) : [el('p', 'muted small', t('Nothing made yet.'))]));
+  if (focused) {
+    const row = [...box.children].find((child) => child.dataset.jobId === focused);
+    const target = row?.querySelector('.av-stop-job, a') ?? $('#av-output-title');
+    target.focus({ preventScroll: true });
+  }
+  paintLatestMedia();
   clearTimeout(jobTimer);
-  if (d.jobs.some((j) => j.status === 'running')) jobTimer = setTimeout(() => void refresh(), 2000);
-  else if (d.jobs.some((j) => j.made?.length && !items.some((x) => j.made.includes(x.id)))) void loadItems().then(paintPickers);
-}
-async function refresh() {
-  if (!$('#av')?.open) return;
-  const before = items.length;
-  await loadJobs();
-  if (tab === 'music') void loadTracks();
-  await loadItems();
-  if (items.length !== before) paintPickers();
+  if (d.jobs.some((j) => j.status === 'running')) jobTimer = setTimeout(() => void loadJobs(), 2000);
+  const knownItems = new Set(items.map((item) => item.id));
+  if (d.jobs.some((j) => j.made?.some((id) => !knownItems.has(id)))) {
+    await loadItems();
+    if (request === jobRequest && !$('#av').hidden) paintPickers();
+  }
+  if (completedMusic && tab === 'music' && !$('#av').hidden) void loadTracks();
 }
 /** A job came back: started, or the GPU host is missing (the connect card). */
 function started(r, gpuBox, kind) {
@@ -148,7 +200,11 @@ function started(r, gpuBox, kind) {
 }
 async function showGpu(box, kind) {
   if (!box) return;
-  const r = await renderGpuConnect(box, kind, { onReady: () => void openAv(tab) });
+  const request = pageRequest;
+  const expectedTab = kind === 'music' ? 'music' : 'voice';
+  const r = await renderGpuConnect(box, kind, { onReady: () => {
+    if (request === pageRequest && !$('#av').hidden && tab === expectedTab) void showTab(expectedTab);
+  } });
   box.hidden = r.ok;
 }
 
@@ -157,7 +213,7 @@ async function loadItems() {
   try {
     items = (await api('/av/items')).items;
   } catch {
-    items = [];
+    // Keep the draft's source choices during a transient refresh error.
   }
 }
 function fill(select, list, empty) {
@@ -177,6 +233,7 @@ function paintPickers() {
   fill($('#av-e-music'), sounds, t('No music'));
   fill($('#av-t-pick'), videos, t('Pick a recording'));
   fill($('#av-d-video'), videos, t('Pick a video'));
+  paintLatestMedia();
   paintParts(videos);
   paintDocs();
 }
@@ -221,14 +278,46 @@ function paintParts(videos) {
   }
 }
 async function makeClip() {
+  if (!clipReady) return toggleClipSetup();
   const prompt = $('#av-clip-prompt').value.trim();
   if (!prompt) return say(t('Say what the clip should show.'), true);
   try {
     const r = await api('/av/clip', { method: 'POST', body: { prompt, seconds: Number($('#av-clip-seconds').value) } });
-    if (r.gpu) return started(r, $('#av-clip-gpu'), 'video');
+    if (r.gpu) {
+      toggleClipSetup(true);
+      return checkClipHost();
+    }
     say(t('The clip is being made on your GPU host. It shows in the Library when it is done (Library → Pictures and video).'));
+    void loadJobs();
   } catch (err) {
     say(err.message, true);
+  }
+}
+
+function toggleClipSetup(open = $('#av-clip-setup').hidden) {
+  $('#av-clip-setup').hidden = !open;
+  $('#av-clip-go').setAttribute('aria-expanded', String(open));
+  if (open) $('#av-clip-gpu input')?.focus();
+}
+
+async function checkClipHost() {
+  const action = $('#av-clip-go');
+  const request = ++clipHostRequest;
+  const focusWasInSetup = $('#av-clip-setup').contains(document.activeElement);
+  action.disabled = true;
+  const r = await renderGpuConnect($('#av-clip-gpu'), 'video', { onReady: () => void checkClipHost() });
+  if (request !== clipHostRequest) return;
+  clipReady = r.ok;
+  action.textContent = r.ok ? t('Make the clip') : t('Connect GPU host');
+  action.disabled = false;
+  if (r.ok) {
+    $('#av-clip-setup').hidden = true;
+    action.removeAttribute('aria-expanded');
+    action.removeAttribute('aria-controls');
+    if (focusWasInSetup && !$('#av').hidden && tab === 'video') action.focus();
+  } else {
+    action.setAttribute('aria-controls', 'av-clip-setup');
+    action.setAttribute('aria-expanded', String(!$('#av-clip-setup').hidden));
   }
 }
 async function makeVideo() {
@@ -289,33 +378,33 @@ async function upload(blob, name, kind) {
   say(t('Kept in the Library.'));
   return d.item;
 }
-async function recordScreen() {
+function recordScreen() {
   if (!navigator.mediaDevices?.getDisplayMedia) return say(t('This browser cannot record the screen. Upload a recording instead.'), true);
-  try {
-    const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
-    chunks = [];
-    recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm' });
-    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    recorder.onstop = async () => {
-      for (const tr of stream.getTracks()) tr.stop();
-      $('#av-t-rec').hidden = false;
-      $('#av-t-stop').hidden = true;
+  return capture.start({
+    source: () => navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true }),
+    format: () => ({ mimeType: ['video/webm;codecs=vp9', 'video/webm', 'video/mp4'].find((type) => MediaRecorder.isTypeSupported(type)) }),
+    interval: 1000,
+    state: (phase) => updateCaptureButtons('t', phase, t('Recording. Press Stop and keep it when you are done.')),
+    failed: () => say(t('The recording did not start.'), true),
+    async keep(blob) {
       try {
-        const item = await upload(new Blob(chunks, { type: 'video/webm' }), t('Screen recording'), 'recording');
+        const item = await upload(blob, t('Screen recording'), 'recording');
         $('#av-t-pick').value = String(item.id);
         pickRecording();
       } catch (err) {
         say(err.message, true);
       }
-    };
-    stream.getVideoTracks()[0]?.addEventListener('ended', () => recorder?.state === 'recording' && recorder.stop());
-    recorder.start(1000);
-    $('#av-t-rec').hidden = true;
-    $('#av-t-stop').hidden = false;
-    say(t('Recording. Press Stop and keep it when you are done.'));
-  } catch {
-    say(t('The recording did not start.'), true);
-  }
+    },
+  });
+}
+
+function updateCaptureButtons(kind, phase, message) {
+  const start = $(`#av-${kind}-rec`);
+  const stop = $(kind === 't' ? '#av-t-stop' : '#av-v-rec-stop');
+  start.hidden = phase === 'recording';
+  start.disabled = phase === 'starting';
+  stop.hidden = phase !== 'recording';
+  if (phase === 'recording') say(message);
 }
 async function makeTutorial() {
   const id = Number($('#av-t-pick').value);
@@ -335,6 +424,7 @@ async function loadTracks() {
   } catch (err) {
     return say(err.message, true);
   }
+  if ($('#av').hidden || tab !== 'music') return;
   const gpuBox = $('#av-m-gpu');
   if (d.caps.gpu) await showGpu(gpuBox, 'music');
   else gpuBox.hidden = true;
@@ -343,7 +433,20 @@ async function loadTracks() {
   if (d.caps.yue) eng.push('YuE');
   $('#av-m-engines').textContent = d.caps.gpu ? '' : eng.length ? `${t('On your GPU host')}: ${eng.join(', ')}${d.caps.stems ? ` · ${t('Stems can be split')}` : ''}` : t('Neither ACE-Step nor YuE is installed on the GPU host. Add them with ComfyUI Manager.');
   const box = $('#av-m-tracks');
-  box.replaceChildren(...(d.tracks.length ? d.tracks.map((tr) => trackRow(tr, Boolean(d.caps.stems))) : [el('p', 'muted small', t('No tracks yet.'))]));
+  if (!d.tracks.length) {
+    box.replaceChildren(el('p', 'muted small', t('No tracks yet.')));
+    return;
+  }
+  const stems = Boolean(d.caps.stems);
+  const old = new Map([...box.children].map((row) => [row.dataset.trackKey, row]));
+  for (const [index, track] of d.tracks.entries()) {
+    const key = `${track.id}:${stems}`;
+    const row = old.get(key) ?? trackRow(track, stems);
+    row.dataset.trackKey = key;
+    if (row !== box.children[index]) box.insertBefore(row, box.children[index] ?? null);
+    old.delete(key);
+  }
+  for (const row of old.values()) row.remove();
 }
 const TRACK_KIND = { song: () => t('Song'), stem: () => t('Stem'), loop: () => t('Loop') };
 function trackRow(tr, stems) {
@@ -434,26 +537,15 @@ async function saveOwnerVoice(blob) {
     say(err.message, true);
   }
 }
-async function recordVoice() {
+function recordVoice() {
   if (!$('#av-v-consent').checked) return say(t('Tick the line that says it is your own voice first.'), true);
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    chunks = [];
-    recorder = new MediaRecorder(stream);
-    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    recorder.onstop = () => {
-      for (const tr of stream.getTracks()) tr.stop();
-      $('#av-v-rec').hidden = false;
-      $('#av-v-rec-stop').hidden = true;
-      void saveOwnerVoice(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }));
-    };
-    recorder.start(500);
-    $('#av-v-rec').hidden = true;
-    $('#av-v-rec-stop').hidden = false;
-    say(t('Recording. Read the passage, then press Stop and keep it.'));
-  } catch {
-    say(t('The microphone did not start.'), true);
-  }
+  return capture.start({
+    source: () => navigator.mediaDevices.getUserMedia({ audio: true }),
+    interval: 500,
+    state: (phase) => updateCaptureButtons('v', phase, t('Recording. Read the passage, then press Stop and keep it.')),
+    failed: () => say(t('The microphone did not start.'), true),
+    keep: saveOwnerVoice,
+  });
 }
 async function voiceCall(path, body, gpuKind) {
   try {
@@ -500,7 +592,9 @@ async function makeTalk() {
 
 // ---------- the place -------------------------------------------------------------------------------
 async function showTab(which) {
-  tab = TABS.includes(which) ? which : 'video';
+  const next = TABS.includes(which) ? which : 'video';
+  if (next !== tab) capture.stop();
+  tab = next;
   for (const b of document.querySelectorAll('[data-av-tab]')) {
     const on = b.dataset.avTab === tab;
     b.setAttribute('aria-selected', String(on));
@@ -508,10 +602,7 @@ async function showTab(which) {
   }
   for (const id of TABS) $(`#av-${id}`).hidden = id !== tab;
   say('');
-  if (tab === 'video') {
-    const r = await renderGpuConnect($('#av-clip-gpu'), 'video', { onReady: () => void showTab('video') });
-    $('#av-clip-gpu').hidden = r.ok;
-  }
+  if (tab === 'video') await checkClipHost();
   if (tab === 'music') await loadTracks();
   if (tab === 'voice') await loadVoice();
   if (tab === 'talk') await paintDocs();
@@ -519,14 +610,16 @@ async function showTab(which) {
 
 /** Opens the place (`av:music` and the like from a link). */
 export async function openAv(which) {
-  const dlg = $('#av');
-  if (!dlg.open) dlg.showModal();
+  const request = ++pageRequest;
+  ctx.openPage();
+  const activeTab = showTab(which ?? tab);
   let d = null;
   try {
     d = await api('/av');
   } catch (err) {
-    say(err.message, true);
+    if (request === pageRequest) say(err.message, true);
   }
+  if (request !== pageRequest) return;
   if (d) {
     langs = d.langs;
     $('#av-noffmpeg').hidden = d.ffmpeg;
@@ -545,8 +638,9 @@ export async function openAv(which) {
     }
   }
   await loadItems();
+  if (request !== pageRequest) return;
   paintPickers();
-  await showTab(which ?? tab);
+  await activeTab;
   void loadJobs();
 }
 
@@ -555,20 +649,27 @@ export function initAvStudio(c = {}) {
   // The engines are product names, the same in every language.
   const engine = $('#av-m-engine');
   if (engine && engine.options.length < 2) engine.append(new Option('ACE-Step', 'ace'), new Option('YuE', 'yue'));
-  for (const b of document.querySelectorAll('[data-av-tab]')) b.addEventListener('click', () => void showTab(b.dataset.avTab));
+  function selectTab(which) {
+    ctx.navigate(which);
+    return showTab(which);
+  }
+  for (const b of document.querySelectorAll('[data-av-tab]')) b.addEventListener('click', () => void selectTab(b.dataset.avTab));
   $('#av-tabs')?.addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    const i = TABS.indexOf(tab);
-    const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+    const advance = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 }[e.key];
+    const i = e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : (TABS.indexOf(tab) + advance + TABS.length) % TABS.length;
+    const next = TABS[i];
+    if (!next) return;
     e.preventDefault();
-    void showTab(next).then(() => document.querySelector(`[data-av-tab="${next}"]`)?.focus());
+    void selectTab(next);
+    $(`[data-av-tab="${next}"]`)?.focus();
   });
   $('#av-clip-go')?.addEventListener('click', () => void makeClip());
+  $('#av-preview-jump')?.addEventListener('click', () => $('#av-media-preview h2')?.focus());
   $('#av-e-go')?.addEventListener('click', () => void makeVideo());
   $('#av-e-captions')?.addEventListener('change', () => ($('#av-e-captext-row').hidden = $('#av-e-captions').value !== 'text'));
   $('#av-t-pick')?.addEventListener('change', pickRecording);
   $('#av-t-rec')?.addEventListener('click', () => void recordScreen());
-  $('#av-t-stop')?.addEventListener('click', () => recorder?.state === 'recording' && recorder.stop());
+  $('#av-t-stop')?.addEventListener('click', () => capture.stop(true));
   $('#av-t-file')?.addEventListener('change', async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
@@ -607,7 +708,7 @@ export function initAvStudio(c = {}) {
     }
   });
   $('#av-v-rec')?.addEventListener('click', () => void recordVoice());
-  $('#av-v-rec-stop')?.addEventListener('click', () => recorder?.state === 'recording' && recorder.stop());
+  $('#av-v-rec-stop')?.addEventListener('click', () => capture.stop(true));
   $('#av-v-file')?.addEventListener('change', (e) => {
     const f = e.target.files?.[0];
     if (f) void saveOwnerVoice(f);
@@ -636,9 +737,14 @@ export function initAvStudio(c = {}) {
   });
   $('#av-p-source')?.addEventListener('change', () => void paintDocs());
   $('#av-p-go')?.addEventListener('click', () => void makeTalk());
-  $('#av')?.addEventListener('close', () => {
+  $('#av')?.addEventListener('workspaceclose', () => {
+    pageRequest++;
+    jobRequest++;
+    $('#av-clip-setup').hidden = true;
+    if (!clipReady) $('#av-clip-go').setAttribute('aria-expanded', 'false');
     clearTimeout(jobTimer);
-    if (recorder?.state === 'recording') recorder.stop();
+    for (const media of $('#av').querySelectorAll('audio, video')) media.pause();
+    capture.stop();
   });
   for (const id of ['#av-s-minutes', '#av-s-cores', '#av-s-voice', '#av-s-burn']) $(id)?.addEventListener('change', () => void saveSettings());
 }

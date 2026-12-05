@@ -13,6 +13,9 @@ At the top is a greeting with her face and mood. Under it are **Plan my day with
 **Customise** and a line saying when the page was last updated. Then come five sections, always in
 this order unless you change it:
 
+The first view also shows approvals and running work. Open either to see its details in Runs and
+approvals. The next agenda item opens your Calendar or Planner.
+
 | Section | Tiles |
 |---|---|
 | **Your day** | *Your day*: one timeline of today's calendar events, reminders, to-dos with a time and leave-by times, with a *Now* marker and a ring for what you finished today. *Weather* for the place of your morning briefing. *Coming up*: the next 7 days of events, dates she remembered and birthdays from your People cards. |

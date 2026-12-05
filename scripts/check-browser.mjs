@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve, join, isAbsolute } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { startBrowserFixture } from '../test/fixtures/q4-browser.ts';
 
@@ -120,6 +120,155 @@ try {
     await page.screenshot({ path: join(output, `operations-${theme}-${width}.png`), fullPage: true });
     report.layouts.push({ theme, width, overflow });
   }
+  await page.keyboard.press('Escape');
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
+    await page.evaluate(() => { location.hash = '#view=images'; });
+    const studio = page.locator('#images');
+    const start = studio.getByRole('button', { name: 'Connect GPU host', exact: true });
+    await start.waitFor();
+    assert.equal(await studio.evaluate(el => el.localName), 'main');
+    assert.equal(await studio.evaluate(el => el.scrollWidth <= el.clientWidth), true, `Image Studio must fit ${width}px`);
+    assert.equal(await page.locator('#main').evaluate(el => getComputedStyle(el).visibility), 'hidden');
+    await start.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(output, `image-studio-${width}.png`) });
+    const help = studio.locator('label:has(#is-prompt) .tip');
+    await help.click();
+    const card = page.locator('#active-tip-card');
+    await card.waitFor();
+    assert.equal(await help.getAttribute('aria-describedby'), 'active-tip-card');
+    await page.keyboard.press('Escape');
+    await card.waitFor({ state: 'hidden' });
+    await studio.locator('#is-prompt').fill('Synthetic observatory draft');
+    await studio.getByRole('tab', { name: 'History', exact: true }).click();
+    assert.equal(new URL(page.url()).hash, '#view=images:history');
+    await page.goBack();
+    assert.equal(await studio.locator('#is-prompt').inputValue(), 'Synthetic observatory draft');
+    await start.click();
+    await studio.getByRole('button', { name: 'Save and test', exact: true }).waitFor();
+    await studio.locator('#is-back').click();
+    await studio.waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('#main').evaluate(el => el.inert), false);
+  }
+  report.journeys.push('Image Studio deep link, history, draft, help and GPU setup');
+  await page.route('**/api/av/items', route => route.fulfill({ json: { items: [{ id: 8021, name: 'Observatory recording', fileName: 'Observatory recording.mp4', kind: 'video' }] } }));
+  await page.route('**/api/av/jobs', route => route.fulfill({ json: { jobs: [{ id: 1, kind: 'clip', label: 'Observatory recording', status: 'done', made: [8021] }] } }));
+  await page.route('**/api/av/file/8021', route => route.fulfill({ path: fileURLToPath(new URL('../test/fixtures/alive/idle-256.mp4', import.meta.url)), contentType: 'video/mp4' }));
+  for (const width of [1440, 720, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => { location.hash = '#view=av'; });
+    const media = page.locator('#av');
+    await media.getByRole('heading', { name: 'Audio and video', exact: true }).waitFor();
+    assert.equal(await media.evaluate(el => el.localName), 'main', 'media creation is a workspace');
+    assert.equal(await media.evaluate(el => el.scrollWidth <= el.clientWidth), true, `Audio and Video must fit ${width}px`);
+    const action = media.getByRole('button', { name: 'Connect GPU host', exact: true });
+    await action.waitFor();
+    const preview = media.getByLabel('Observatory recording', { exact: true });
+    await preview.waitFor();
+    await page.waitForFunction(() => document.querySelector('#av-media-preview video')?.readyState >= 1);
+    assert.equal(await media.locator('#av-media-preview a[download]').getAttribute('href'), '/api/av/file/8021');
+    assert.equal(await media.locator('#av-media-preview a[download]').getAttribute('download'), 'Observatory recording.mp4');
+    assert.equal(await media.locator('#av-clip-setup').isVisible(), false);
+    await media.locator('#av-clip-prompt').fill('Slow pan across a mountaintop observatory at dusk');
+    await media.getByRole('tab', { name: 'Music', exact: true }).click();
+    assert.equal(new URL(page.url()).hash, '#view=av:music');
+    await page.goBack();
+    assert.equal(await media.locator('#av-clip-prompt').inputValue(), 'Slow pan across a mountaintop observatory at dusk');
+    await page.screenshot({ path: join(output, `audio-video-${width}.png`) });
+    await action.click();
+    await media.getByRole('button', { name: 'Save and test', exact: true }).waitFor();
+    await media.getByRole('button', { name: 'Back', exact: true }).click();
+    await media.waitFor({ state: 'hidden' });
+  }
+  await page.unroute('**/api/av/items');
+  await page.unroute('**/api/av/jobs');
+  await page.unroute('**/api/av/file/8021');
+  let clipStarted = false;
+  await page.route('**/api/gpu/ready?kind=video', route => route.fulfill({ json: { ok: true, host: {} } }));
+  await page.route('**/api/av/clip', route => {
+    assert.equal(route.request().method(), 'POST');
+    clipStarted = true;
+    return route.fulfill({ json: { job: { id: 'synthetic-clip' } } });
+  });
+  await page.route('**/api/av/jobs', route => route.fulfill({ json: { jobs: clipStarted ? [{ id: 'synthetic-clip', kind: 'clip', label: 'Observatory flyover', status: 'running', progress: 0.3 }] : [] } }));
+  await page.evaluate(() => { location.hash = '#view=av'; });
+  await page.locator('#av-clip-prompt').fill('Observatory flyover');
+  await page.locator('#av-clip-go').click();
+  await page.locator('#av-jobs').getByText('Clip · Observatory flyover', { exact: true }).waitFor();
+  await page.locator('#av-back').click();
+  await page.unroute('**/api/gpu/ready?kind=video');
+  await page.unroute('**/api/av/clip');
+  await page.unroute('**/api/av/jobs');
+  report.journeys.push('Audio and Video route history, draft and responsive workspace');
+  report.journeys.push('A newly submitted video clip appears in Jobs');
+  const image = { libraryId: 8001, prompt: 'Synthetic new observatory', engine: 'comfyui' };
+  const previousImage = { libraryId: 8002, prompt: 'Synthetic earlier observatory', engine: 'comfyui' };
+  let submitted = 0;
+  await page.route('**/api/studio', async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    await route.fulfill({ response, json: { ...data, status: { ...data.status, gpu: undefined } } });
+  });
+  await page.route('**/api/studio/history', (route) => route.fulfill({
+    json: { items: submitted ? [image, previousImage] : [previousImage], total: submitted ? 2 : 1 },
+  }));
+  await page.route('**/api/studio/make', (route) => {
+    submitted++;
+    assert.equal(route.request().postDataJSON().prompt, image.prompt);
+    return route.fulfill({ json: { job: { id: 'synthetic-studio', kind: 'make', engine: 'comfyui', status: 'running', phase: 'queued', libraryIds: [] } } });
+  });
+  await page.route('**/api/studio/jobs/synthetic-studio', (route) => route.fulfill({
+    json: { job: { id: 'synthetic-studio', kind: 'make', engine: 'comfyui', status: 'done', libraryIds: [image.libraryId], prompt: image.prompt } },
+  }));
+  await page.route(/\/api\/library\/800[12]\/file$/, async (route) => {
+    const response = await route.fetch({ url: fixture.origin + '/studio-example.webp' });
+    await route.fulfill({ response });
+  });
+  await page.evaluate(() => { location.hash = '#view=images'; });
+  await page.locator('#is-prompt').fill(image.prompt);
+  await page.getByRole('button', { name: 'Generate image', exact: true }).click();
+  await page.locator('#is-result-text').filter({ hasText: image.prompt }).waitFor();
+  assert.equal(submitted, 1);
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  await page.locator('#is-preview-before').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#is-preview-before').getAttribute('alt'), previousImage.prompt);
+  await page.locator('#is-back').click();
+  report.journeys.push('Image generation shows the completed result and compares it with a recent image');
+  const projectRequest = await page.request.post(fixture.origin + '/api/projects', { data: { name: 'Synthetic workspace project' } });
+  assert.ok(projectRequest.ok(), 'synthetic project created');
+  const project = await projectRequest.json();
+  const id = project.id ?? project.project?.id;
+  await page.evaluate(projectId => { location.hash = '#project/' + projectId; }, id);
+  const projectPage = page.locator('#project-page');
+  await projectPage.waitFor();
+  const initialTab = new URL(page.url()).hash;
+  assert.match(initialTab, /\/overview$/);
+  const projectSection = projectPage.getByRole('combobox', { name: 'Project page' });
+  await projectSection.selectOption({ label: 'Plan' });
+  assert.match(new URL(page.url()).hash, /\/plan$/);
+  await page.goBack();
+  await page.waitForFunction(() => document.querySelector('#pp-section')?.value === 'overview');
+  assert.equal(new URL(page.url()).hash, initialTab);
+  await page.screenshot({ path: join(output, 'projects-320.png') });
+  await page.evaluate(() => { location.hash = '#view=desk:inbox'; });
+  await page.locator('#desk').waitFor();
+  await page.locator('#desk').getByRole('link', { name: 'Settings → Email and calendar', exact: true }).waitFor();
+  assert.ok(await page.locator('#desk .workspace-content [data-howto="desk"]').count());
+  await page.screenshot({ path: join(output, 'desk-320.png') });
+  await page.evaluate(() => { location.hash = '#view=runs'; });
+  await page.locator('#runs').waitFor();
+  await page.locator('#runs').getByRole('tab', { name: 'Waiting for you', selected: true }).waitFor();
+  assert.ok(await page.locator('#runs .workspace-content [data-howto="runs"]').count());
+  await page.screenshot({ path: join(output, 'runs-320.png') });
+  await page.locator('#logout').evaluate(button => button.click());
+  await page.locator('#login').waitFor();
+  assert.equal(await page.locator('.workspace-page:visible').count(), 0);
+  await page.evaluate(() => { location.hash = '#view=desk:meetings'; });
+  await page.locator('#login-token').fill(fixture.token);
+  await page.locator('#login-token').press('Enter');
+  await page.locator('#desk').getByRole('button', { name: 'Meetings', pressed: true }).waitFor();
+  assert.equal(new URL(page.url()).hash, '#view=desk:meetings');
+  report.journeys.push('Projects restore tabs on Back, Desk and Runs open as workspaces, and sign-in restores a deep link');
   assert.equal(fixture.providerRequests(), 0, 'no automatic chat/model requests');
   assert.deepEqual(report.unexpectedNetwork, []);
   assert.deepEqual(fixture.unexpectedOutbound, []);

@@ -3,6 +3,10 @@
 You can talk to Sara from your phone anywhere: same companion, same conversations. This page goes
 from nothing to a working phone, step by step.
 
+Studio workspaces arrange their controls below the top navigation. In a project, use the section
+picker to see the full section name. In Runs and approvals, open active or recent work under builds.
+Cards that can be approved from your phone say so beside the action.
+
 ## What you need first
 
 **A secure (HTTPS) address for your Noetrel server.** Phones need HTTPS for sign-in to stay private on the
@@ -164,7 +168,9 @@ each time. See [PHONE_HELPER.md](PHONE_HELPER.md).
 
 ## Runs and approvals (T212 P7)
 
-Sidebar → **Runs and approvals** works on the phone too (the web page, signed in, or the phone apps):
+Open **All places → Work → Runs and approvals** on the phone (the web page, signed in, or the
+phone apps). Today also links there when an approval is waiting. The workspace opens with **Waiting
+for you** first:
 
 - **Waiting for you**: every approval card that waits, in every chat. A plain card has **Approve** and
   **Decline**. A card with a choice to make, computer use, spending or a sandbox question says

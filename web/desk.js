@@ -10,6 +10,8 @@ import { renderGpuConnect as renderDeskGpu } from './gpu-connect.js';
 
 const TABS = ['inbox', 'compare', 'sheets', 'meetings', 'social', 'support'];
 let tab = 'inbox';
+let shell = {};
+let rendering = 0;
 let current = { compare: null, sheet: null };
 
 // ---------------------------------------------------------------- small parts
@@ -113,18 +115,17 @@ function approval(host, r) {
     }
   };
   if (r.approvalId) row.append(btn(t('Allow'), 'small', () => void decide(true)), btn(t('Deny'), 'ghost small', () => void decide(false)));
-  if (r.conversationId) row.append(btn(t('Open the chat'), 'ghost small', () => { $('#desk')?.close(); location.hash = `c=${r.conversationId}`; }));
+  if (r.conversationId) row.append(btn(t('Open the chat'), 'ghost small', () => { location.hash = `c=${r.conversationId}`; }));
   wrap.append(line, row);
   host.append(wrap);
 }
 /** No mailbox can send: a plain line with the way to connect one (Send is not offered; the draft stays). */
-function noMailbox() {
+function noMailbox(message = t('Connect a mailbox to send this:')) {
   const p = el('p', 'small desk-nomail');
   p.setAttribute('role', 'status');
   const a = el('a', '', t('Settings → Email and calendar'));
   a.href = '#view=settings:ab-mail';
-  a.addEventListener('click', () => $('#desk')?.close());
-  p.append(t('Connect a mailbox to send this:'), ' ', a);
+  p.append(message, ' ', a);
   return p;
 }
 async function askOk(host, line, path, body = {}) {
@@ -142,7 +143,7 @@ async function askOk(host, line, path, body = {}) {
 async function inboxTab(host) {
   const r = await api('/desk/inbox');
   const drafts = card(t('Reply drafts in your voice'), t('She drafts replies to the mail waiting for you. You edit them, keep them in your mailbox drafts, or send one. Nothing is sent without your OK.'));
-  if (!r.mailboxes) drafts.append(el('p', 'small', t('Connect a mailbox first: Settings, Connections, Email and calendar.')));
+  if (!r.mailboxes) drafts.append(noMailbox(t('Connect a mailbox first.')));
   const flow = check(t('Draft replies for me as mail comes in'), r.settings.flow, t('About every 30 minutes she drafts replies to new mail from people that waits for your answer. Up to 20 drafts wait here. Newsletters and machines are left out.'));
   const voice = inp('textarea', r.settings.voice, t('How you write'));
   voice.rows = 3;
@@ -153,15 +154,15 @@ async function inboxTab(host) {
     flow.label,
     field(t('How you write'), voice, t('A few words on your style: short or long, formal or relaxed, how you greet and sign off. She also learns from the replies you send from here (the last five).')),
     acts(
-      btn(t('Save'), 'small', () => void act(line, () => api('/desk/inbox', { method: 'PUT', body: { flow: flow.box.checked, voice: voice.value } }))),
-      btn(t('Draft replies now'), 'ghost small', async () => {
+      btn(t('Save'), 'ghost small', () => void act(line, () => api('/desk/inbox', { method: 'PUT', body: { flow: flow.box.checked, voice: voice.value } }))),
+      ...(r.mailboxes ? [btn(t('Draft replies now'), 'small', async () => {
         line.textContent = t('Drafting…');
         const x = await act(line, () => api('/desk/inbox/run', { method: 'POST', body: {} }), false);
         if (x) {
           line.textContent = x.made ? (x.made === 1 ? t('1 new draft.') : t('{n} new drafts.', { n: x.made })) : t('Nothing new to draft.');
           setTimeout(() => void show(), 800);
         }
-      }),
+      })] : []),
     ),
   );
   drafts.append(line);
@@ -532,7 +533,7 @@ async function meetingsTab(host) {
     up.append(row);
   }
   if (!r.upcoming.length) up.append(el('p', 'muted small', t('No meetings with other people in the next 7 days, or no calendar is connected.')));
-  up.append(acts(btn(t('Open meeting notes'), 'ghost small', () => { $('#desk')?.close(); location.hash = 'view=meetings'; })));
+  up.append(acts(btn(t('Open meeting notes'), 'ghost small', () => { location.hash = 'view=meetings'; })));
   host.append(up);
   for (const a of r.agendas.slice(0, 6)) {
     const box = card(t('Agenda: {title}', { title: a.title }), `${when(a.start)} · ${a.attendees.join(', ')}`);
@@ -796,6 +797,7 @@ function deskForm(d, r) {
 const RENDER = { inbox: inboxTab, compare: compareTab, sheets: sheetsTab, meetings: meetingsTab, social: socialTab, support: supportTab };
 
 async function show() {
+  const request = ++rendering;
   const host = $('#desk-body');
   if (!host) return;
   for (const b of document.querySelectorAll('#desk .desk-tab')) b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
@@ -805,23 +807,25 @@ async function show() {
   } catch (err) {
     next.replaceChildren(el('p', 'small error', err.message));
   }
-  host.replaceChildren(next);
+  if (request === rendering) host.replaceChildren(next);
 }
 
 export async function openDesk(which) {
   if (TABS.includes(which)) tab = which;
-  const d = $('#desk');
-  if (d && !d.open) d.showModal();
+  shell.openPage();
   await show();
 }
 
 export function initDesk(o = {}) {
+  shell = o;
   for (const b of document.querySelectorAll('#desk .desk-tab')) b.addEventListener('click', () => {
     tab = b.dataset.tab;
+    shell.navigate(tab);
     void show();
   });
   $('#open-desk')?.addEventListener('click', () => {
     o.closeSidebar?.();
+    shell.navigate(tab);
     void openDesk();
   });
 }

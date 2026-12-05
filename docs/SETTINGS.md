@@ -3,6 +3,8 @@
 Open Settings from the bottom of the sidebar. It starts on an overview: how Noetrel is doing, anything that needs
 you, a few quick switches, and every page under its group. Type in the search box (or press Ctrl K) to find
 a single setting by its name, its tip or a plain word ("dark mode", "dev log", "red team").
+The overview links directly to email and calendar, the default model, the GPU host and appearance
+when those pages are available to you.
 
 ## The groups
 

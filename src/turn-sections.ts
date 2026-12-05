@@ -104,9 +104,10 @@ export async function turnToolsFor(app: AppContext, conv: Conversation, opts: Tu
     } catch {
       /* an off-record store */
     }
-    const recentMsgs = store.messages(conv.id).slice(-SKILL_KEEP_MESSAGES);
+    const conversation = store.messages(conv.id);
+    const recentMsgs = conversation.slice(-SKILL_KEEP_MESSAGES);
     const skillText = [String((userMsg.meta?.autoSkill as { text?: string } | undefined)?.text ?? ''), ...recentMsgs.filter((m) => m.role === 'tool' && typeof m.meta?.skill === 'string').map((m) => m.content)].join('\n');
-    const ownerTurnIds = store.messages(conv.id).filter((m) => m.role === 'user' && !m.meta?.steer).map((m) => m.id).reverse();
+    const ownerTurnIds = conversation.filter((m) => m.role === 'user' && !m.meta?.steer).map((m) => m.id).reverse();
     turnTools = leanFor(leanSet, leanPlace ? tools : tools.filter((t) => t.spec.name !== FIND_TOOLS), { text, mode: conv.mode === 'coding' || isWorkChannel(conv.channel) || planMode(conv, opts) ? 'coding' : 'chat', local: provider.config.local === true && !isCloudModelName(model), turnId: userMsg.id, ownerTurnIds, skillText, goal: Boolean(opts.persist), permission: (n: string) => app.tools.permission(n, app.settings.get().toolPermissions), ...(!leanPlace || chatOff || opts.replay ? { force: 'off' as const } : x.small ? { force: 'on' as const } : {}) }, loads, [...loads.filter((r) => r.pinned).map((r) => r.tool), ...readTogetherPins(app, conv), ...intentPins(app, conv, opts, text)]);
     if (!turnTools.lean) tools = tools.filter((t) => t.spec.name !== FIND_TOOLS);
     // Z7: on top of the words, the few tools nearest to what the message means (the embedding model of

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
+import { devtoolsDeps } from '../src/devtools.ts';
 import { emulatorArgs, emulatorEnded, emulatorState, emulatorText, installApk, newestApk, startEmulator, stopEmulator, tauriMobile } from '../src/langs/mobile.ts';
 import { langDeps, type CappedOpts, type CappedRun } from '../src/langs/run.ts';
 import { cleanLangLimits, LangError, langLimits, LANG_DEFAULTS } from '../src/langs/store.ts';
@@ -126,6 +127,10 @@ test('C10 APK: the newest one installs on the running virtual phone with adb (tw
 
 test('C10 Tauri mobile: only with WebKitGTK 4.1; other hosts get the reason and no Android recipe', (t) => {
   const r = buildRig(t, { git: false });
+  // This computer's own developer tools record must not answer for the fake one.
+  const savedStatusDir = devtoolsDeps.statusDir;
+  devtoolsDeps.statusDir = join(r.dir, 'no-devtools');
+  t.after(() => void (devtoolsDeps.statusDir = savedStatusDir));
   const files = new Set<string>();
   const svcFor = (platform: string) =>
     new PrereqService({ platform: platform as never, arch: 'x64', env: { PATH: '/usr/bin', HOME: '/home/alex' }, exists: (f) => files.has(f), list: () => [], version: () => undefined, tmpRoot: join(r.dir, 'cache'), setting: () => 'ask', runner: async () => ({ code: 0, out: '' }) as never });

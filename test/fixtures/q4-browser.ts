@@ -39,11 +39,18 @@ export async function startBrowserFixture() {
     if (errors.length) throw new AggregateError(errors, 'Browser fixture cleanup failed');
   }
   try {
-  // Fresh setup normally probes local Ollama. Return a deterministic empty result without sockets.
+  // Fresh setup and the release panel make discovery checks. Answer those known probes without sockets.
   globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
-    if (['127.0.0.1', 'host.docker.internal'].includes(url.hostname) && url.port === '11434' && url.pathname === '/api/tags') return Response.json({ models: [] });
-    unexpectedOutbound.push('blocked-unexpected-fetch');
+    if (['127.0.0.1', 'host.docker.internal'].includes(url.hostname) && url.port === '11434') {
+      if (url.pathname === '/api/tags') return Response.json({ models: [] });
+      if (url.pathname === '/api/version') return new Response(null, { status: 503 });
+    }
+    if (url.origin === 'http://127.0.0.1:8188' && url.pathname === '/system_stats') return new Response(null, { status: 503 });
+    if (url.href === 'https://github.com/farena-ai/sara/releases/latest/download/update-notice.json' || url.href === 'https://api.github.com/repos/farena-ai/sara/releases/latest') {
+      return new Response(null, { status: 404 });
+    }
+    unexpectedOutbound.push(`blocked-unexpected-fetch (${url.hostname})`);
     throw new Error('Browser fixture permits no outbound provider or service requests');
   };
   app.settings.update({ usePath: 'coding', persona: { innerLife: false, typing: 'instant' }, proactive: { enabled: false }, providers: [] });

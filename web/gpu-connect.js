@@ -141,7 +141,7 @@ export async function renderGpuConnect(box, kind = 'image', opts = {}) {
     if (st.url) input.value = st.url;
     const result = el('p', 'small gpu-result');
     result.setAttribute('role', 'status');
-    const test = btn(t('Test'), '', async () => {
+    const test = btn(t('Save and test'), '', async () => {
       test.disabled = true;
       result.textContent = t('Testing…');
       try {

@@ -1,5 +1,17 @@
 # Audio and video
 
+Audio and video opens as a workspace. On wide screens the tools are on the left and jobs and the
+latest finished preview sit beside your settings. On a phone, tap **Preview** in the header to
+jump to the latest finished media. The address bar links to the current tab. **Back** returns to
+your previous place and your draft stays here during the current session.
+If the browser cannot play the preview, use **Download** to open the saved media in a local player.
+
+If the clip engine needs a host, **Connect GPU host** opens the setup fields right under the prompt.
+You can write the prompt before connecting.
+
+Press **Stop and keep it** to save a screen or microphone recording. Leaving its tab before you
+press that button ends the capture and discards the recording.
+
 One place for short videos, tutorials from screen recordings, music, her voice and two-voice audio.
 Open it from the sidebar (**Audio and video**, under More) or ask her in chat. Owner only: members,
 kid mode and the demo never see it.

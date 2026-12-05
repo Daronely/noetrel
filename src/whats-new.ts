@@ -117,6 +117,10 @@ export function firstSentence(body: string): string {
 
 /** Where a highlight lives, by its words (first rule wins). `owner`: members can't use it. */
 export const LINK_RULES: { re: RegExp; link: string; owner?: boolean }[] = [
+  { re: /\bImage Studio\b/i, link: '#view=images', owner: true },
+  { re: /^Audio and video\b/i, link: '#view=av', owner: true },
+  { re: /^Today shows approvals\b/i, link: '#view=today' },
+  { re: /^Projects, Work Desk\b/i, link: '#view=projects' },
   // V0.3: before the Health rule (a test restore's line names Health → Self-repair).
   { re: /\btest restores?\b/i, link: '#view=settings:dh-backups', owner: true },
   { re: /\bBusiness\b/, link: '#view=business', owner: true },

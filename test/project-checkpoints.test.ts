@@ -7,7 +7,8 @@ import * as checkpointModule from '../src/project-checkpoints.ts';
 import { OwnerAuth } from '../src/auth.ts';
 import { HouseholdStore, MemberPolicy } from '../src/household.ts';
 import { runTurn, type TurnOptions } from '../src/chat.ts';
-import { compactNow } from '../src/compact.ts';
+import { compactNow, foldFor } from '../src/compact.ts';
+import { forgetMemory } from '../src/memory-worker.ts';
 import { eligibleFor, findToolsTool, leanSettings, planFor } from '../src/lean.ts';
 import { setPrivateLocal } from '../src/net-guard.ts';
 import { createSaraServer } from '../src/server.ts';
@@ -299,6 +300,37 @@ test('actual coding turns inject bounded historical checkpoints across reopen an
     for await (const _ of runTurn(reopened, conv.id, 'Continue.')) void _;
     assert.match(String(reopened.requests.at(-1)!.messages[0].content), /KEEP_FIRST_NEXT_STEP/);
   } finally { setPrivateLocal(false); f.close(); }
+});
+
+test('after compaction and forgetting, a fresh turn retains independent project work and reads refreshed facts', async () => {
+  const f = fixture();
+  try {
+    configure(f.app);
+    const manifest = join(workspaceDir(f.dir, 'main'), 'package.json');
+    writeFileSync(manifest, '{"name":"previous-fixture","scripts":{"test":"echo OLD_TEST_COMMAND"}}');
+    f.app.projects!.get('main', { fresh: true });
+    const conv = f.app.store.createConversation({ mode: 'coding' });
+    f.app.projects!.checkpoints.save('main', '.', { ...input, nextSteps: ['KEEP_PARSER_CASES_OPEN'] }, 0, null);
+    const gone = f.app.store.addMessage(conv.id, 'user', 'Remember the FORGOTTEN_CHAT_MARKER.');
+    f.app.store.addMessage(conv.id, 'assistant', 'Understood.');
+    for (let i = 0; i < 14; i++) {
+      f.app.store.addMessage(conv.id, 'user', `Parser discussion ${i}.`);
+      f.app.store.addMessage(conv.id, 'assistant', 'Reviewed the parser.');
+    }
+    assert.ok('fold' in await compactNow(f.app, conv));
+    const memory = f.app.memory!.add({ kind: 'fact', content: 'FORGOTTEN_CHAT_MARKER', conversationId: conv.id, sourceMessageId: gone.id, happenedOn: '2026-11-05' });
+    forgetMemory(f.app, f.app.memory!, memory.id);
+    assert.equal(foldFor(f.app, conv), undefined);
+    writeFileSync(manifest, '{"name":"refreshed-fixture","scripts":{"test":"echo NEW_TEST_COMMAND"}}');
+    f.app.projects!.get('main', { fresh: true });
+    const before = f.app.requests.length;
+    f.app.script.push(text('Ready to continue.'));
+    for await (const _ of runTurn(f.app, conv.id, 'Continue the parser work.')) void _;
+    const prompt = f.app.requests.slice(before).flatMap((request) => request.messages.map((message) => String(message.content))).join('\n');
+    assert.match(prompt, /KEEP_PARSER_CASES_OPEN/);
+    assert.match(prompt, /refreshed-fixture/);
+    assert.doesNotMatch(prompt, /previous-fixture|OLD_TEST_COMMAND|FORGOTTEN_CHAT_MARKER/);
+  } finally { f.close(); }
 });
 
 test('actual forbidden turns and late find_tools cannot retrieve or discover checkpoints; lean previews match persistent gates', async () => {

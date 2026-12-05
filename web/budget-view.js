@@ -47,6 +47,22 @@ function lines(state) {
   return out;
 }
 
+/** Receipt lines use full token counts and leave unavailable prices unspecified. */
+export function usageDetails(state) {
+  const usage = state.usage;
+  if (!usage) return [];
+  const out = [];
+  if (usage.reportedTokens) out.push(t('Provider-reported tokens: {n}', { n: nf(usage.reportedTokens) }));
+  if (usage.estimatedTokens) out.push(t('Estimated tokens: {n}', { n: nf(usage.estimatedTokens) }));
+  if (usage.knownUsd !== undefined) {
+    const amount = Number(usage.knownUsd).toLocaleString(locale(), { style: 'currency', currency: 'USD', maximumFractionDigits: 8 });
+    out.push(t('API cost estimate: {amount}', { amount }));
+  }
+  if (usage.subscriptionCalls) out.push(t('Subscription calls: {n}', { n: nf(usage.subscriptionCalls) }));
+  if (usage.unknownCostCalls) out.push(t('API calls with unknown cost: {n}', { n: nf(usage.unknownCostCalls) }));
+  return out;
+}
+
 /** The small meter: a bar with the largest share used, the lines in its title and in words. */
 export function budgetMeter(state, { compact = false } = {}) {
   const box = el('span', `budget-meter${state.stage === 'reached' ? ' reached' : state.frac >= 0.8 ? ' near' : ''}${compact ? ' compact' : ''}`);
@@ -62,7 +78,9 @@ export function budgetMeter(state, { compact = false } = {}) {
   bar.append(fill);
   const words = t('Budget used: {pct}', { pct: `${nf(Math.round(frac * 100))}%` });
   bar.setAttribute('aria-label', words);
-  box.title = [words, ...all.map((x) => x[0])].join('\n');
+  const detail = usageDetails(state);
+  if (detail.length) bar.setAttribute('aria-valuetext', [words, ...detail].join('. '));
+  box.title = [words, ...all.map((x) => x[0]), ...detail].join('\n');
   box.append(glyph('gauge'), bar, el('span', 'budget-words small', compact ? `${nf(Math.round(frac * 100))}%` : words));
   return box;
 }
@@ -104,6 +122,14 @@ export function budgetCard(state, { onContinue } = {}) {
     card.append(ul);
   }
   card.append(budgetMeter(state));
+  const usage = usageDetails(state);
+  if (usage.length) {
+    const details = el('details', 'small');
+    const list = el('ul', 'budget-list');
+    for (const line of usage) list.append(el('li', '', line));
+    details.append(el('summary', '', t('Usage details')), list);
+    card.append(details);
+  }
   if (state.continued) {
     card.append(el('p', 'muted small', t('You gave it more: {amount}', { amount: amountWords(state.continued.more) })));
   } else if (onContinue && state.more && amountWords(state.more)) {

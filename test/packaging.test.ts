@@ -4,7 +4,9 @@
 // correctly; and no release script may publish anything unless asked to (--push).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -223,6 +225,64 @@ test('update-packaging fills versions and checksums from SHA256SUMS', () => {
   const withGet = fillTemplates(texts(), { version: '1.0.2', date: '2027-03-01', sums: parseSums(`${'e'.repeat(64)}  get-sara.sh`) });
   assert.match(withGet.proxmox, new RegExp(`^GET_SARA_SHA256="${'e'.repeat(64)}"$`, 'm'));
   assert.equal(fillTemplates(withGet, { version: '1.0.3', date: '2027-03-02' }).proxmox.match(/^GET_SARA_SHA256="([^"]*)"$/m)?.[1], '', 'an old checksum never checks a new release');
+});
+
+test('update-packaging --no-mac fills Windows and Linux packaging from the release sums', (t) => {
+  const temp = mkdtempSync(join(tmpdir(), 'sara-packaging-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const version = '9.8.7';
+  const script = 'scripts/update-packaging.ts';
+  const initial = texts();
+  const put = (relative: string, content: string) => {
+    const target = join(temp, relative);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, content);
+  };
+  put(script, read(script));
+  for (const role of Object.keys(FILES) as Role[]) put(FILES[role], initial[role]);
+  const release = join('outputs', 'release', version);
+  const sums = join(release, 'SHA256SUMS');
+  const exe = createHash('sha256').update('synthetic Windows installer').digest('hex');
+  const linux = createHash('sha256').update('synthetic Linux install script').digest('hex');
+  const digest = `sha256:${'d'.repeat(64)}`;
+  const run = (...args: string[]) => spawnSync(process.execPath, [join(temp, script), version, '--date', '2026-12-05', '--image-digest', digest, ...args], { cwd: temp, encoding: 'utf8', timeout: 10000 });
+  const output = (role: Role) => readFileSync(join(temp, FILES[role]), 'utf8');
+
+  put(sums, `${linux}  get-sara.sh\n`);
+  const missing = run('--no-mac');
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /No checksum for Sara-Setup-9\.8\.7\.exe/);
+  put(sums, `${'0'.repeat(64)}  Sara-Setup-${version}.exe\n`);
+  const placeholder = run('--no-mac');
+  assert.notEqual(placeholder.status, 0);
+  assert.match(placeholder.stderr, /No checksum for Sara-Setup-9\.8\.7\.exe/);
+
+  put(sums, `${exe}  Sara-Setup-${version}.exe\n${linux}  get-sara.sh\n`);
+  const strict = run();
+  assert.notEqual(strict.status, 0);
+  assert.match(strict.stderr, /No checksum for Sara-9\.8\.7\.dmg/);
+  const planned = run('--no-mac', '--check');
+  assert.equal(planned.status, 0, planned.stderr);
+  assert.equal(output('wingetInstaller'), initial.wingetInstaller);
+  assert.ok(!existsSync(join(temp, release, 'winget')));
+
+  const update = run('--no-mac');
+  assert.equal(update.status, 0, update.stderr);
+  for (const { role } of CASKS) assert.equal(output(role), initial[role]);
+  assert.ok(!existsSync(join(temp, release, 'homebrew')));
+  for (const { folder, roles } of WINGET_SETS) {
+    for (const role of roles) {
+      assert.equal((parseYaml(output(role)) as Obj).PackageVersion, version);
+      const copy = join(temp, release, 'winget', 'manifests', 'b', 'BackstageCoding', folder, version, FILES[role].split('/').at(-1)!);
+      assert.equal(readFileSync(copy, 'utf8'), output(role));
+    }
+    assert.equal((parseYaml(output(roles[1])) as Obj).Installers[0].InstallerSha256, exe.toUpperCase());
+  }
+  assert.equal((parseYaml(output('casaos')) as Obj).services.sara.image, `${IMAGE}:${version}`);
+  assert.equal((parseYaml(output('truenas')) as Obj).services.sara.image, `${IMAGE}:${version}`);
+  assert.equal((parseYaml(output('umbrelApp')) as Obj).version, version);
+  assert.equal((parseYaml(output('umbrelCompose')) as Obj).services.server.image, `${IMAGE}:${version}@${digest}`);
+  assert.match(output('proxmox'), new RegExp(`^GET_SARA_SHA256="${linux}"$`, 'm'));
 });
 
 test('Phase 59: browser setup without a code only behind Umbrel\'s login; other templates use the setup code', () => {

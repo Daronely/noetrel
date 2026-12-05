@@ -1,8 +1,20 @@
 /* T212 E (docs/AUDIO_VIDEO.md): the Audio and video place (web/av-studio.js). Tabs reuse Create's
    (.cr-tabs). Theme tokens only. */
 
-#av { width: min(1000px, 96vw); }
-#av .settings-body { max-width: none; }
+#av .av { max-width: 1320px; padding: clamp(12px, 3vw, 36px); }
+#av .is-header { --is-gap: clamp(12px, 3vw, 36px); }
+#av-preview-jump { margin-inline-start: auto; }
+#av-tabs { margin-block: var(--s-3); }
+#av-tabs button { min-height: 44px; }
+.av-workbench { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(14rem, 1fr); gap: var(--s-4); }
+.av-editor, .av-output { min-width: 0; }
+.av-output { align-self: start; border-block-start: 1px solid var(--line); padding-block-start: var(--s-3); }
+.av-output h2 { margin: 0; font-size: 1rem; }
+#av-media-preview:not([hidden]) { display: grid; gap: var(--s-2); margin-block-end: var(--s-4); overflow-wrap: anywhere; }
+#av-media-preview p { margin: 0; }
+#av-media-preview a { justify-self: start; }
+.av-foot { grid-column: 1 / -1; }
+#av-status:empty { display: none; }
 #av-status.error, .av-bad { color: var(--danger); }
 .av-warn { padding: var(--s-2) var(--s-3); border-radius: 10px; background: var(--surface-2); }
 .av-card { display: grid; gap: var(--s-2); margin: var(--s-2) 0; padding: var(--s-3); border: 1px solid var(--line); border-radius: 12px; background: var(--surface-1); }
@@ -10,8 +22,8 @@
 .av-card textarea, .av-card > input { width: 100%; }
 .av-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .av-row > input:not([type="checkbox"]):not([type="file"]) { flex: 1 1 200px; min-width: 0; }
-.av-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s-2); }
-.av-grid label { display: grid; gap: var(--s-1); }
+.av-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--s-2); }
+.av-grid label { display: grid; min-width: 0; gap: var(--s-1); }
 .av-grid label.row { display: flex; align-items: center; gap: var(--s-1); }
 .av-parts, .av-steps, .av-docs, .av-langs { display: grid; gap: var(--s-1); max-height: 260px; overflow: auto; }
 .av-langs { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); max-height: none; }
@@ -21,8 +33,9 @@
 .av-num { width: 6.5em; }
 .av-at { min-width: 3.5em; font-variant-numeric: tabular-nums; color: var(--text-2); }
 .av-preview { width: 100%; max-height: 360px; border-radius: 10px; background: var(--surface-2); }
-.av-file { display: inline-flex; align-items: center; gap: var(--s-1); }
-.av-file input[type="file"] { max-width: 220px; }
+img.av-preview { object-fit: contain; }
+.av-file { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); min-width: 0; }
+.av-file input[type="file"] { max-width: min(100%, 220px); }
 .av-passage { margin: 0; padding: var(--s-2) var(--s-3); border-left: 3px solid var(--accent-solid); background: var(--surface-2); border-radius: 6px; }
 .av-list { display: grid; gap: var(--s-2); margin: var(--s-2) 0; }
 .av-track, .av-job { display: grid; gap: var(--s-1); padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: 10px; background: var(--surface-1); }
@@ -30,4 +43,13 @@
 .av-job progress { width: 100%; }
 .av-audio { width: 100%; }
 .av-rights { margin: 0; color: var(--text-2); }
-@media (max-width: 560px) { .av-grid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .av-workbench { grid-template-columns: 1fr; }
+  #av .av-row > button:not(.tip) { min-height: 44px; }
+}
+@media (min-width: 1050px) {
+  #av .av { display: grid; grid-template-columns: 10rem minmax(0, 1fr); column-gap: var(--s-4); align-items: start; }
+  #av-title { grid-column: 1 / -1; margin-block-end: var(--s-3); }
+  #av-tabs { display: grid; margin: 0; border-block-end: 0; border-inline-end: 1px solid var(--line); padding-inline-end: var(--s-2); }
+  #av-tabs button { text-align: start; }
+}

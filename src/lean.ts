@@ -862,6 +862,18 @@ export class TurnTools {
 
 const shortName = (n: string): string => n.replace(/^mcp_[^_]+_/, '').replace(/^(pc|ssh|browser|board|card|gmail|calendar|github|home|team|redteam)_/, '').replace(/_/g, ' ');
 
+// Route specific studio requests to the relevant tool without opening the entire imaging family.
+const STUDIO_ASKS: readonly [string, RegExp][] = [
+  ['image_make', /\b(?:make|create|generate|draw) (?:me )?(?:a|an) (?:picture|image)\b/],
+  ['image_studio', /\b(?:show|list)\b.{0,25}\b(?:saved )?(?:styles|characters|workflows)\b.{0,45}\b(?:image studio|comfyui)\b/],
+  ['workflow_check', /\b(?:check|validate)\b.{0,45}\b(?:comfyui|saved|library)\b.{0,20}\bworkflow\b/],
+  ['character_save', /\b(?:save|keep)\b.{0,20}\bcharacter (?:description|profile|reference)\b/],
+  ['character_sheet', /\b(?:draw|make|generate|create)\b.{0,20}\breference sheet\b/],
+  ['style_train', /\b(?:start|run|resume)\b.{0,18}\b(?:style|lora) training\b/],
+  ['brand_kit', /\b(?:show|read|view|open)\b.{0,24}\bbrand kit\b/],
+  ['app_assets', /\b(?:make|generate|create)\b.{0,24}\bapp (?:icons?|assets?)\b/],
+];
+
 /**
  * L2: whether this turn is lean, and its first offered set with a reason per tool. Pure apart from
  * reading tool_loads; code only.
@@ -899,6 +911,7 @@ export function leanFor(set: LeanSettings['tools'], eligible: Tool[], input: Lea
     }
   }
   for (const [fam, list] of Object.entries(FAMILY_WORDS)) if (list.some((p) => hasPhrase(plain, p))) famAsked.add(fam);
+  for (const [name, pattern] of STUDIO_ASKS) if (names.has(name) && pattern.test(plain)) asked.push(name);
   // T165: everyday asks as shapes ("has the school sent anything", "reply to Maria's note"), src/lean-accounts.ts.
   for (const [fam, shapes] of Object.entries(ACCOUNT_FAMILY_SHAPES)) if (shapes.some((re) => re.test(plain))) famAsked.add(fam);
   if (DO_WORDS.test(plain) && (PC_THINGS.test(plain) || CHECKUP_REF.test(fold(input.text)))) famAsked.add('computer');

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { commandAllowed, DESCRIPTIONS, isCommandName, OWNER_ONLY_COMMANDS, runCommand, type BridgeAdapter } from '../src/bridges/commands.ts';
 import { DISCORD_VAULT, DiscordBridge, type GatewaySocket } from '../src/bridges/discord.ts';
 import { TELEGRAM_VAULT, TelegramBridge } from '../src/bridges/telegram.ts';
+import { pendingFor } from '../src/pending.ts';
 import type { Tool } from '../src/tools/types.ts';
 import { forgetWorkPlan, planMode, workPlanOf, workPlanTool } from '../src/work-plan.ts';
 import { call, listen, makeApp, readBody, tempDir, text, type TestApp } from './helpers.ts';
@@ -185,6 +186,7 @@ test('discord: a typed /plan in his DM is Plan first', async (t) => {
   await until(() => texts('dm1').includes('The plan is set.'));
   // T178: the turn ends with the Go row under her plan.
   await until(() => texts('dm1').some((x) => /press Go/.test(x)));
+  await until(() => !pendingFor(app).busy(conv.id));
   assert.deepEqual(ran, ['read_file a.ts']);
   assert.equal(app.store.messages(conv.id).find((m) => m.role === 'user')!.meta?.plan, 'first');
 });

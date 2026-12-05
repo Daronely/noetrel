@@ -91,7 +91,14 @@
     <string name="lock_needs_screen_lock">Set a screen lock in your phone\'s settings first.</string>
     <!-- Place reminders and saved pictures -->
     <string name="places_title">Place reminders use your location</string>
-    <string name="places_message">Sara collects location data to enable place reminders, even when the app is closed or not in use. That is how she can remind you when you arrive at or leave a place you saved (\"remind me when I get home\"). Your location is checked on this phone: Sara only tells your own Sara server \"arrived at Home\" or \"left Work\", and the places you save are kept on that server. Android asks next: choose \"Allow all the time\". You can turn place reminders off any time in Settings.</string>
+    <string name="places_message">Noetrel collects location data for place reminders, even when the app is closed or not in use. This phone checks if you enter or leave a saved place. Noetrel sends your connected server the place and its arrival or departure events so it can send the reminder. Your live coordinates stay on this phone during these checks. If Android asks separately, choose “Allow all the time” to get these reminders when the app is closed.</string>
+    <string name="save_location_title">Save your current location</string>
+    <string name="save_location_message">Noetrel sends your precise location and the place name to your connected server. The server saves the coordinates and name for place reminders until you delete the place.</string>
+    <string name="helper_location_title">Share location for this request</string>
+    <string name="helper_location_message">Noetrel reads one location reading and sends it with its accuracy to your connected server to answer the phone helper request. Your server may send it to the AI model handling this chat. Approximate answers are rounded on your server.</string>
+    <string name="web_location_title">Share location with this page</string>
+    <string name="web_location_message">Noetrel lets the page from your connected server read your precise or approximate location for the feature you opened. The page can send that location to your connected server, where the feature may process or store it.</string>
+    <string name="location_not_allowed">Location access declined.</string>
     <string name="places_continue">Continue</string>
     <string name="places_not_now">No thanks</string>
     <string name="places_no_service">This phone has no location service.</string>

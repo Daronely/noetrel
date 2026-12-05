@@ -51,6 +51,15 @@ export interface ModelCall {
   error?: string;
 }
 
+/** Display breakdown of existing call receipts. Unknown charges only apply to metered API calls. */
+export interface RecordedBudgetUsage {
+  reportedTokens: number;
+  estimatedTokens: number;
+  knownUsd?: number;
+  subscriptionCalls: number;
+  unknownCostCalls: number;
+}
+
 /** One tool call of a step, as stored (arguments and output already scrubbed). */
 export interface ToolStep {
   id: string;
@@ -941,6 +950,11 @@ export class RunRecorder {
     });
   }
 
+  mainUsageReported(): boolean | undefined {
+    const call = this.#cur()?.calls.findLast((call) => call.ok && !call.purpose);
+    return call && call.reported && call.in + call.out > 0;
+  }
+
   /** Phase 87: keeps a step thumbnail with this run (its hash, or undefined when not recording). */
   thumb(data: Buffer, mime: string, stepIdx = this.#idx): string | undefined {
     return this.#safe(() => {
@@ -1019,22 +1033,34 @@ export class RunRecorder {
    * live sums): tokens in + out, dollars of the priced calls, paid calls with no price, calls that
    * reported nothing, and how the calls are paid for.
    */
-  totals(): { tokens: number; usd: number; unpriced: number; unreported: number; billing: Billing[] } {
+  totals(): { tokens: number; usd: number; unpriced: number; unreported: number; billing: Billing[]; usage?: RecordedBudgetUsage } {
     let tokens = 0;
     let usd = 0;
     let unpriced = 0;
     let unreported = 0;
     const billing = new Set<Billing>();
+    let usage: RecordedBudgetUsage | undefined;
     for (const st of this.#steps) {
       for (const c of st.calls) {
-        tokens += c.in + c.out;
+        const callTokens = c.in + c.out;
+        tokens += callTokens;
         if (c.billing) billing.add(c.billing);
         if (!c.reported) unreported++;
         else if (c.usd === null) unpriced++;
         else usd += c.usd;
+
+        usage ??= { reportedTokens: 0, estimatedTokens: 0, subscriptionCalls: 0, unknownCostCalls: 0 };
+        if (c.reported) usage.reportedTokens += callTokens;
+        else usage.estimatedTokens += callTokens;
+        if (c.billing === 'subscription') usage.subscriptionCalls++;
+        else if (c.billing !== 'local') {
+          if (!c.reported || c.usd === null) usage.unknownCostCalls++;
+          else usage.knownUsd = (usage.knownUsd ?? 0) + c.usd;
+        }
       }
     }
-    return { tokens, usd: Math.round(usd * 1e8) / 1e8, unpriced, unreported, billing: [...billing] };
+    if (usage?.knownUsd !== undefined) usage.knownUsd = Math.round(usage.knownUsd * 1e8) / 1e8;
+    return { tokens, usd: Math.round(usd * 1e8) / 1e8, unpriced, unreported, billing: [...billing], ...(usage ? { usage } : {}) };
   }
 
   /** Kept until the run closes (one write then). */

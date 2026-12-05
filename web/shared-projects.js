@@ -68,7 +68,7 @@ export function initSharedProjects(c = {}) {
 
 /** Something changed on either side (a live 'pm' event with chat `sproj:<id>`). */
 export function sharedChanged() {
-  if ($('#project-page')?.open && current) void renderProjectShare(current.project, current.conversations);
+  if ($('#project-page')?.matches(':not([hidden])') && current) void renderProjectShare(current.project, current.conversations);
   if ($('#settings')?.open && $('#shp-list') && !$('#shp-list').closest('[hidden]')) void loadSharedSettings();
 }
 
@@ -77,19 +77,23 @@ export async function renderProjectShare(project, conversations = []) {
   const box = $('#pp-shared');
   const card = $('#pp-shared-box');
   if (!box || !card) return;
-  current = { project, conversations };
+  const request = { project, conversations };
+  current = request;
+  card.hidden = true;
+  box.replaceChildren();
   if (project.builtin) return void (card.hidden = true);
   let list;
   try {
     list = await api('/shared-projects');
   } catch {
-    card.hidden = true;
     return;
   }
+  if (current !== request) return;
   card.hidden = false;
   const share = list.shares.find((s) => s.projectId === project.id && (s.status === 'active' || s.status === 'ended'));
   if (!share) return void box.replaceChildren(...shareForm(project, list));
   const d = await api(`/shared-projects/${share.id}`);
+  if (current !== request) return;
   box.replaceChildren(...shareView(d, list, conversations));
   if (d.share.unseen) void api(`/shared-projects/${share.id}/seen`, { method: 'POST', body: {} }).catch(() => undefined);
 }

@@ -1,8 +1,96 @@
-/* T212 D (docs/IMAGE_STUDIO.md): the Image studio window (web/studio.js) and the brand kit and assets
+/* Image Studio workspace (web/studio.js), and the brand kit and assets
    cards on a project's Ship tab (web/studio-ship.js). Theme tokens only. */
 
-#images { width: min(1100px, 96vw); }
-#images .settings-body { max-width: none; }
+.workspace-page {
+  --is-gap: clamp(12px, 2vw, 28px);
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--surface-0);
+  color: var(--text-1);
+  padding-block: max(var(--safe-t), var(--shell-titlebar, 0px)) var(--safe-b);
+}
+.workspace-page[hidden] { display: none; }
+/* The workspace covers the chat even in palettes with translucent surface tokens. */
+#main[inert] { visibility: hidden; }
+.workspace-content { max-width: 1100px; margin-inline: auto; }
+.workspace-content > h1 { margin: 0; font: 400 clamp(30px, 4vw, 52px)/1.08 Georgia, serif; letter-spacing: -.045em; }
+.is-header {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-25) var(--is-gap);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-1);
+}
+.is-brand { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 650; }
+.is-brand::before { content: ''; width: 19px; height: 19px; border-radius: 50%; border: 2px solid var(--accent-solid); box-shadow: inset 0 0 0 3px var(--surface-1), inset 0 0 0 4px var(--accent-solid); }
+#is-gpu-toggle { margin-inline-start: auto; }
+#is-gpu-toggle::before { content: ''; display: inline-block; margin-inline-end: .55em; width: .55em; height: .55em; border-radius: 50%; background: var(--success); }
+#is-gpu-toggle.is-offline::before { background: var(--text-3); }
+.imgstudio { display: grid; grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr); min-height: calc(100% - 60px); }
+.is-rail { min-width: 0; background: var(--surface-1); border-inline-end: 1px solid var(--line); padding: var(--is-gap) var(--s-2); }
+#is-tabs { display: grid; gap: var(--s-1); }
+#is-tabs button, #is-library { text-align: start; width: 100%; color: var(--text-2); background: transparent; border: 1px solid transparent; }
+#is-tabs button[aria-selected="true"] { color: var(--text-1); background: var(--accent-soft); border-color: var(--acc-line, var(--line)); }
+#is-tabs button:hover, #is-library:hover { background: var(--surface-2); }
+#is-library { margin-top: var(--s-2); }
+#is-tools { display: none; }
+.is-content { min-width: 0; width: 100%; max-width: 1450px; padding: var(--is-gap); }
+.is-content > h1 { font: 400 clamp(30px, 4vw, 52px)/1.08 Georgia, serif; letter-spacing: -.045em; margin: 0 0 var(--is-gap); }
+#is-status:empty { display: none; }
+.is-gpu { margin-block-end: var(--s-3); }
+.is-bench { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; gap: var(--is-gap); margin-bottom: var(--is-gap); }
+.is-preview, .is-compose { min-width: 0; }
+.is-preview h2, .is-compose h2 { margin: 0; font-size: 15px; }
+.is-preview-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: 36px; }
+.is-preview-top[hidden] { display: none; }
+#is-result { margin-top: var(--s-2); }
+#is-result p { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+#is-result button { flex: none; }
+.is-stage { position: relative; display: grid; place-items: center; margin: var(--s-2) 0 0; aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--r-card, 12px); background: var(--surface-1); }
+.is-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.is-stage > #is-preview-before { clip-path: inset(0 50% 0 0); }
+.is-stage:has(#is-preview-before:not([hidden]))::after { content: ''; position: absolute; inset: 0 auto 0 50%; border-inline-start: 1px solid var(--surface-1); }
+.is-stage > figcaption { position: absolute; inset: auto auto var(--s-2) var(--s-2); background: var(--surface-1); color: var(--text-1); border-radius: var(--r-control, 8px); padding: var(--s-1) var(--s-2); font-size: .8rem; }
+.is-recent { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); margin-top: var(--s-2); }
+.is-recent[hidden] { display: none; }
+.is-recent .is-thumb { width: 100%; max-width: none; aspect-ratio: 2 / 1; }
+.is-compose { display: grid; gap: var(--s-3); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-card, 12px); background: var(--surface-1); }
+.is-compose label, .is-compose input, .is-compose select, .is-compose textarea { min-width: 0; }
+.is-compose-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+.is-launch, .is-compose-fields { display: grid; gap: var(--s-2); }
+.is-compose textarea { resize: vertical; }
+.is-advanced { border-top: 1px solid var(--line); padding-top: var(--s-2); }
+.is-advanced .is-compose-fields { margin-top: var(--s-2); }
+#is-go { min-height: 44px; width: 100%; }
+
+@media (max-width: 760px) {
+  .imgstudio { grid-template-columns: minmax(0, 1fr); }
+  .is-rail { display: flex; align-items: start; flex-wrap: wrap; gap: var(--s-1); border-inline-end: 0; border-bottom: 1px solid var(--line); padding: var(--s-15) var(--is-gap); }
+  #is-tabs { display: flex; flex-wrap: wrap; min-width: 0; }
+  #is-tabs button:nth-child(n+3) { display: none; }
+  #is-tabs button, #is-library, #is-tools { width: auto; min-height: 44px; }
+  #is-tools { display: block; min-width: 0; max-width: 100%; }
+  #is-tools:has(option[value=""]:checked) { width: 6.75rem; }
+  #is-library { margin: 0; }
+}
+@media (max-width: 580px) {
+  .is-content > h1 { margin-bottom: var(--s-2); }
+  .is-bench { grid-template-columns: minmax(0, 1fr); }
+  .is-preview-top:first-child { min-height: 0; }
+  .is-stage { aspect-ratio: 2 / 1; }
+  .is-stage:has(#is-example-label:not([hidden])) > img { object-fit: cover; }
+  .is-compose { gap: var(--s-2); }
+  .is-compose textarea { block-size: 78px; }
+  .is-compose :is(textarea, input, select) { font-size: 16px; }
+  .is-launch { grid-template-columns: minmax(0, 1fr) minmax(7.5rem, .85fr); align-items: end; }
+  .is-launch select { min-height: 44px; }
+  .is-preview-top button { min-height: 44px; }
+}
+#images .is-form { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
 #is-status.error, .is-ship .error, .is-item .error, .is-job .error { color: var(--danger); }
 .is-ok { color: var(--success, var(--accent-text)); }
 

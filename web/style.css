@@ -147,6 +147,7 @@ dialog {
 }
 dialog::backdrop { background: var(--scrim); }
 .settings-body { padding: var(--s-6); display: grid; gap: var(--s-25); }
+#settings .sh-quick { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-3); }
 .settings-body h2, .settings-body h3 { margin: var(--s-15) 0 0; }
 .settings-body h3 { font-size: 14px; color: var(--accent-2); }
 .settings-body label { display: grid; gap: var(--s-1); font-size: 13px; color: var(--muted); }
@@ -470,7 +471,7 @@ textarea { resize: vertical; }
 .attachment button { position: absolute; top: -8px; right: -8px; padding: 0 var(--s-15); border-radius: 999px; background: var(--panel-2); line-height: 1.4; }
 
 /* Project page */
-#project-page { width: min(980px, 96vw); }
+#project-page .project-page { width: 100%; max-width: 1450px; margin-inline: auto; }
 .pp-head { display: flex; align-items: baseline; gap: var(--s-25); flex-wrap: wrap; }
 .pp-head h2 { margin: 0; }
 .pp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-35) var(--s-6); }

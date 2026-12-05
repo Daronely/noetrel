@@ -6,6 +6,8 @@ training and 3D) runs on **a computer with a graphics card that you connect**, n
 processor. Cloud engines (Grok, OpenAI images) are not GPU work and are not affected.
 
 Where: **Settings → Models & usage → GPU (remote ComfyUI)** (owner only).
+Image Studio also offers **Connect GPU host** beside the engine when ComfyUI needs setup.
+**Save and test** there saves the address before checking it.
 
 ## Connect your own PC's ComfyUI over Tailscale
 

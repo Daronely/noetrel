@@ -5,6 +5,17 @@ Format: newest first. Semantic versions since 1.0.0 (before that `0.<phase>.<pat
 
 ## Unreleased
 
+## 4.1.0 (2026-12-05): A clearer place to work
+- New: Image Studio has a large preview, recent pictures, shareable tabs and direct GPU setup on desktop and phones.
+- New: Audio and video opens as a workspace with shareable tabs, a preview of the latest finished media and GPU setup under the clip prompt.
+- New: Today shows approvals, running work and the next calendar item. Chat has a clearer reading area. Runs groups active and recent work and explains where you can approve.
+- New: Projects, Work Desk and Runs and approvals have workspace pages. Settings links to common setup tasks from the overview.
+- New: Budget details separate reported and estimated tokens, estimated API costs, subscriptions and calls with unknown cost.
+- Fixed: Android explains how location is used before sharing it in chat, saving a named place, sharing with a connected page or enabling place reminders.
+- Fixed: Saved tool results still reach the chat if optional reporting fails. A denied test run no longer counts as passing verification.
+- Fixed: The turn's token budget estimates a reply when the main model omits usage, even when a helper reported its own tokens.
+- Fixed: the Electron starter uses Electron 45 instead of 33, which had known security problems; two developer tools moved to patched versions of cross-spawn and ws
+
 ## 4.0.0 (2026-12-04): Build, create and get things done
 - New: connect your own GPU computer in Settings → Models & usage → GPU (remote ComfyUI): pictures, video, music and voice run there. Connect a computer with a graphics card (for example your own PC's ComfyUI over Tailscale), press Test, and see its graphics card and memory. A ComfyUI that reports only a CPU is not counted as a GPU, and nothing GPU-heavy runs on the server's processor
 - New: the Image studio (in the sidebar under More, after Create): make pictures on your GPU host or with OpenAI, with a style, a character, a size and a project's brand; History with every picture, two side by side, More like this and Edit (paint over, extend, upscale, remove the background)

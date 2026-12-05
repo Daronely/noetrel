@@ -117,8 +117,10 @@ test('V4d places: Planner, Library, Evals, every place under More and Settings g
   const pages = dests.filter((d) => d !== 'today' && d !== 'calendar' && d !== 'board' && d !== 'addons' && d !== 'projects');
   assert.ok(pages.length >= 9);
   const html = read('web', 'index.html');
+  const workspaces = new Set(['images', 'av', 'desk', 'runs']);
   for (const p of pages) {
-    assert.match(html, new RegExp(`<dialog id="${p}"`), `${p} is a page`);
+    const root = workspaces.has(p) ? `<main id="${p}" class="workspace-page"` : `<dialog id="${p}"`;
+    assert.ok(html.includes(root), `${p} is a page`);
     assert.ok(new RegExp(`#${p}\\b`).test(css), `${p} is styled`);
   }
   // Add-ons opens Settings; Settings is styled too.

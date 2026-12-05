@@ -156,7 +156,8 @@ test('theme-boot: Follow the system unless Night or Day was picked (V3, the owne
   // frame above it isn't Sara Classic's colour over another palette; said again when the view changes.
   assert.match(app, /window\.saraShellSay\?\.\(\{ type: 'theme', theme: shellTheme, shown, \.\.\.\(frame \? \{ frame \} : \{\}\), \.\.\.\(titlebar \? \{ titlebar: true \} : \{\}\) \}\)/);
   assert.match(app, /color-mix\(in srgb, \$\{s1\} 82%, \$\{s0\}\)/);
-  assert.match(app, /function show\(id\) \{\n[^\n]*\n[^\n]*\n  sayShellTheme\(\);\n\}/);
+  const showScreen = /^function show\(id\) \{[\s\S]*?^\}/m.exec(app)?.[0] ?? '';
+  assert.match(showScreen, /s\.hidden = s\.id !== id;[\s\S]*\bsayShellTheme\(\);/, 'the native strip follows the new screen');
   // Trying it in a browser.
   const tried = boot({ search: '?shell=windows&titlebar=40' });
   assert.ok(tried.cls.has('shell-windows') && tried.cls.has('shell-test'));

@@ -13,7 +13,8 @@ import { readComfyHistory } from '../src/image-engines.ts';
 import { familyOf } from '../src/lean.ts';
 import { LibraryStore } from '../src/library/store.ts';
 import { setPrivateLocal } from '../src/net-guard.ts';
-import { editWorkflow, mediaAskProblem, mediaCaps, MediaStudio, readModelList, regionMask, videoWorkflow, type MediaCaps } from '../src/media-studio.ts';
+import { editWorkflow, mediaAskProblem, mediaCaps, mediaFor, MediaStudio, readModelList, regionMask, videoWorkflow, type MediaCaps, type MediaJob } from '../src/media-studio.ts';
+import { startAvJob, type AvJob } from '../src/av/core.ts';
 import { createMediaTools } from '../src/tools/media.ts';
 import { measure } from '../src/documents/images.ts';
 import type { Tool, ToolContext } from '../src/tools/types.ts';
@@ -285,6 +286,57 @@ test('u4media: text-to-video with progress, the clip saved to the Library; cance
   const c = await wait(slow, run.id);
   assert.equal(c.status, 'cancelled');
   assert.ok(never.f.calls.some((x) => x.tool === 'queue' && (x.args.action === 'cancel' || x.args.action === 'cancel_queued')));
+});
+
+test('u4media: AV lists video clips by the original job ID with Library results and supports Stop', async (t) => {
+  const f: Fake = { calls: [], workflows: [], history: [], queue: [], models: MODELS, result: png(64, 48) };
+  const s = await routeServer(t, { setup(app) {
+    const tools = fakeTools(f, join(app.dataDir, 'fixture.png'));
+    Object.assign(app, { library: new LibraryStore(app.store.db, app.dataDir), media: new MediaStudio(app, app.store.db, {
+      tools: { get: (name) => tools.get(name), permission: () => 'ask' },
+      sleep: () => new Promise((resolve) => setTimeout(resolve, 10)),
+    }) });
+  } });
+  const studio = mediaFor(s.app)!;
+  const pic = s.app.library!.add({ name: 'beach.png', bytes: f.result, keep: true, learn: false });
+  f.history.push(md('sara-media/edit_00001.png'));
+  const edit = await wait(studio, (await studio.startEdit({ libraryId: pic.id, op: 'upscale' })).id);
+  const tutorial = startAvJob(s.app, { kind: 'tutorial', label: 'Screen guide' }, async () => ({ made: [] }));
+
+  f.result = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8X'), Buffer.alloc(32)]);
+  f.history.push(md('sara-media/clip_00001.webp'));
+  const created = await s.call('/av/clip', { method: 'POST', body: { prompt: 'Waves on the beach' } });
+  assert.equal(created.status, 200);
+  const clip = created.json.job as MediaJob;
+  assert.equal(clip.kind, 'video', 'preserve the clip submission response');
+  const complete = await wait(studio, clip.id);
+  assert.equal(complete.status, 'done');
+  assert.ok(complete.libraryId);
+  for (const path of ['/av', '/av/jobs']) {
+    const list = await s.call(path);
+    assert.equal(list.status, 200);
+    const jobs = list.json.jobs as AvJob[];
+    assert.ok(jobs.some((job) => job.id === tutorial.id && job.kind === 'tutorial'));
+    assert.ok(!jobs.some((job) => job.id === edit.id), 'picture edits do not appear as clips');
+    const row = jobs.find((job) => job.id === clip.id);
+    assert.ok(row, 'video clip must be visible using the ID its submission returned');
+    assert.equal(row.kind, 'clip');
+    assert.equal(row.label, 'Waves on the beach');
+    assert.equal(row.status, 'done');
+    assert.deepEqual(row.made, [complete.libraryId]);
+    assert.deepEqual((await s.call(`/av/jobs/${clip.id}`)).json.job, row);
+  }
+  assert.equal((await s.call(`/av/jobs/${edit.id}/cancel`, { method: 'POST' })).status, 404);
+
+  f.queue.push(...Array.from({ length: 500 }, () => JSON.stringify({ running: true })));
+  const next = await s.call('/av/clip', { method: 'POST', body: { prompt: 'Clouds drifting' } });
+  assert.equal(next.status, 200);
+  const pending = next.json.job as MediaJob;
+  const cancel = await s.call(`/av/jobs/${pending.id}/cancel`, { method: 'POST' });
+  assert.equal(cancel.status, 200);
+  assert.equal((cancel.json.job as AvJob).kind, 'clip');
+  assert.equal((await wait(studio, pending.id)).status, 'cancelled');
+  assert.equal(((await s.call(`/av/jobs/${pending.id}`)).json.job as AvJob).status, 'cancelled');
 });
 
 test('u4media: refusals happen before anything is sent to ComfyUI', async (t) => {

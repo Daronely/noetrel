@@ -1,0 +1,34 @@
+/* Keep the companion's portrait and the writing area distinct across the existing palettes. */
+:where(:root:not([data-palette="classic"]):not([data-density="compact"])) #messages > .msg.assistant > .md {
+  max-inline-size: 70ch;
+  line-height: 1.65;
+}
+
+:where(:root:not([data-palette="classic"])) #chat #composer {
+  border-color: var(--hairline-strong);
+  background: var(--surface-1);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:where(:root:not([data-palette="classic"])) #chat #composer:focus-within {
+  border-color: var(--accent-solid);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+:where(:root:not([data-palette="classic"])) #chat #composer #input {
+  min-inline-size: 0;
+  color: var(--text-1);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+
+:where(:root:not([data-palette="classic"])) #chat #composer #input::placeholder { color: var(--text-2); }
+
+@media (max-width: 520px) {
+  :where(:root:not([data-palette="classic"])) #chat #composer #input { font-size: max(1rem, var(--fs-body)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(:root:not([data-palette="classic"])) #chat #composer { transition: none; }
+}

@@ -10,6 +10,9 @@ export function isHomeTab(name: string): boolean;
 export function tabFromHash(hash: unknown): { id: number; tab: PageTab | '' } | null;
 export function tabLink(id: number, tab?: string): string;
 export function rememberKey(id: number): string;
-export function mainAction(kind: string): { key: 'build-next' | 'write-next'; tab: 'build' | 'write' };
+export function mainAction(kind: string, nextKey?: string):
+  | { key: 'build-next'; tab: 'build' }
+  | { key: 'write-next'; tab: 'write' }
+  | { key: 'brief-goal'; tab: 'plan' };
 export function nextCard<C extends { id: number }>(data: { cards?: C[]; runs?: { taskId: number; state: string }[] } | null | undefined): C | null;
 export function nextSection<S extends { stage: string }>(doc: { sections?: S[] } | null | undefined): S | null;

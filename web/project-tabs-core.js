@@ -92,7 +92,8 @@ export function tabLink(id, tab) {
 export const rememberKey = (id) => `sara.projectTab.${Number(id)}`;
 
 /** The header's main action for a project of this kind. */
-export function mainAction(kind) {
+export function mainAction(kind, nextKey) {
+  if (nextKey === 'Write the goal in the brief') return { key: 'brief-goal', tab: 'plan' };
   return kind === 'doc' ? { key: 'write-next', tab: 'write' } : { key: 'build-next', tab: 'build' };
 }
 

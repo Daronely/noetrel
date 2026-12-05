@@ -713,29 +713,59 @@ button.brand:focus-visible { outline: 2px solid var(--accent-solid); outline-off
    card, one column in priority order with a disclosure heading per group, With her and Work as
    swipe rows. Tablets: the Now card over two tracks, the desktop order, disclosure headings. */
 
-/* The Now card (.td-nowcard: .td-now is the timeline's Now marker): the next things with a countdown, the weather in one line, her mood. */
+/* The first view: activity, the next things on the agenda and immediate conditions. */
 .td-nowcard {
   display: grid;
-  gap: var(--s-2);
+  gap: var(--s-3);
   margin: 0 auto var(--s-4);
-  padding: var(--s-35) var(--s-4) var(--s-3);
-  border: 1px solid color-mix(in srgb, var(--accent-solid) 30%, var(--hairline-strong));
-  border-radius: 18px;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--accent-solid) 14%, var(--surface-2)), color-mix(in srgb, var(--accent-to) 8%, var(--surface-1)) 75%);
-  box-shadow: var(--glow-edge);
+  padding: clamp(12px, 2.4cqi, 20px);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
 }
 .td-nowcard[hidden] { display: none; }
-.td-now-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-25); }
-#today .td-now-h { margin: 0; font-size: var(--fs-meta); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-text); }
-.td-now-date { font-size: var(--fs-meta); color: var(--text-2); white-space: nowrap; }
-.td-now-list { display: grid; gap: var(--s-15); margin: 0; padding: 0; list-style: none; }
-.td-now-row { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; column-gap: var(--s-2); min-height: 26px; font-size: 14.5px; color: var(--text-1); }
+.td-now-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
+#today .td-now-h { margin: 0; font-size: calc(var(--fs-body) + 2px); font-weight: 700; color: var(--text-1); }
+.td-now-date { font-size: var(--fs-meta); color: var(--text-2); }
+.td-now-status {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr));
+  gap: var(--s-2);
+}
+.td-now-status:empty { display: none; }
+.td-now-status-item {
+  display: grid;
+  align-content: start;
+  gap: var(--s-1);
+  min-width: 0;
+  min-height: var(--tap);
+  padding: var(--s-2) var(--s-25);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  color: var(--text-1);
+  text-decoration: none;
+}
+.td-now-status-approvals.active { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, var(--surface-2)); }
+.td-now-status-work.active { border-color: var(--accent-solid); }
+.td-now-status-head, .td-now-status-label { display: flex; align-items: baseline; gap: var(--s-15); min-width: 0; }
+.td-now-status-head { justify-content: space-between; }
+.td-now-status-label { font-size: var(--fs-meta); font-weight: 680; overflow-wrap: anywhere; }
+.td-now-status-label svg { width: 14px; height: 14px; align-self: center; flex: none; color: var(--text-2); }
+.td-now-count { flex: none; font-size: var(--fs-body); font-weight: 720; font-variant-numeric: tabular-nums; }
+.td-now-status-detail { color: var(--text-2); font-size: var(--fs-meta); overflow-wrap: anywhere; }
+.td-now-list { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.td-now-row + .td-now-row { border-top: 1px solid var(--hairline); }
+.td-now-line { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: var(--s-2); min-height: 30px; padding: var(--s-1); color: inherit; text-decoration: none; }
+.td-now-row { min-width: 0; color: var(--text-1); }
+.td-now-row a { min-height: var(--tap); }
+.td-nowcard :is(a.td-now-status-item, a.td-now-line):hover { background: var(--surface-3); }
+.td-nowcard :is(a, .td-now-h):focus-visible { outline: 2px solid var(--accent-solid); outline-offset: 2px; }
 .td-now-row.soon .td-now-text { font-weight: 650; }
-.td-now-row.quiet, .td-now-row.mood, .td-now-row.clear { color: var(--text-2); font-size: 13.5px; }
-.td-now-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-now-row.quiet, .td-now-row.mood, .td-now-row.weather { color: var(--text-2); font-size: var(--fs-meta); }
+.td-now-text { min-width: 0; overflow-wrap: anywhere; }
 .td-now-ic { display: grid; place-items: center; width: 22px; height: 22px; color: var(--accent-text); }
 .td-now-ic svg { width: 16px; height: 16px; }
-.td-now-row.clear .td-now-ic { color: var(--success); }
 .td-now-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .td-now-acts:empty { display: none; }
 .td-now-acts > button { min-height: 44px; }
@@ -842,8 +872,9 @@ button.brand:focus-visible { outline: 2px solid var(--accent-solid); outline-off
 #today.td-ff-tablet .td-grid > .td-md-6 { grid-column: span 6; }
 #today.td-ff-tablet .td-grid > .td-md-12 { grid-column: span 12; }
 #today.td-ff-tablet .td-scroll { padding-bottom: calc(28px + var(--safe-b)); }
-/* The tablet keeps the full header (with the date), so the Now card doesn't repeat it. */
-#today.td-ff-tablet .td-now-date { display: none; }
+/* Wide layouts already show the date and the separate What's next card above Now. */
+#today:not(.td-ff-phone) .td-now-date, #today:not(.td-ff-phone) #td-now-next { display: none; }
+#today.td-ff-phone #td-whatsnext { display: none; }
 .td-grid[hidden] { display: none; }
 
 /* Pull to refresh: a spinner that follows the finger (steps, no inline style) and spins while it loads. */

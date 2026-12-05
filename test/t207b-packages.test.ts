@@ -30,7 +30,9 @@ const NPM_AUDIT = JSON.stringify({
 function fakeManagers(s: Rig, o: { onUpdate?: () => void; testCode?: number } = {}) {
   const ran: string[] = [];
   const real = shipDeps.run;
-  shipDeps.run = async (app, dir, command, opts): Promise<ShellResult> => {
+  shipDeps.run = async (app, dir, raw, opts): Promise<ShellResult> => {
+    // Linux and macOS run the tests under a CPU cap (src/shipping/limits.ts); Windows runs them as they are.
+    const command = raw.replace(/^nice -n 10 sh -c '(.*)'$/, '$1');
     if (command.startsWith('git ')) return real(app, dir, command, opts);
     ran.push(command);
     if (command.startsWith('npm outdated')) return { code: 1, output: NPM_OUTDATED };

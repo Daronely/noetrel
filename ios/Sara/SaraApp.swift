@@ -159,15 +159,19 @@ struct RootView: View {
     var body: some View {
         ZStack {
             model.look.bg.ignoresSafeArea()
-            if model.screen == .web, model.server != nil {
-                // Phase 68: a new web view (on that server's own data store) for each server.
-                // The page draws under the status bar and the home indicator itself
-                // (env(safe-area-inset-*) with viewport-fit=cover); the keyboard still resizes it.
-                WebView(model: model).id(model.activeId)
-                    .ignoresSafeArea(.container, edges: .all)
-            } else {
-                SetupView()
+            Group {
+                if model.screen == .web, model.server != nil {
+                    // Phase 68: a new web view (on that server's own data store) for each server.
+                    // The page draws under the status bar and the home indicator itself
+                    // (env(safe-area-inset-*) with viewport-fit=cover); the keyboard still resizes it.
+                    WebView(model: model).id(model.activeId)
+                        .ignoresSafeArea(.container, edges: .all)
+                } else {
+                    SetupView()
+                }
             }
+            .accessibilityHidden(model.locked || model.covered)
+            .allowsHitTesting(!model.locked && !model.covered)
             if model.locked || model.covered {
                 LockView(locked: model.locked, look: model.look) { model.unlock() }
             }
@@ -243,9 +247,12 @@ struct LockView: View {
             LookBackground(look: look)
             VStack(spacing: 16) {
                 Image(systemName: "lock.fill").font(.system(size: 44)).foregroundStyle(look.text1)
+                    .accessibilityHidden(true)
                 if locked {
                     Text("Locked").font(.title2.weight(.semibold)).foregroundStyle(look.text1)
-                    Button("Unlock", action: unlock).buttonStyle(MainButtonStyle(look: look)).frame(width: 200)
+                        .accessibilityAddTraits(.isHeader)
+                    Button("Unlock", action: unlock).buttonStyle(MainButtonStyle(look: look)).frame(maxWidth: 280)
+                        .padding(.horizontal, 24)
                 }
             }
         }

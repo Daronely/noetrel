@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import { decodePng, encodePngRgba } from '../src/app-icon.ts';
 import { creationsFor } from '../src/creating/creations.ts';
 import { makeDocument } from '../src/documents/make.ts';
@@ -33,7 +33,7 @@ import { createImagingRoutes } from '../src/routes/imaging.ts';
 import type { Settings } from '../src/settings.ts';
 import { createImagingTools } from '../src/tools/imaging.ts';
 import type { ToolContext } from '../src/tools/types.ts';
-import { listen, makeApp, readBody, tempDir, type TestApp } from './helpers.ts';
+import { listen, makeApp, mockDefaultComfyOffline, readBody, tempDir, type TestApp } from './helpers.ts';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const GB = 1024 ** 3;
@@ -127,7 +127,8 @@ async function fakeComfy(t: { after: (fn: () => void) => void }, o: { ipadapter?
   return { url, state };
 }
 
-function setup(t: { after: (fn: () => void) => void }) {
+function setup(t: TestContext) {
+  mockDefaultComfyOffline(t);
   const { dir, cleanup } = tempDir();
   const clock = { now: new Date('2026-12-04T10:00:00Z') };
   const app: TestApp = makeApp(dir, clock);

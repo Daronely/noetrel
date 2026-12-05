@@ -5,10 +5,12 @@
 // and Report it; a reasoning-only / think-tags-only / tool-call-as-text answer gets one more go.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { runTurn, type ChatEvent } from '../src/chat.ts';
+import { markSlow, runTurn, type ChatEvent } from '../src/chat.ts';
+import { Log, logOptions } from '../src/log.ts';
 import { OpenAICompatibleProvider } from '../src/providers/openai-compatible.ts';
 import type { ProviderConfig, StreamEvent } from '../src/providers/types.ts';
-import { listen, makeApp, tempDir, text, type TestApp } from './helpers.ts';
+import { RunStore } from '../src/runs.ts';
+import { call, listen, makeApp, tempDir, text, type TestApp } from './helpers.ts';
 
 const OLLAMA: ProviderConfig = { id: 'ollama-local', label: 'Ollama on this computer', kind: 'openai-compatible', baseUrl: 'http://127.0.0.1:9/v1', defaultModel: 'beam:cloud' };
 
@@ -133,6 +135,100 @@ test('B: a provider failure is logged and saved as a notice too (never silent)',
   assert.ok(line);
   assert.match(line, /Error: upstream said 500/);
   assert.doesNotMatch(line, /sk-abcdefghijklmnop1234/, 'redacted');
+});
+
+test('the slow model notice cancels its timer when the first stream read rejects', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const schedule = t.mock.method(globalThis, 'setTimeout');
+  const cancel = t.mock.method(globalThis, 'clearTimeout');
+  const error = new Error('synthetic first read failure');
+  const source: AsyncIterable<never> = {
+    [Symbol.asyncIterator]: () => ({ next: async () => { throw error; } }),
+  };
+
+  await assert.rejects(markSlow(source, 90_000).next(), (err) => err === error);
+
+  const timer = schedule.mock.calls.find((entry) => entry.arguments[1] === 90_000)?.result;
+  assert.ok(timer);
+  assert.ok(cancel.mock.calls.some((entry) => entry.arguments[0] === timer), 'the rejected read leaves no slow-notice timer armed');
+});
+
+for (const hook of ['caller', 'plugin', 'cancelled caller'] as const) {
+  const stopped = hook === 'cancelled caller';
+  test(`a failing ${hook} after-tool hook leaves the saved result visible and the turn ${stopped ? 'stops' : 'continues'}`, async (t) => {
+    const app = setup(t);
+    const conv = app.store.createConversation();
+    const runs = app.runs = new RunStore(app.store.db, app.now);
+    const controller = new AbortController();
+    const hookError = new Error('synthetic private hook details');
+    let executions = 0;
+    let hookAttempts = 0;
+    const fail = () => {
+      hookAttempts++;
+      if (stopped) controller.abort();
+      throw hookError;
+    };
+    if (hook === 'plugin') {
+      app.plugins = {
+        companionId: 'main',
+        scrub: (value) => value,
+        log: () => {},
+        withHook: (point) => point === 'tool.after' ? fail() : [],
+      };
+    }
+    app.tools.add({
+      spec: { name: 'save_fixture', description: 'Saves a fixture.', parameters: { type: 'object', properties: {} } },
+      defaultPermission: 'auto', source: 'built-in', summarize: () => 'Save fixture',
+      run: async () => { executions++; return 'Fixture was saved.'; },
+    });
+    app.script.push([call('save-1', 'save_fixture', {})], text('The fixture is ready.'));
+    const events: ChatEvent[] = [];
+    const { value: failure, lines } = await logged(async () => {
+      try {
+        for await (const event of runTurn(app, conv.id, 'Save the fixture.', controller.signal, hook === 'plugin' ? {} : { hooks: { afterTool: fail } })) events.push(event);
+      } catch (err) {
+        return err;
+      }
+    });
+    assert.equal(executions, 1);
+    assert.equal(hookAttempts, 1);
+    const saved = app.store.messages(conv.id).filter((message) => message.role === 'tool');
+    assert.deepEqual(saved.map((message) => message.content), ['Fixture was saved.']);
+    const resultEvents = events.filter((event) => event.type === 'tool_result');
+    assert.deepEqual(resultEvents.map((event) => [event.id, event.status, event.output]), [['save-1', 'ok', saved[0]!.content]], 'the saved tool result also reaches the live stream');
+    assert.equal(failure, undefined);
+    assert.equal(events.some((event) => event.type === 'done'), !stopped);
+    assert.deepEqual(events.flatMap((event) => event.type === 'error' ? [event.message] : []), stopped ? ['Stopped.'] : []);
+    assert.equal(app.requests.length, stopped ? 1 : 2);
+    if (!stopped) assert.ok(app.requests[1]!.messages.some((message) => message.role === 'tool' && message.content === saved[0]!.content));
+    const [run] = runs.list({ conversationId: conv.id });
+    assert.equal(run?.status, stopped ? 'stopped' : 'ok');
+    assert.deepEqual(runs.steps(run!.id).flatMap((step) => step.tools.map((tool) => tool.messageId)), [saved[0]!.id]);
+    if (!stopped) assert.ok(lines.some((line) => line.includes('after-tool') && line.includes('failed')));
+    assert.ok(lines.every((line) => !line.includes(hookError.message)));
+  });
+}
+
+test('debug log times the saved tool result and after-tool hooks without their content', async (t) => {
+  const app = setup(t);
+  app.log = new Log(app.dataDir, app.redactor.redact.bind(app.redactor), app.now, logOptions({ SARA_LOG_LEVEL: 'debug' }));
+  app.plugins = { companionId: 'main', withHook: () => [], log: () => {}, scrub: (value) => value };
+  const lines: string[] = [];
+  t.mock.method(console, 'debug', (line: string) => { lines.push(line); });
+  const conv = app.store.createConversation();
+  app.tools.add({
+    spec: { name: 'save_fixture', description: 'Saves a fixture.', parameters: { type: 'object', properties: {} } },
+    defaultPermission: 'auto', source: 'built-in', summarize: () => 'Save fixture',
+    run: async () => 'private synthetic tool output',
+  });
+  app.script.push([call('private-synthetic-call-id', 'save_fixture', {})], text('The fixture is ready.'));
+  await drain(runTurn(app, conv.id, 'private synthetic prompt'));
+  const stages = lines.filter((line) => /(?:tool result saved|after-tool hooks finished|plugin after-tool reporting finished)/.test(line));
+  assert.equal(stages.length, 3);
+  assert.match(stages[0]!, /^turn [\w-]{8}: tool result saved in \d+\.\d+ ms$/);
+  assert.match(stages[1]!, /^turn [\w-]{8}: after-tool hooks finished in \d+\.\d+ ms$/);
+  assert.match(stages[2]!, /^turn [\w-]{8}: plugin after-tool reporting finished in \d+\.\d+ ms$/);
+  assert.ok(lines.every((line) => !line.includes('private synthetic') && !line.includes('private-synthetic')));
 });
 
 test('B: the OpenAI-compatible stream reports reasoning-only answers (Ollama "reasoning" / "reasoning_content")', async (t) => {

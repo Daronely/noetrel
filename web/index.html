@@ -51,6 +51,7 @@
   <link rel="stylesheet" href="/v3.css">
   <link rel="stylesheet" href="/sharing.css">
   <link rel="stylesheet" href="/v4.css">
+  <link rel="stylesheet" href="/chat-reading.css">
   <link rel="stylesheet" href="/v4-living.css">
   <link rel="stylesheet" href="/v4-pages.css">
   <link rel="stylesheet" href="/offline-view.css">
@@ -304,6 +305,7 @@
         <div id="side-pinned" class="side-pinned">
           <section class="side-sec" data-sec="plan"><h3 class="side-sec-head"><button id="side-sec-plan-h" type="button" class="side-sec-btn" aria-expanded="true" aria-controls="side-sec-plan" title="Fold or open this section"><span>Plan</span><i class="ic side-sec-chev" data-icon="chevron-down"></i></button></h3><div id="side-sec-plan" class="side-sec-list"></div></section>
           <section class="side-sec" data-sec="make"><h3 class="side-sec-head"><button id="side-sec-make-h" type="button" class="side-sec-btn" aria-expanded="true" aria-controls="side-sec-make" title="Fold or open this section"><span>Making</span><i class="ic side-sec-chev" data-icon="chevron-down"></i></button></h3><div id="side-sec-make" class="side-sec-list"></div></section>
+          <section class="side-sec" data-sec="work"><h3 class="side-sec-head"><button id="side-sec-work-h" type="button" class="side-sec-btn" aria-expanded="true" aria-controls="side-sec-work" title="Fold or open this section"><span>Work</span><i class="ic side-sec-chev" data-icon="chevron-down"></i></button></h3><div id="side-sec-work" class="side-sec-list"></div></section>
           <section class="side-sec" data-sec="life"><h3 class="side-sec-head"><button id="side-sec-life-h" type="button" class="side-sec-btn" aria-expanded="true" aria-controls="side-sec-life" title="Fold or open this section"><span>Life</span><i class="ic side-sec-chev" data-icon="chevron-down"></i></button></h3><div id="side-sec-life" class="side-sec-list"></div></section>
         </div>
         <button id="side-more" type="button" class="side-more" aria-haspopup="true" aria-expanded="false" aria-controls="side-more-menu" title="All places: every place with a line on what it is for, and a search"><i class="ic" data-icon="more"></i><span>All places</span><i id="more-dot" class="side-dot" hidden></i><i class="ic side-chev" data-icon="chevron-right"></i></button>
@@ -2075,12 +2077,15 @@
     </form>
   </dialog>
   <!-- T212 D (docs/IMAGE_STUDIO.md): the Image studio (web/studio.js; src/routes/imaging.ts) -->
-  <dialog id="images" aria-label="Image studio">
-    <form method="dialog" class="settings-body imgstudio">
-      <h2>Image studio</h2>
-      <p class="muted small">Make pictures, keep characters looking the same, run your ComfyUI workflows and train a style of your own. Drawing and training run on your GPU host only; the brand kit and app icons are on each project's Ship tab.</p>
-      <div id="is-gpu" class="is-gpu" hidden></div>
-      <div id="is-tabs" class="cr-tabs" role="tablist" aria-label="Image studio">
+  <main id="images" class="workspace-page" aria-labelledby="is-title" hidden>
+    <header class="is-header">
+      <button id="is-back" type="button" class="ghost small">Back</button>
+      <span class="is-brand" data-raw translate="no">Noetrel</span>
+      <button id="is-gpu-toggle" type="button" class="ghost small" aria-expanded="false" aria-controls="is-gpu" hidden>GPU host</button>
+    </header>
+    <div class="imgstudio">
+      <aside class="is-rail">
+      <div id="is-tabs" role="tablist" aria-label="Image studio">
         <button type="button" role="tab" id="is-tab-make" data-is-tab="make" aria-controls="is-make" aria-selected="true">New picture</button>
         <button type="button" role="tab" id="is-tab-history" data-is-tab="history" aria-controls="is-history" aria-selected="false" tabindex="-1">History</button>
         <button type="button" role="tab" id="is-tab-workflows" data-is-tab="workflows" aria-controls="is-workflows" aria-selected="false" tabindex="-1">Workflows and styles</button>
@@ -2090,22 +2095,59 @@
         <button type="button" role="tab" id="is-tab-print" data-is-tab="print" aria-controls="is-print" aria-selected="false" tabindex="-1">Print</button>
         <button type="button" role="tab" id="is-tab-3d" data-is-tab="3d" aria-controls="is-3d" aria-selected="false" tabindex="-1">3D models</button>
       </div>
+      <select id="is-tools" data-nav-control aria-label="Studio tools">
+        <option value="">Tools</option>
+        <option value="workflows">Workflows and styles</option>
+        <option value="characters">Characters</option>
+        <option value="train">Train a style</option>
+        <option value="charts">Charts</option>
+        <option value="print">Print</option>
+        <option value="3d">3D models</option>
+      </select>
+      <button id="is-library" type="button" class="ghost">Library</button>
+      </aside>
+      <div class="is-content">
+      <h1 id="is-title" tabindex="-1">Image studio</h1>
+      <div id="is-gpu" class="is-gpu" hidden></div>
       <p id="is-status" class="muted small" role="status"></p>
       <section id="is-make" role="tabpanel" aria-labelledby="is-tab-make">
-        <div class="is-form" data-nodirty>
-          <label class="is-row is-wide"><span>Words <button type="button" class="tip" data-tip="What the picture shows, the way you would ask her for one in chat. A style and a character add their own words.">?</button></span> <textarea id="is-prompt" rows="3" maxlength="2000" placeholder="Alex at a market stall at dawn, warm light" aria-label="What the picture shows"></textarea></label>
-          <label class="is-row"><span>Engine <button type="button" class="tip" data-tip="ComfyUI runs on your GPU host (free, styles, characters and workflows work). OpenAI uses your key and is paid per picture; it takes the words only.">?</button></span> <select id="is-engine" aria-label="Engine"><option value="comfyui">ComfyUI on my GPU host</option><option value="openai">OpenAI (paid, words only)</option></select></label>
-          <label class="is-row"><span>Style <button type="button" class="tip" data-tip="A saved look: extra words, words to avoid, a LoRA and a model. Make styles on the Workflows and styles tab, or train one.">?</button></span> <select id="is-style" aria-label="Style"><option value="">No style</option></select></label>
-          <label class="is-row"><span>Character <button type="button" class="tip" data-tip="Keeps a person looking the same from picture to picture, with their reference pictures (IP-Adapter), their LoRA or their description.">?</button></span> <select id="is-character" aria-label="Character"><option value="">No character</option></select></label>
+        <div class="is-bench">
+        <div class="is-preview">
+          <div class="is-preview-top"><h2>Preview</h2><button id="is-preview-compare" type="button" class="ghost small" aria-pressed="false" hidden>Compare</button></div>
+          <figure class="is-stage">
+            <img id="is-preview-picture" src="/studio-example.webp" loading="lazy" alt="A ring-shaped observatory in a rocky landscape at violet dusk">
+            <img id="is-preview-before" alt="" hidden>
+            <figcaption id="is-example-label">Example image</figcaption>
+          </figure>
+          <div class="is-preview-top" id="is-result" hidden><p id="is-result-text"></p><button id="is-result-library" type="button" class="ghost small">Open in Library</button></div>
+          <div id="is-recent" class="is-recent" role="group" aria-label="Recent pictures" hidden></div>
+        </div>
+        <div class="is-compose" data-nodirty>
+          <h2>Create an image</h2>
+          <label class="is-row is-wide"><span>Picture prompt <button type="button" class="tip" data-tip="What the picture shows, the way you would ask her for one in chat. A style and a character add their own words.">?</button></span> <textarea id="is-prompt" rows="3" maxlength="2000" placeholder="Alex at a market stall at dawn, warm light" aria-label="Picture prompt"></textarea></label>
+          <div class="is-compose-pair">
           <label class="is-row"><span>Size <button type="button" class="tip" data-tip="The shape of the picture: square, portrait (tall), landscape (wide) or wide (cinema).">?</button></span> <select id="is-size" aria-label="Size"><option value="square">Square</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option><option value="wide">Wide</option></select></label>
+          <label class="is-row"><span>Style <button type="button" class="tip" data-tip="A saved look: extra words, words to avoid, a LoRA and a model. Make styles on the Workflows and styles tab, or train one.">?</button></span> <select id="is-style" aria-label="Style"><option value="">No style</option></select></label>
+          </div>
+          <div class="is-launch">
+          <label class="is-row"><span>Engine <button type="button" class="tip" data-tip="ComfyUI runs on your GPU host (free, styles, characters and workflows work). OpenAI uses your key and is paid per picture; it takes the words only.">?</button></span> <select id="is-engine" aria-label="Engine"><option value="comfyui" data-raw>ComfyUI</option><option value="openai">OpenAI</option></select></label>
+          <button id="is-go" type="button" class="primary" disabled>Generate image</button>
+          </div>
+          <p id="is-cloud-note" class="muted small" hidden>OpenAI (paid, words only)</p>
+          <p id="is-parent" class="muted small" hidden></p>
+          <details class="is-advanced">
+          <summary>Advanced settings</summary>
+          <div class="is-compose-fields">
+          <label class="is-row"><span>Character <button type="button" class="tip" data-tip="Keeps a person looking the same from picture to picture, with their reference pictures (IP-Adapter), their LoRA or their description.">?</button></span> <select id="is-character" aria-label="Character"><option value="">No character</option></select></label>
           <label class="is-row"><span>How many <button type="button" class="tip" data-tip="One to four pictures from the same words, each with its own seed.">?</button></span> <input id="is-count" type="number" min="1" max="4" value="1" aria-label="How many"></label>
           <label class="is-row"><span>Brand of <button type="button" class="tip" data-tip="A project whose brand kit (colours and feel) goes into the words when the kit is on for pictures. Set the kit on the project's Ship tab.">?</button></span> <select id="is-project" aria-label="Brand of project"><option value="">No project</option></select></label>
           <label class="is-row" data-expert><span>Workflow <button type="button" class="tip" data-tip="Run one of your own image workflows from the library instead of the built-in one. Your words go into the node you marked as the prompt.">?</button></span> <select id="is-workflow" aria-label="Workflow"><option value="">Built-in</option></select></label>
           <label class="is-row" data-expert><span>Model <button type="button" class="tip" data-tip="The checkpoint ComfyUI draws with, as it lists them. Empty: the first picture model it has. Kept for next time.">?</button></span> <select id="is-checkpoint" aria-label="Model"><option value="">The first one ComfyUI has</option></select></label>
           <label class="is-row" data-expert><span>Seed <button type="button" class="tip" data-tip="The same seed with the same words and settings makes the same picture again. Empty: a new one each time.">?</button></span> <input id="is-seed" type="number" min="0" placeholder="New each time" aria-label="Seed"></label>
+          </div>
+          </details>
         </div>
-        <p id="is-parent" class="muted small" hidden></p>
-        <p class="cr-acts"><button id="is-go" type="button">Make it</button></p>
+        </div>
         <h3>Working on</h3>
         <ul id="is-jobs" class="is-jobs"></ul>
       </section>
@@ -2243,13 +2285,14 @@
         <ul id="vs-3-jobs" class="is-jobs"></ul>
       </section>
       <div class="is-foot"></div>
-    </form>
-  </dialog>
+      </div>
+    </div>
+  </main>
   <!-- T212 E (docs/AUDIO_VIDEO.md): Audio and video (web/av-studio.js). Short videos, tutorials, music, voice, two voices. -->
-  <dialog id="av" aria-label="Audio and video">
-    <form method="dialog" class="settings-body av">
-      <h2>Audio and video</h2>
-      <p class="muted small">Short videos, tutorials from screen recordings, music, her voice and two-voice audio. Clips, songs and cloned voices run on your GPU host. Cutting and mixing runs here, on at most two processor cores.</p>
+  <main id="av" class="workspace-page" aria-labelledby="av-title" hidden>
+    <header class="is-header"><button id="av-back" class="ghost small" type="button">Back</button><span class="is-brand" data-raw translate="no">Noetrel</span><button id="av-preview-jump" class="ghost small" type="button" hidden>Preview</button></header>
+    <div class="workspace-content av">
+      <h1 id="av-title" tabindex="-1">Audio and video</h1>
       <div id="av-tabs" class="cr-tabs" role="tablist" aria-label="Audio and video">
         <button type="button" role="tab" id="av-tab-video" data-av-tab="video" aria-controls="av-video" aria-selected="true">Short video</button>
         <button type="button" role="tab" id="av-tab-tutorial" data-av-tab="tutorial" aria-controls="av-tutorial" aria-selected="false" tabindex="-1">Tutorial</button>
@@ -2257,17 +2300,19 @@
         <button type="button" role="tab" id="av-tab-voice" data-av-tab="voice" aria-controls="av-voice" aria-selected="false" tabindex="-1">Voice</button>
         <button type="button" role="tab" id="av-tab-talk" data-av-tab="talk" aria-controls="av-talk" aria-selected="false" tabindex="-1">Two voices</button>
       </div>
+      <div class="av-workbench">
+      <div class="av-editor">
       <p id="av-status" class="muted small" role="status"></p>
       <p id="av-noffmpeg" class="small av-warn" hidden>FFmpeg is not installed on this server, so cutting, captions and mixing are off. Install it in Settings → Programs.</p>
       <section id="av-video" role="tabpanel" aria-labelledby="av-tab-video">
         <div class="av-card" data-nodirty>
           <h3>Make a clip <button type="button" class="tip" data-tip="A short clip from words, made on your GPU host with the video models installed there. It waits its turn in the GPU queue and is saved to the Library.">?</button></h3>
-          <div id="av-clip-gpu" hidden></div>
           <div class="av-row">
             <input id="av-clip-prompt" maxlength="1200" placeholder="What the clip shows: subject, motion, camera" aria-label="What the clip shows">
             <select id="av-clip-seconds" aria-label="Clip length"><option value="2">2 seconds</option><option value="3" selected>3 seconds</option><option value="5">5 seconds</option></select>
-            <button id="av-clip-go" type="button" class="small">Make the clip</button>
+            <button id="av-clip-go" type="button" class="small" disabled>Make the clip</button>
           </div>
+          <div id="av-clip-setup" hidden><div id="av-clip-gpu" hidden></div></div>
         </div>
         <div class="av-card" data-nodirty>
           <h3>Finish a video <button type="button" class="tip" data-tip="Pick clips in order, set where each starts and ends, then the format, captions, music and her voice-over. One MP4 goes to the Library, with the captions as an .srt file.">?</button></h3>
@@ -2395,11 +2440,16 @@
           </div>
         </div>
       </section>
-      <h3>Jobs</h3>
-      <div id="av-jobs" class="av-list"></div>
+      </div>
+      <aside class="av-output" aria-labelledby="av-output-title">
+        <div id="av-media-preview" hidden></div>
+        <h2 id="av-output-title" tabindex="-1">Jobs</h2>
+        <div id="av-jobs" class="av-list"></div>
+      </aside>
+      </div>
       <div class="av-foot"></div>
-    </form>
-  </dialog>
+    </div>
+  </main>
   <!-- S6 (docs/TRAVEL.md): Trips (bookings from email as one timeline, flight alerts, packing lists) -->
   <dialog id="trips" aria-label="Trips">
     <form method="dialog" class="settings-body trips">
@@ -2420,9 +2470,10 @@
     </form>
   </dialog>
   <!-- T212 F (docs/WORK_DESK.md): the Work desk (web/desk.js) -->
-  <dialog id="desk" aria-label="Work desk">
-    <form method="dialog" class="settings-body desk">
-      <h2>Work desk</h2>
+  <main id="desk" class="workspace-page" aria-labelledby="desk-title" hidden>
+    <header class="is-header"><button id="desk-back" type="button" class="ghost small">Back</button></header>
+    <div class="settings-body desk workspace-content">
+      <h1 id="desk-title" tabindex="-1">Work desk</h1>
       <p class="muted small">Help with the everyday work: replies drafted in your voice, comparisons, spreadsheets, meeting agendas, social posts and support answers. Anything that goes out as you waits for your OK. Buying always stays your step.</p>
       <div class="desk-tabs" role="group" aria-label="Work desk parts">
         <button type="button" class="desk-tab ghost small" data-tab="inbox">Inbox</button>
@@ -2433,12 +2484,13 @@
         <button type="button" class="desk-tab ghost small" data-tab="support">Support</button>
       </div>
       <div id="desk-body" class="desk-body" data-nodirty data-noauto></div>
-    </form>
-  </dialog>
+    </div>
+  </main>
   <!-- T212 K (docs/OVERNIGHT.md, docs/PHONE.md "Runs and approvals", web/runhub.js): cards to approve, builds, overnight runs and the morning report. Made for a phone too. -->
-  <dialog id="runs" aria-label="Runs and approvals">
-    <form method="dialog" class="settings-body runs">
-      <h2>Runs and approvals</h2>
+  <main id="runs" class="workspace-page" aria-labelledby="runs-title" hidden>
+    <header class="is-header"><button id="runs-back" type="button" class="ghost small">Back</button></header>
+    <div class="settings-body runs workspace-content">
+      <h1 id="runs-title" tabindex="-1">Runs and approvals</h1>
       <p class="muted small">What waits for your OK, what is building, the overnight runs and the morning report. Open it on your phone, signed in, to approve a plain card from anywhere. Cards with a choice to make, computer use or spending are answered on your computer.</p>
       <div class="rh-tabs" role="tablist" aria-label="Runs and approvals parts">
         <button type="button" class="rh-tab ghost small" role="tab" data-tab="wait">Waiting for you</button>
@@ -2471,8 +2523,8 @@
         </details>
       </div>
       <div id="rh-report" class="rh-panel" role="tabpanel" data-tab="report" hidden></div>
-    </form>
-  </dialog>
+    </div>
+  </main>
   <!-- T212 J (docs/HOME_DASHBOARD.md): the Home dashboard (web/house.js) -->
   <dialog id="house" aria-label="Home dashboard">
     <form method="dialog" class="settings-body desk">
@@ -3379,11 +3431,12 @@
     </form>
   </dialog>
 
-  <dialog id="project-page">
-    <form method="dialog" class="settings-body project-page">
+  <main id="project-page" class="workspace-page" aria-labelledby="pp-title" hidden>
+    <header class="is-header"><button id="pp-back" type="button" class="ghost small">Back</button></header>
+    <div class="settings-body project-page">
       <!-- T209 E: a compact header (web/project-tabs.js): name, kind, health, the main action and Share. -->
       <div class="pp-head">
-        <h2 id="pp-title">Project</h2>
+        <h2 id="pp-title" tabindex="-1">Project</h2>
         <span id="pp-kind" class="chip pp-kind" hidden></span>
         <span id="pp-health" class="pe-dot pp-health" role="img" hidden></span>
         <span id="pp-ws" class="muted small"></span>
@@ -3396,6 +3449,7 @@
       </div>
       <p id="pp-main-status" class="muted small pp-main-status" role="status"></p>
       <!-- T209 E: the page in tabs. Overview, Plan, Build or Write, Ship and People are panels of #pp-home; the tab is remembered per project and #project/<id>/<tab> opens one. -->
+      <select id="pp-section" aria-label="Project page"></select>
       <div class="tabs pp-tabs" role="tablist" aria-label="Project page">
         <button type="button" class="tab" data-pp-tab="overview" role="tab" id="pp-home-tab" hidden>Overview</button>
         <button type="button" class="tab" data-pp-tab="plan" role="tab" id="pp-plan-tab" hidden>Plan</button>
@@ -3571,8 +3625,8 @@
           <details id="pp-git-log-box" hidden><summary class="small">Recent commits</summary><pre id="pp-git-log" class="pp-file-view"></pre></details>
         </section>
       </div>
-    </form>
-  </dialog>
+    </div>
+  </main>
 
   <!-- Phase 52: a new project from a tested starter template -->
   <dialog id="starter-dialog">

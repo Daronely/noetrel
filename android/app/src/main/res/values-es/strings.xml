@@ -85,7 +85,14 @@
     <string name="lock_needs_screen_lock">Primero configura un bloqueo de pantalla en los ajustes del teléfono.</string>
     <!-- Place reminders and saved pictures -->
     <string name="places_title">Los recordatorios por lugar usan tu ubicación</string>
-    <string name="places_message">Sara recopila datos de ubicación para los recordatorios por lugar, incluso cuando la app está cerrada o no se está usando. Así puede recordarte algo al llegar a un lugar guardado o al salir de él (\"recuérdamelo cuando llegue a casa\"). Tu ubicación se comprueba en este teléfono: Sara solo le dice a tu propio servidor de Sara \"llegó a Casa\" o \"salió del Trabajo\", y los lugares que guardas se quedan en ese servidor. Ahora Android te preguntará: elige \"Permitir todo el tiempo\". Puedes desactivar los recordatorios por lugar cuando quieras en Ajustes.</string>
+    <string name="places_message">Noetrel recopila datos de ubicación para los recordatorios por lugar, incluso cuando la aplicación está cerrada o no se está usando. Este teléfono comprueba si llegas a un lugar guardado o sales de él. Noetrel envía a tu servidor conectado el lugar y el aviso de llegada o salida para que pueda enviarte el recordatorio. Tus coordenadas en tiempo real se quedan en este teléfono durante estas comprobaciones. Si Android pregunta por separado, elige «Permitir todo el tiempo» para recibir estos recordatorios con la aplicación cerrada.</string>
+    <string name="save_location_title">Guardar tu ubicación actual</string>
+    <string name="save_location_message">Noetrel envía tu ubicación precisa y el nombre del lugar a tu servidor conectado. El servidor guarda las coordenadas y el nombre para los recordatorios por lugar hasta que elimines el lugar.</string>
+    <string name="helper_location_title">Compartir la ubicación para esta solicitud</string>
+    <string name="helper_location_message">Noetrel obtiene una lectura de ubicación y la envía con su precisión a tu servidor conectado para responder a la solicitud del teléfono como asistente. Tu servidor puede enviarla al modelo de IA que atiende este chat. Las respuestas aproximadas se redondean en tu servidor.</string>
+    <string name="web_location_title">Compartir la ubicación con esta página</string>
+    <string name="web_location_message">Noetrel permite que la página de tu servidor conectado lea tu ubicación precisa o aproximada para la función que abriste. La página puede enviar la ubicación a tu servidor conectado, donde esa función puede procesarla o guardarla.</string>
+    <string name="location_not_allowed">Se rechazó el acceso a la ubicación.</string>
     <string name="places_continue">Continuar</string>
     <string name="places_not_now">No, gracias</string>
     <string name="places_no_service">Este teléfono no tiene servicio de ubicación.</string>

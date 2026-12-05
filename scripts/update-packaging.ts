@@ -3,11 +3,12 @@
 // TrueNAS) and the Proxmox script (its release tag and get-sara.sh checksum), from a release folder
 // made by scripts/release-assets.sh. Publishes nothing.
 //   node scripts/update-packaging.ts [version] [--sums outputs/release/<v>/SHA256SUMS]
-//        [--image-digest sha256:<64 hex>] [--date YYYY-MM-DD] [--check]
+//        [--image-digest sha256:<64 hex>] [--date YYYY-MM-DD] [--no-mac] [--check]
 // It rewrites the files under packaging/ in place and also copies the submission-ready files to
 // outputs/release/<v>/homebrew/{sara,noetrel}.rb and outputs/release/<v>/winget/manifests/b/BackstageCoding/
 // {Sara,Noetrel}/<v>/. T128: the product is called Noetrel now; the packages exist under both names
 // (BackstageCoding.Noetrel next to BackstageCoding.Sara, cask noetrel next to sara), same installers.
+// --no-mac skips the Homebrew casks and their submission copies for releases without a DMG.
 // --check only reports what would change; without a release folder (no SHA256SUMS yet) it checks
 // the version drift of the files that need no checksum and says which ones it skipped. A missing
 // installer checksum is an error when writing (the cask and winget manifests must never ship a
@@ -73,6 +74,8 @@ export function parseSums(text: string): Map<string, string> {
 export interface FillOptions {
   version: string;
   sums: Map<string, string>;
+  /** Skip the Mac casks for a release without a DMG. */
+  noMac?: boolean;
   /** Release date for winget (YYYY-MM-DD) and CasaOS update_at. */
   date: string;
   /** The pushed multi-arch image's digest, pinned into the Umbrel compose (Umbrel requires it). */
@@ -125,13 +128,13 @@ export function fillTemplates(texts: Record<Role, string>, o: { version: string;
 export function fillPackaging(texts: Record<Role, string>, o: FillOptions): Record<Role, string> {
   checkOptions(o);
   const v = o.version;
-  const dmg = o.sums.get(dmgName(v));
+  const dmg = o.noMac ? undefined : o.sums.get(dmgName(v));
   const exe = o.sums.get(exeName(v));
-  if (!dmg) throw new Error(`No checksum for ${dmgName(v)} in SHA256SUMS.`);
-  if (!exe) throw new Error(`No checksum for ${exeName(v)} in SHA256SUMS.`);
+  if (!o.noMac && !dmg) throw new Error(`No checksum for ${dmgName(v)} in SHA256SUMS.`);
+  if (!exe || /^0{64}$/.test(exe)) throw new Error(`No checksum for ${exeName(v)} in SHA256SUMS.`);
   const out = fillTemplates(texts, o);
 
-  for (const { role } of CASKS) {
+  for (const { role } of dmg ? CASKS : []) {
     let c = out[role];
     c = replaceOne(c, /^(\s*version )"[^"]*"/m, `$1"${v}"`, FILES[role]);
     c = replaceOne(c, /^(\s*sha256 )"[^"]*"/m, `$1"${dmg}"`, FILES[role]);
@@ -327,11 +330,13 @@ export function parseYaml(src: string): unknown {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { values: opt, positionals } = parseArgs({
     allowPositionals: true,
-    options: { sums: { type: 'string' }, 'image-digest': { type: 'string' }, date: { type: 'string' }, check: { type: 'boolean', default: false } },
+    options: { sums: { type: 'string' }, 'image-digest': { type: 'string' }, date: { type: 'string' }, 'no-mac': { type: 'boolean', default: false }, check: { type: 'boolean', default: false } },
   });
   const version = positionals[0] ?? (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }).version;
   const sumsPath = resolve(ROOT, opt.sums ?? join('outputs', 'release', version, 'SHA256SUMS'));
-  const texts = Object.fromEntries(Object.entries(FILES).map(([r, p]) => [r, readFileSync(join(ROOT, p), 'utf8')])) as Record<Role, string>;
+  const allRoles = Object.keys(FILES) as Role[];
+  const roles = allRoles.filter((r) => !opt['no-mac'] || !CASKS.some((c) => c.role === r));
+  const texts = Object.fromEntries(allRoles.map((r) => [r, roles.includes(r) ? readFileSync(join(ROOT, FILES[r]), 'utf8') : ''])) as Record<Role, string>;
   const date = opt.date ?? new Date().toISOString().slice(0, 10);
   if (!existsSync(sumsPath)) {
     if (!opt.check) {
@@ -342,7 +347,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const filled = fillTemplates(texts, { version, date, imageDigest: opt['image-digest'] });
     const versionOnly = (r: Role, t: string) => (r === 'casaos' ? t.replace(/^(\s*update_at: )"[^"]*"/m, '$1""') : r === 'proxmox' ? t.replace(/^GET_SARA_SHA256="[^"]*"$/m, 'GET_SARA_SHA256=""') : t);
     let drift = 0;
-    for (const r of Object.keys(FILES) as Role[]) {
+    for (const r of roles) {
       if (CHECKSUM_ROLES.includes(r)) {
         console.log(`skipped       ${FILES[r]} (needs the release's SHA256SUMS)`);
         continue;
@@ -354,8 +359,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`\nNo ${sumsPath.replace(`${ROOT}\\`, '').replace(`${ROOT}/`, '')}: ${drift ? `${drift} file(s) are behind ${version}; they are set at release.` : `everything that needs no checksum is at ${version}.`}`);
     process.exit(0);
   }
-  const filled = fillPackaging(texts, { version, sums: parseSums(readFileSync(sumsPath, 'utf8')), date, imageDigest: opt['image-digest'] });
-  for (const r of Object.keys(FILES) as Role[]) {
+  const filled = fillPackaging(texts, { version, sums: parseSums(readFileSync(sumsPath, 'utf8')), date, imageDigest: opt['image-digest'], noMac: opt['no-mac'] });
+  for (const r of roles) {
     if (FILES[r].endsWith('.yaml') || FILES[r].endsWith('.yml')) parseYaml(filled[r]);
     const changed = filled[r] !== texts[r];
     console.log(`${changed ? (opt.check ? 'would update' : 'updated') : 'unchanged'}  ${FILES[r]}`);
@@ -363,14 +368,17 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   if (!opt.check) {
     const rel = join(ROOT, 'outputs', 'release', version);
-    mkdirSync(join(rel, 'homebrew'), { recursive: true });
-    for (const { role, file } of CASKS) writeFileSync(join(rel, 'homebrew', file), filled[role]);
+    if (!opt['no-mac']) {
+      mkdirSync(join(rel, 'homebrew'), { recursive: true });
+      for (const { role, file } of CASKS) writeFileSync(join(rel, 'homebrew', file), filled[role]);
+    }
     for (const set of WINGET_SETS) {
       const wdir = join(rel, 'winget', 'manifests', 'b', 'BackstageCoding', set.folder, version);
       mkdirSync(wdir, { recursive: true });
       for (const r of set.roles) writeFileSync(join(wdir, FILES[r].split('/').pop()!), filled[r]);
     }
-    console.log(`\nSubmission copies: outputs/release/${version}/homebrew/ (${CASKS.map((c) => c.file).join(', ')}) and outputs/release/${version}/winget/manifests/b/BackstageCoding/{${WINGET_SETS.map((w) => w.folder).join(',')}}/${version}/`);
+    const homebrew = opt['no-mac'] ? '' : `outputs/release/${version}/homebrew/ (${CASKS.map((c) => c.file).join(', ')}) and `;
+    console.log(`\nSubmission copies: ${homebrew}outputs/release/${version}/winget/manifests/b/BackstageCoding/{${WINGET_SETS.map((w) => w.folder).join(',')}}/${version}/`);
     for (const set of WINGET_SETS) console.log(`Check the winget manifests on Windows: winget validate --manifest outputs/release/${version}/winget/manifests/b/BackstageCoding/${set.folder}/${version}`);
     if (!opt['image-digest']) console.log('No --image-digest: the Umbrel compose has the tag only (Umbrel wants @sha256:<digest> pinned before submitting).');
   }

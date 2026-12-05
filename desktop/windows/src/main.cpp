@@ -2116,6 +2116,9 @@ static LRESULT CALLBACK QuickProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_EXITSIZEMOVE:
       saveQuickPlace();
       break;
+    case WM_MOVE:
+      if (g_qaCtl) g_qaCtl->NotifyParentWindowPositionChanged();
+      break;
     case WM_SIZE:
       layoutQuickAsk();
       return 0;
@@ -3506,10 +3509,10 @@ static void trayMenu() {
 static const wchar_t* kPageStyle = LR"CSS(<meta name=viewport content='width=device-width'><style>
 :root{--bg:#0f0d17;--panel:#17141f;--panel-2:#1e1a29;--text:#eee9f3;--muted:#a9a0b8;--accent:#f08aa5;--grad:linear-gradient(135deg,#e0607e,#9b6bff);--border:rgba(255,255,255,.08);--border-2:rgba(255,255,255,.16);--error:#ff6b7d;--on-accent:#160c14;--glow:0 0 0 1px rgba(224,96,126,.18),0 18px 50px rgba(155,107,255,.14);color-scheme:dark}
 html.day{--bg:#faf7f5;--panel:#ffffff;--panel-2:#f6eff2;--text:#241c2b;--muted:#665d70;--accent:#b8436a;--border:rgba(36,28,43,.10);--border-2:rgba(36,28,43,.22);--error:#c0303a;--glow:0 12px 40px rgba(60,30,60,.10);color-scheme:light}
-*{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--text);font:15px/1.5 Inter,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;display:grid;place-items:center;padding:24px;-webkit-user-select:none;user-select:none}
+*{box-sizing:border-box}html{height:100%}body{min-height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 Inter,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;display:flex;padding:calc(24px + var(--tb,0px)) 24px 24px;-webkit-user-select:none;user-select:none}
 body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--tb,0px);app-region:drag;-webkit-app-region:drag}
-.c{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:30px 30px 26px;box-shadow:var(--glow)}
+.c{width:100%;max-width:440px;margin:auto;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:30px 30px 26px;box-shadow:var(--glow)}
 .logo{display:block;width:64px;height:64px;border-radius:50%;margin:0 0 18px;background:var(--panel-2);box-shadow:0 0 0 2px rgba(240,138,165,.35),0 0 24px rgba(155,107,255,.35)}
 h1{font-size:22px;line-height:1.25;margin:0 0 8px;font-weight:600;letter-spacing:-.01em}
 p{color:var(--muted);margin:0 0 12px}b{color:var(--text);font-weight:600}
@@ -3526,7 +3529,7 @@ button.g{background:transparent;color:var(--text);border:1px solid var(--border-
 </style>)CSS";
 /** <!doctype html><html …><head> with the style: Day or Night, and the drag strip's height. */
 static std::wstring pageHead() {
-  return std::wstring(L"<!doctype html><html class='") + (g_day ? L"day" : L"night") + L"' style='--tb:" + std::to_wstring(g_customFrame ? kTitlebarDip : 0) + L"px'><head>" + kPageStyle +
+  return std::wstring(L"<!doctype html><html lang=en class='") + (g_day ? L"day" : L"night") + L"' style='--tb:" + std::to_wstring(g_customFrame ? kTitlebarDip : 0) + L"px'><head>" + kPageStyle +
          L"<script>chrome.webview.postMessage({type:'shell',titlebar:true})</script></head>";
 }
 /** The product mark at the top of these pages (page-logo.h is made by scripts/brand-icons.py). */
@@ -3550,23 +3553,20 @@ static void showSetup(const std::wstring& error = L"", const std::wstring& typed
   // Phase 68: with a Sara already here, this page adds another one; Back returns to her.
   Profile here = g_profile.empty() ? Profile{} : loadProfile(g_profile);
   bool adding = !here.url.empty();
-  std::wstring html = pageHead() + L"<body><div class=c>" + logoHtml() + L"<h1>" +
+  std::wstring html = pageHead() + L"<body><main class=c>" + logoHtml() + L"<h1>" +
                       (adding ? L"Add a " BRAND_W L" server" : L"Connect to your " BRAND_W L" server") + L"</h1><p>" +
                       (adding ? L"Type the address of another " BRAND_W L" server. Your other servers stay signed in."
                               : L"Type the address you open " BRAND_W L" at in a web browser.") +
-                      L"</p><label for=u>Address</label><input id=u autofocus spellcheck=false placeholder='sara.example.com' value='" +
+                      L"</p><form id=connect><label for=u>Address</label><input id=u autofocus spellcheck=false aria-describedby='pair-help e' placeholder='sara.example.com' value='" +
                       htmlEscape(!typed.empty() ? typed : adding ? L"" : getPref(L"lastServer")) + L"'><p class=e id=e role=alert>" + htmlEscape(error) +
-                      L"</p><div class=row><button id=b>Continue</button>" +
-                      (adding ? L"<button class=g id=k>Back to " + htmlEscape(here.name) + L"</button>" : L"") +
-                      L"</div><div class=sep><p class=small>Next you sign in with a code: on a device where you're signed in, open "
+                      L"</p><div class=row><button type=submit>Continue</button>" +
+                      (adding ? L"<button type=button class=g id=k>Back to " + htmlEscape(here.name) + L"</button>" : L"") +
+                      L"</div></form><div class=sep><p class=small id=pair-help>Next you sign in with a code: on a device where you're signed in, open "
                       L"Settings → Connections → Devices and sign-in → <b>Add a phone or computer</b>.</p>" +
                       (port.empty() ? L"" : L"<button class=g id=l>Use the " BRAND_W L" server on this computer</button>") +
-                      L"</div></div><script>const $=(i)=>document.getElementById(i);const k=$('k');if(k)k.onclick=()=>chrome.webview.postMessage({m:'retry'});"
-                      L"const go=()=>chrome.webview.postMessage({m:'setServer',url:$('u').value});"
+                      L"</div></main><script>const $=(i)=>document.getElementById(i);const k=$('k');if(k)k.onclick=()=>chrome.webview.postMessage({m:'retry'});"
                       L"const l=$('l');if(l)l.onclick=()=>chrome.webview.postMessage({m:'useLocal'});"
-                      // 2.18: no return value from the key handler (returning false cancelled every
-                      // key but Enter, so nothing could be typed into the address).
-                      L"$('b').onclick=go;$('u').onkeydown=e=>{if(e.key==='Enter')go();};</script></body></html>";
+                      L"$('connect').onsubmit=e=>{e.preventDefault();chrome.webview.postMessage({m:'setServer',url:$('u').value});};</script></body></html>";
   if (g_web) g_web->NavigateToString(html.c_str());
 }
 
@@ -4811,6 +4811,10 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         g_day = !g_day;
         applyTheme();
       }
+      break;
+    case WM_MOVE:
+      // WebView2 uses the parent position for accessibility and popup placement.
+      if (g_controller) g_controller->NotifyParentWindowPositionChanged();
       break;
     case WM_SIZE:
       extendFrame();

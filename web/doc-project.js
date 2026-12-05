@@ -113,7 +113,7 @@ async function openWriting(writingId) {
   } catch {
     /* the place opens on its last project */
   }
-  document.getElementById('project-page')?.close?.();
+  if (document.getElementById('project-page')?.matches(':not([hidden])')) document.getElementById('pp-back')?.click();
   location.hash = '#view=create:writing';
 }
 

@@ -213,7 +213,8 @@ export function buildSettingsHome() {
   const box = $('#settings-home');
   if (!box) return;
   const grid = el('div', 'sh-grid');
-  for (const { group, desc, pages } of homeModel(settingsPages(), order)) {
+  const visible = settingsPages();
+  for (const { group, desc, pages } of homeModel(visible, order)) {
     const sec = el('section', 'sh-group');
     sec.dataset.group = group;
     const info = SETTINGS_GROUPS.find((x) => x.name === group);
@@ -234,7 +235,17 @@ export function buildSettingsHome() {
     sec.append(h, el('p', 'sh-desc', t(desc)), list);
     grid.append(sec);
   }
-  box.replaceChildren(el('p', 'sh-intro', t('Every page, by topic. Search finds any setting by its name, its tip or a word you would use.')), grid);
+  const quick = el('nav', 'sh-quick');
+  quick.setAttribute('aria-label', t('Quick setup'));
+  for (const id of ['ab-mail', 'models-default', 'models-gpu', 'you-appearance']) {
+    const page = visible.find((item) => item.dataset.page === id);
+    if (!page) continue;
+    const button = el('button', 'ghost small', t(page.dataset.title));
+    button.type = 'button';
+    button.addEventListener('click', () => showSettingsTab(id, { focus: true }));
+    quick.append(button);
+  }
+  box.replaceChildren(el('p', 'sh-intro', t('Every page, by topic. Search finds any setting by its name, its tip or a word you would use.')), ...(quick.childElementCount ? [quick] : []), grid);
 }
 /** The sections of a host page on screen (its merged pages), in SETTINGS_ORDER. */
 export const partsOf = (page) => (page ? [...document.querySelectorAll(`#settings .settings-page[data-host="${page.dataset.page}"]`)].filter((p) => !p.hidden).sort((x, y) => order(x) - order(y)) : []);

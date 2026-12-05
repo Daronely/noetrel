@@ -16,6 +16,7 @@ import type { Billing } from './usage.ts';
 import { trOwner } from './i18n.ts';
 import type { Settings } from './settings.ts';
 import type { ChatMessage, Provider } from './providers/types.ts';
+import type { RecordedBudgetUsage } from './runs.ts';
 import { defineSchema, ensureSchema } from './db-schema.ts';
 import { editPaths, isMultiEdit } from './tools/multi-edit.ts';
 
@@ -246,6 +247,8 @@ export interface BudgetState {
   stage: 'meter' | 'warn' | 'smaller-model' | 'fewer-tools' | 'summarize-stop' | 'reached' | 'extended';
   limits: Budget;
   used: { tokens: number; usd: number; steps: number; minutes: number };
+  /** Optional receipt details. Older saved states only have the combined `used` totals. */
+  usage?: RecordedBudgetUsage;
   frac: number;
   top?: Dimension;
   reached?: Dimension;
@@ -286,8 +289,8 @@ export interface ModelCallPlan {
 
 export interface TurnMeterOptions {
   budget: Budget;
-  /** The recorder's live sums (tokens in+out, usd, unpriced, unreported, billing), or undefined. */
-  spent?: () => { tokens: number; usd: number; unpriced: number; unreported: number; billing: Billing[] } | undefined;
+  /** The recorder's live sums and optional receipt details. */
+  spent?: () => { tokens: number; usd: number; unpriced: number; unreported: number; billing: Billing[]; usage?: RecordedBudgetUsage } | undefined;
   /** The quick model for rung 1, only if it is configured, allowed here and cheaper. */
   quick?: () => { provider: Provider; model: string } | undefined;
   /** 'ask' = an approval card at the limit before summarizing. */
@@ -371,10 +374,18 @@ export class TurnMeter {
     return Math.min(HARD_STEP_CAP, (this.budget.steps ?? HARD_STEP_CAP) + (this.extended?.steps ?? 0));
   }
 
-  spent(): Spent & { unreported: number } {
+  spent(): Spent & { unreported: number; usage?: RecordedBudgetUsage } {
     const s = this.#o.spent?.();
     const tokens = (s?.tokens ?? 0) + this.#estimated;
-    return { tokens, usd: s?.usd ?? 0, unpriced: s?.unpriced ?? 0, unreported: s?.unreported ?? 0, steps: this.#steps, ms: Math.max(0, this.#now() - this.#started - this.#waitMs), billing: s?.billing ?? [] };
+    const detail = s?.usage;
+    const usage = detail || this.#estimated ? {
+      reportedTokens: detail?.reportedTokens ?? 0,
+      estimatedTokens: (detail?.estimatedTokens ?? 0) + this.#estimated,
+      ...(detail?.knownUsd !== undefined ? { knownUsd: detail.knownUsd } : {}),
+      subscriptionCalls: detail?.subscriptionCalls ?? 0,
+      unknownCostCalls: detail?.unknownCostCalls ?? 0,
+    } : undefined;
+    return { tokens, usd: s?.usd ?? 0, unpriced: s?.unpriced ?? 0, unreported: s?.unreported ?? 0, steps: this.#steps, ms: Math.max(0, this.#now() - this.#started - this.#waitMs), billing: s?.billing ?? [], ...(usage ? { usage } : {}) };
   }
 
   #state(stage: BudgetState['stage'], chk?: { frac: number; top?: Dimension; reached?: Dimension; reason?: string; usdIgnored?: boolean }): BudgetState {
@@ -385,6 +396,7 @@ export class TurnMeter {
       stage,
       limits: { ...this.budget, degrade: undefined },
       used: { tokens: Math.round(u.tokens), usd: Math.round(u.usd * 1e6) / 1e6, steps: u.steps ?? 0, minutes: Math.round(((u.ms ?? 0) / 60_000) * 10) / 10 },
+      ...(u.usage ? { usage: u.usage } : {}),
       frac: Math.round(c.frac * 1000) / 1000,
       ...(c.top ? { top: c.top } : {}),
       ...(c.reached ? { reached: c.reached, reason: c.reason } : {}),
@@ -535,16 +547,17 @@ export class TurnMeter {
   }
 
   /** TurnHooks.afterReply: one step done (counts its size when the model reported no usage). */
-  afterReply(c: { reply: string; calls: unknown[]; final: boolean }): void {
+  afterReply(c: { reply: string; calls: unknown[]; final: boolean; mainUsageReported?: boolean }): void {
     this.#steps++;
     const s = this.#o.spent?.();
     const reportedNow = s ? s.tokens : 0;
     let tok = reportedNow - this.#lastSpent;
     this.#lastSpent = reportedNow;
-    if (!s || tok <= 0) {
-      // Nothing reported for this step: count it by size.
-      tok = this.#promptTok + Math.round((c.reply.length + (c.calls.length ? JSON.stringify(c.calls).length : 0)) / 4);
-      this.#estimated += tok;
+    if (c.mainUsageReported === false || !s || tok <= 0) {
+      // A helper can report tokens even when the main call needs an estimate.
+      const estimate = this.#promptTok + Math.round((c.reply.length + (c.calls.length ? JSON.stringify(c.calls).length : 0)) / 4);
+      this.#estimated += estimate;
+      tok = Math.max(0, tok) + estimate;
     }
     this.#stepTokens.push(tok);
     this.#stepMs.push(Math.max(0, this.#now() - this.#stepStart));

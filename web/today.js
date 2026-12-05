@@ -548,6 +548,22 @@ export function nowItems(d, now = Date.now()) {
     .map((x) => ({ ...x, mins: Math.round((x.at - now) / 60_000) }));
 }
 
+/** The first view uses the current job list, distinct from the history and teams waiting for OK. */
+export function nowSummary(d, now = Date.now()) {
+  const approvals = d?.parts?.needs?.error ? null : d?.needs?.approvals;
+  const agenda = nowItems(d, now);
+  const day = dayItems(d, now);
+  agenda.push(...day.filter((item) => item.allDay).slice(0, 2 - agenda.length));
+  return {
+    approvalCount: Array.isArray(approvals) ? approvals.length : null,
+    approvalTitle: approvals?.[0]?.title || approvals?.[0]?.summary || '',
+    activeJobs: d?.jobs ?? (d?.work?.jobs ?? []).filter((job) => job.status === 'running'),
+    activeTeams: d?.parts?.work?.error ? [] : (d?.work?.team ?? []).filter((team) => team.status === 'running'),
+    agenda,
+    hasSchedule: day.length > 0,
+  };
+}
+
 /** The first coming hour with rain, snow or a storm (the Now card's "rain from 4 pm"). */
 export function rainFrom(w) {
   const wet = ['drizzle', 'rain', 'showers', 'snow', 'snow-showers', 'thunder'];
@@ -922,12 +938,19 @@ export function renderNeeds(d) {
   // A phone shows the top three (§7.1); See all opens the rest in place.
   const n = form === 'phone' ? 3 : ROWS[sizeOf('td-needs')];
   draw(n);
-  body.replaceChildren(ul, ...seeAll(items, n, draw), ...waitingLink());
+  const approvals = items.some((item) => item.kind === 'approval');
+  body.replaceChildren(ul, ...seeAll(items, n, draw), ...waitingLink(approvals));
 }
 /** V1.2: the whole queue (errands, inbox cards, mail to answer too) in its own view. */
-function waitingLink() {
+function waitingLink(approvals = false) {
   if (!ctx.openWaiting || ctx.demo?.()) return [];
-  return [btn('ghost small td-wq-all', t('Everything waiting on you'), () => ctx.openWaiting())];
+  const links = [btn('ghost small td-wq-all', t('Everything waiting on you'), () => ctx.openWaiting())];
+  if (approvals && !ctx.member?.()) {
+    const a = el('a', 'ghost small td-wq-all', t('Runs and approvals'));
+    a.href = '#view=runs';
+    links.push(a);
+  }
+  return links;
 }
 const TROUBLE_HIDDEN_KEY = 'sara.trouble.hidden';
 const troubleHidden = () => {
@@ -2052,14 +2075,13 @@ function swipeNav(node, n) {
 }
 
 /**
- * The Now card (phones and tablets): its place is first, before Getting started; on a phone the
- * date and Plan my day move into it (the compact header keeps only her face, the greeting,
- * Refresh and Customise).
+ * The Now card sits before Getting started. On a phone the date and Plan my day move into it
+ * (the compact header keeps her face, the greeting, Refresh and Customise).
  */
 function placeNow() {
   const card = $('#td-now');
   if (!card) return;
-  card.hidden = form === 'desktop';
+  card.hidden = false;
   const ask = $('#td-ask');
   const acts = $('#td-now-acts');
   if (!ask || !acts) return;
@@ -2067,24 +2089,78 @@ function placeNow() {
   if (form !== 'phone' && ask.parentNode === acts) $('#today .td-actions')?.prepend(ask);
 }
 
-/** Fills the Now card from the batched answer: the next things with a countdown, the weather in one line, her mood. */
+function wireNowLink(link, href, key) {
+  link.setAttribute('href', href);
+  link.dataset.nowTarget = key;
+  link.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    // The legacy link router normally consumes its hashes. Keep this pair for Back and Forward.
+    history.replaceState({ ...history.state, todayNow: true }, '', '#view=today');
+    history.pushState({ todayNow: true, workspaceReturn: '#view=today' }, '', href);
+    window.dispatchEvent(new Event('hashchange'));
+  });
+}
+
+function nowStatus(kind, title, detail, count, href) {
+  const status = el(href ? 'a' : 'div', `td-now-status-item td-now-status-${kind}${count ? ' active' : ''}`);
+  if (href) wireNowLink(status, href, kind);
+  const label = el('span', 'td-now-status-label', title);
+  const mark = icon(kind === 'approvals' ? 'shield' : 'job');
+  if (mark) label.prepend(mark);
+  const head = el('span', 'td-now-status-head');
+  head.append(label, el('span', 'td-now-count', kind === 'approvals' && count >= 10 ? `≥${num(count)}` : num(count)));
+  status.append(head, raw(el('span', 'td-now-status-detail', detail)));
+  return status;
+}
+
+/** Fills the Now card from the batched answer. Links leave decisions to the destination's cards. */
 export function renderNow(d) {
   const card = $('#td-now');
   if (!card || !d) return;
   const now = Date.now();
-  $('#td-now-date').textContent = new Date(now).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
+  const list = $('#td-now-list');
+  const heading = $('#td-now-h');
+  const focusKey = card.contains(document.activeElement) ? document.activeElement.dataset.nowTarget : null;
+  const date = d.day ? new Date(`${d.day}T12:00:00`) : new Date(now);
+  $('#td-now-date').textContent = date.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
+  const { approvalCount, approvalTitle, activeJobs, activeTeams, agenda, hasSchedule } = nowSummary(d, now);
+  const owner = !ctx?.member?.() && !ctx?.demo?.();
+  let status = card.querySelector('.td-now-status');
+  if (!status) {
+    status = el('div', 'td-now-status');
+    list.before(status);
+  }
+  const statuses = [];
+  if (owner && approvalCount !== null) statuses.push(nowStatus('approvals', t('Approvals'), approvalCount ? approvalTitle : t('Nothing waits for your OK.'), approvalCount, approvalCount ? '#view=runs' : ''));
+  const running = activeJobs.length + activeTeams.length;
+  const workRoute = activeJobs.length ? '#view=runs:builds' : '#view=team';
+  const workDetail = activeJobs[0]?.label || activeTeams[0]?.goal || (running ? '' : t('Nothing running.'));
+  if (running || !d.parts?.work?.error) statuses.push(nowStatus('work', t('Running now'), workDetail, running, owner && running ? workRoute : ''));
+  status.replaceChildren(...statuses);
+
   const rows = [];
-  const row = (iconName, text, cls = '') => {
+  const row = (iconName, text, cls = '', href = '', key = '') => {
     const li = el('li', `td-now-row ${cls}`.trim());
+    const content = el(href ? 'a' : 'div', 'td-now-line');
+    if (href) wireNowLink(content, href, key);
     const ic = icon(iconName);
     const mark = el('span', 'td-now-ic');
     mark.setAttribute('aria-hidden', 'true');
     if (ic) mark.append(ic);
-    li.append(mark, raw(el('span', 'td-now-text', text)));
+    content.append(mark, raw(el('span', 'td-now-text', text)));
+    li.append(content);
     return li;
   };
-  for (const x of nowItems(d, now)) rows.push(row(...nowLine(x)));
-  if (!rows.length) rows.push(row('calendar', dayItems(d, now).length ? t('Nothing else planned today.') : t('Nothing planned. Enjoy the space.'), 'quiet'));
+  for (const [i, item] of agenda.entries()) {
+    const words = item.allDay ? ['calendar', `${t('All day')} · ${item.title}`, ''] : nowLine(item);
+    const href = item.kind === 'event' || item.kind === 'leave' ? '#view=calendar' : '#view=planner';
+    rows.push(row(...words, href, `agenda:${item.kind}:${item.id ?? i}`));
+  }
+  if (!rows.length) {
+    if (!d.calendar?.error) rows.push(row('calendar', hasSchedule ? t('Nothing else planned today.') : t('Nothing planned. Enjoy the space.'), 'quiet'));
+    rows.push(row('planner', t('Open Planner'), '', '#view=planner', 'planner'));
+  }
   const w = d.weather;
   if (w && w.setUp !== false && !w.error && w.now !== null && w.now !== undefined) {
     const wet = rainFrom(w);
@@ -2092,9 +2168,13 @@ export function renderNow(d) {
     rows.push(row('weather', words, 'weather'));
   }
   const mood = $('#td-mood-text')?.textContent?.trim();
-  if (d.her && mood) rows.push(row('heart', `${$('#td-her-name')?.textContent ?? ''}: ${mood}`, 'mood'));
-  if (!needsItems(d).length) rows.push(row('check', t('Nothing needs you right now.'), 'clear'));
-  $('#td-now-list').replaceChildren(...rows);
+  if (form === 'phone' && d.her && mood) rows.push(row('heart', `${$('#td-her-name')?.textContent ?? ''}: ${mood}`, 'mood'));
+  list.replaceChildren(...rows);
+  if (focusKey) {
+    const next = [...card.querySelectorAll('[data-now-target]')].find((link) => link.dataset.nowTarget === focusKey) ?? heading;
+    if (next === heading) heading.tabIndex = -1;
+    next.focus({ preventScroll: true });
+  }
   card.classList.remove('td-skel');
 }
 
@@ -2120,7 +2200,7 @@ export function drawSkeleton() {
 }
 
 /** Draws every tile from one batched answer, then lays them out (collapse after, not during). */
-export function renderToday(d, { fmtDue, inDaysWords }) {
+export function renderToday(d, { fmtDue, inDaysWords }, parts = d.parts ?? {}) {
   state.d = d;
   state.prefs = d.layout ?? state.prefs;
   const prefs = state.prefs;
@@ -2131,7 +2211,6 @@ export function renderToday(d, { fmtDue, inDaysWords }) {
   if (mood) $('#td-face-btn')?.setAttribute('data-mood', mood);
   // Sizes first (the renderers show more or less), from the saved layout.
   applyLayout(prefs, { pending: true, keep: [] });
-  const parts = d.parts ?? {};
   // A full answer (it has the layout) draws every tile, so a part that isn't there collapses its tile.
   const full = 'layout' in parts;
   const has = (p) => full || p in parts;
@@ -2251,9 +2330,14 @@ export async function reloadParts(parts) {
   // A layout change from another device while the sheet is open waits until it closes.
   if (parts.includes('layout') && ctx.editing?.()) delete r.layout;
   const merged = { ...state.d, ...r, parts: { ...(state.d.parts ?? {}), ...(r.parts ?? {}) } };
+  // The work loader omits its property when the last item disappears, including from part metadata.
+  if (parts.includes('work') && !('work' in r)) {
+    delete merged.work;
+    if (!r.parts?.work) delete merged.parts.work;
+  }
+  if (parts.includes('day') && !('calendar' in r)) delete merged.calendar;
   // Only the parts that came back are drawn again; the rest keep what they show.
-  renderToday({ ...merged, parts: r.parts ?? {} }, ctx.fmt);
-  state.d = merged;
+  renderToday(merged, ctx.fmt, { ...(r.parts ?? {}), ...(parts.includes('work') ? { work: true } : {}) });
 }
 
 /**

@@ -73,21 +73,25 @@ export function roomRow(r) {
 }
 
 /** Fills a Rooms list (bridge = 'telegram' | 'discord'; empty = all). */
-export async function loadRoomList(box, bridge) {
+export async function loadRoomList(box, bridge, isCurrent = () => true) {
   if (!box) return;
-  lists.set(box, bridge);
+  const request = { bridge, isCurrent };
+  lists.set(box, request);
+  const current = () => lists.get(box) === request && isCurrent();
   try {
     const d = await api(`/rooms${bridge ? `?bridge=${encodeURIComponent(bridge)}` : ''}`);
+    if (!current()) return;
     box.replaceChildren(...(d.rooms.length ? d.rooms.map(roomRow) : [el('p', 'muted small', t('No rooms yet: once she has talked in a group or server channel, it shows here.'))]));
     if (d.privateLocal) box.prepend(el('p', 'muted small', t('Paused in private local mode.')));
     return d.rooms;
   } catch {
+    if (!current()) return;
     box.replaceChildren();
     return [];
   }
 }
 const refreshLists = () => {
-  for (const [box, bridge] of lists) if (box.isConnected) void loadRoomList(box, bridge);
+  for (const [box, { bridge, isCurrent }] of lists) if (box.isConnected && isCurrent()) void loadRoomList(box, bridge, isCurrent);
 };
 
 function renderRoom(d) {

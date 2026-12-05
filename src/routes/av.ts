@@ -20,12 +20,16 @@
 //   POST   /api/av/voice/line           { slot, text, lang } → { job } | { gpu }
 //   POST   /api/av/dub                  { videoId, langs, slot, bed? } → { job } | { gpu }
 //   POST   /api/av/podcast              { source, libraryIds?, text?, minutes?, title? } → { job }  (A5)
+import { createReadStream, statSync } from 'node:fs';
+import { parseRange } from '../alive-serve.ts';
+import type { AppContext } from '../chat.ts';
 import { HttpError, readJson, readRaw, send, SECURITY_HEADERS } from '../http.ts';
 import { en, trOwner } from '../i18n.ts';
+import { mediaFor, type MediaJob } from '../media-studio.ts';
 import { herVoice } from '../persona-style.ts';
 import { ToolError } from '../tools/types.ts';
 import { ComfyAvError } from '../av/comfy.ts';
-import { avJob, avJobs, avPrefs, AvError, cancelAvJob, keepResult, setAvPrefs } from '../av/core.ts';
+import { avJob, avJobs, avPrefs, AvError, cancelAvJob, keepResult, setAvPrefs, type AvJob } from '../av/core.ts';
 import { avTools } from '../av/ffmpeg.ts';
 import { musicFor } from '../av/music.ts';
 import { startPodcast } from '../av/podcast.ts';
@@ -34,6 +38,41 @@ import { APP_LANGS, CONSENT_TEXT, SAMPLE_TEXT, voiceFor } from '../av/voice.ts';
 import { NEXT, type RouteCtx, type RouteHandler } from './context.ts';
 
 const MAX_UPLOAD = 100 * 1024 * 1024;
+
+const CLIP_STEPS: Record<MediaJob['phase'], string> = {
+  queued: 'Waiting for its turn on the GPU…',
+  sending: 'Sending it to ComfyUI…',
+  waiting: 'Waiting for ComfyUI…',
+  working: 'Working…',
+  saving: 'Saving it to the Library…',
+};
+
+/** Clips share the media studio's own job IDs and cancellation. */
+function clipAsAv(job: MediaJob): AvJob {
+  return {
+    id: job.id,
+    kind: 'clip',
+    label: job.prompt?.slice(0, 160) || 'Clip',
+    status: job.status,
+    step: CLIP_STEPS[job.phase],
+    made: job.libraryId === undefined ? [] : [job.libraryId],
+    startedAt: job.startedAt,
+    ...(job.endedAt === undefined ? {} : { endedAt: job.endedAt }),
+    ...(job.error === undefined ? {} : { error: job.error }),
+  };
+}
+
+function allAvJobs(app: AppContext): AvJob[] {
+  const clips = mediaFor(app)?.jobs().filter((job) => job.kind === 'video').map(clipAsAv) ?? [];
+  return [...avJobs(app), ...clips].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+}
+
+function clipJob(app: AppContext, id: string, cancel = false): AvJob | undefined {
+  const media = mediaFor(app);
+  const job = media?.job(id);
+  if (!media || job?.kind !== 'video') return undefined;
+  return clipAsAv(cancel ? media.cancel(id) ?? job : job);
+}
 
 /** The file type of a Library video or sound file, from its first bytes. */
 export function mediaType(b: Buffer): string | undefined {
@@ -47,6 +86,12 @@ export function mediaType(b: Buffer): string | undefined {
   if (h.startsWith('ID3') || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)) return 'audio/mpeg';
   if (h.startsWith('GIF8')) return 'image/gif';
   return undefined;
+}
+
+function isAnimatedWebp(head: Buffer | undefined): boolean {
+  // The first VP8X payload byte contains the feature flags. Bit 1 marks animation.
+  return Boolean(head && head.length >= 30 && mediaType(head) === 'image/webp' &&
+    head.toString('ascii', 12, 16) === 'VP8X' && head.readUInt32LE(16) === 10 && (head[20] & 2));
 }
 
 export function createAvRoutes(ctx: RouteCtx): RouteHandler {
@@ -75,7 +120,7 @@ export function createAvRoutes(ctx: RouteCtx): RouteHandler {
 
     if (!b && method === 'GET') {
       const her = herVoice(app);
-      return send(res, 200, { prefs: avPrefs(app), ffmpeg: Boolean(avTools.ffmpeg()), jobs: avJobs(app), langs: APP_LANGS, secondVoices: (app.voice?.voices() ?? []).filter((v) => v.id !== her.local), herEngine: her.tts });
+      return send(res, 200, { prefs: avPrefs(app), ffmpeg: Boolean(avTools.ffmpeg()), jobs: allAvJobs(app), langs: APP_LANGS, secondVoices: (app.voice?.voices() ?? []).filter((v) => v.id !== her.local), herEngine: her.tts });
     }
     if (b === 'prefs' && !c && method === 'PUT') return send(res, 200, { prefs: await wrap(async () => setAvPrefs(app, await body())) });
     if (b === 'items' && !c && method === 'GET' && q.get('docs') === '1') {
@@ -87,10 +132,15 @@ export function createAvRoutes(ctx: RouteCtx): RouteHandler {
       return send(res, 200, { docs });
     }
     if (b === 'items' && !c && method === 'GET') {
-      const items = (app.library?.list() ?? [])
+      const lib = app.library;
+      const items = (lib?.list() ?? [])
         .filter((x) => x.status !== 'failed' && (x.kind === 'video' || x.kind === 'audio' || /\.(mp4|webm|mov|wav|mp3|flac|ogg|m4a)$/i.test(x.name)))
         .slice(0, 150)
-        .map((x) => ({ id: x.id, name: x.title || x.name, kind: x.kind === 'audio' || /\.(wav|mp3|flac|ogg|m4a)$/i.test(x.name) ? 'audio' : 'video', addedAt: x.addedAt, collection: x.collection }));
+        .map((x) => {
+          const kind = x.kind === 'audio' || /\.(wav|mp3|flac|ogg|m4a)$/i.test(x.name) ? 'audio' : 'video';
+          const animatedImage = x.kind === 'video' && /\.webp$/i.test(x.name) && isAnimatedWebp(lib?.head(x, 30));
+          return { id: x.id, name: x.title || x.name, fileName: x.name, kind, addedAt: x.addedAt, collection: x.collection, ...(animatedImage ? { animatedImage } : {}) };
+        });
       return send(res, 200, { items });
     }
     if (b === 'upload' && !c && method === 'POST') {
@@ -103,23 +153,34 @@ export function createAvRoutes(ctx: RouteCtx): RouteHandler {
       return send(res, 200, { item: { id: libId, name, kind: type.startsWith('audio/') ? 'audio' : 'video' } });
     }
     if (b === 'file' && id(c) && !d && method === 'GET') {
-      const doc = app.library?.get(id(c));
-      const bytes = doc ? app.library!.file(doc) : undefined;
-      const type = bytes ? mediaType(bytes) : undefined;
-      if (!bytes || !type) throw new HttpError(404, 'Not found');
-      res.writeHead(200, { ...SECURITY_HEADERS, 'content-type': type, 'content-length': String(bytes.length), 'content-security-policy': "default-src 'none'; sandbox", 'x-content-type-options': 'nosniff', 'cache-control': 'private, no-store' });
-      res.end(bytes);
-      return;
+      const lib = app.library;
+      const doc = lib?.get(id(c));
+      const path = lib && doc ? lib.filePath(doc) : undefined;
+      if (!lib || !doc || !path) throw new HttpError(404, 'Not found');
+      const size = statSync(path, { throwIfNoEntry: false })?.size;
+      const head = lib.head(doc, 16);
+      const type = head ? mediaType(head) : undefined;
+      if (!size || !type) throw new HttpError(404, 'Not found');
+      const headers = { ...SECURITY_HEADERS, 'content-type': type, 'accept-ranges': 'bytes', 'content-security-policy': "default-src 'none'; sandbox", 'x-content-type-options': 'nosniff', 'cache-control': 'private, no-store' };
+      // These private files don't have validators. An If-Range request must get the whole file.
+      const range = req.headers['if-range'] ? undefined : parseRange(req.headers.range, size);
+      if (range === 'unsatisfiable') {
+        res.writeHead(416, { ...headers, 'content-range': `bytes */${size}`, 'content-length': 0 });
+        return void res.end();
+      }
+      if (range) res.writeHead(206, { ...headers, 'content-range': `bytes ${range.start}-${range.end}/${size}`, 'content-length': range.end - range.start + 1 });
+      else res.writeHead(200, { ...headers, 'content-length': size });
+      return void createReadStream(path, range).on('error', () => res.destroy()).pipe(res);
     }
-    if (b === 'jobs' && !c && method === 'GET') return send(res, 200, { jobs: avJobs(app) });
+    if (b === 'jobs' && !c && method === 'GET') return send(res, 200, { jobs: allAvJobs(app) });
     if (b === 'jobs' && c && !d && method === 'GET') {
-      const j = avJob(app, c);
+      const j = avJob(app, c) ?? clipJob(app, c);
       if (!j) throw new HttpError(404, 'Not found');
       return send(res, 200, { job: j });
     }
     if (b === 'jobs' && c && d === 'cancel' && method === 'POST') {
       await readJson(req).catch(() => undefined);
-      const j = cancelAvJob(app, c);
+      const j = cancelAvJob(app, c) ?? clipJob(app, c, true);
       if (!j) throw new HttpError(404, 'Not found');
       return send(res, 200, { job: j });
     }

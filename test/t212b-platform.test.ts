@@ -156,8 +156,9 @@ test('t212b health: install and tests wait for the card; the report says what pa
   shipDeps.has = () => false;
   shipDeps.run = async (_app, _dir, command, o = {}) => {
     ran.push({ command, ...(o.network !== undefined ? { network: o.network } : {}), ...(o.timeoutMs ? { timeoutMs: o.timeoutMs } : {}) });
-    if (/^npm install/.test(command)) return { code: 0, output: 'added 3 packages\n' };
-    if (/^npm test/.test(command)) return testOutput;
+    // Not anchored: Linux and macOS wrap the command in a CPU cap.
+    if (/npm install/.test(command)) return { code: 0, output: 'added 3 packages\n' };
+    if (/npm test/.test(command)) return testOutput;
     return { code: 0, output: '{}' };
   };
   assert.equal((await call(`/platform/${pid}/health`)).json.health, null);

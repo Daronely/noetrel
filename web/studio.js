@@ -20,6 +20,12 @@ let ctx = null;
 let tab = 'make';
 /** GET /api/studio: status, jobs, prefs, styles, characters, workflows, projects. */
 let data = null;
+let submitting = false;
+let recentLoad = 0;
+let workspaceEpoch = 0;
+let recent = [];
+let selected = null;
+let comparing = false;
 const hist = { items: [], total: 0, offset: 0, picked: [] };
 const polls = new Map();
 /** "More like this": the picture the next one starts from. */
@@ -106,14 +112,32 @@ export async function libraryPictures(api = call) {
 export function initStudio(c) {
   ctx = c;
   for (const b of document.querySelectorAll('[data-is-tab]')) b.addEventListener('click', () => void showTab(b.dataset.isTab));
+  const narrow = matchMedia('(max-width: 760px)');
+  narrow.addEventListener('change', syncTabs);
+  $('#is-tools').addEventListener('change', (event) => void showTab(event.target.value || 'make'));
   $('#is-tabs')?.addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    const i = TABS.indexOf(tab);
-    const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+    const keys = narrow.matches ? ['ArrowRight', 'ArrowLeft'] : ['ArrowDown', 'ArrowUp'];
+    if (![...keys, 'Home', 'End'].includes(e.key)) return;
+    const tabs = narrow.matches ? TABS.slice(0, 2) : TABS;
+    const i = Math.max(0, tabs.indexOf(tab));
+    const next = e.key === 'Home' ? tabs[0] : e.key === 'End' ? tabs.at(-1) : tabs[(i + (e.key === keys[0] ? 1 : tabs.length - 1)) % tabs.length];
     e.preventDefault();
-    void showTab(next).then(() => document.querySelector(`[data-is-tab="${next}"]`)?.focus());
+    void showTab(next);
+    document.querySelector(`[data-is-tab="${next}"]`)?.focus();
   });
   $('#is-go')?.addEventListener('click', () => void guard(make));
+  $('#is-library')?.addEventListener('click', () => void guard(() => ctx.openLibrary()));
+  $('#is-result-library')?.addEventListener('click', () => {
+    if (selected) void guard(() => ctx.openLibrary(selected.libraryId));
+  });
+  $('#is-preview-compare')?.addEventListener('click', () => {
+    comparing = !comparing;
+    drawPreview();
+  });
+  $('#is-gpu-toggle')?.addEventListener('click', () => {
+    if ($('#is-gpu').hidden) void guard(openGpu);
+    else closeGpu();
+  });
   $('#is-engine')?.addEventListener('change', engineChanged);
   $('#is-checkpoint')?.addEventListener('change', () => void call('/studio/prefs', { method: 'PUT', body: { checkpoint: $('#is-checkpoint').value } }).catch(() => {}));
   $('#is-size')?.addEventListener('change', () => void call('/studio/prefs', { method: 'PUT', body: { size: $('#is-size').value } }).catch(() => {}));
@@ -131,9 +155,11 @@ export function initStudio(c) {
   $('#is-c-add')?.addEventListener('click', () => void guard(addCharacter));
   $('#is-c-upload')?.addEventListener('change', () => void guard(uploadRefs));
   $('#is-t-go')?.addEventListener('click', () => void guard(prepareTraining));
-  $('#images')?.addEventListener('close', () => {
+  $('#images')?.addEventListener('workspaceclose', () => {
+    workspaceEpoch++;
     for (const x of polls.values()) clearTimeout(x);
     polls.clear();
+    recentLoad++;
   });
 }
 async function guard(f) {
@@ -145,36 +171,57 @@ async function guard(f) {
 }
 
 export async function openStudio(which) {
-  if (!$('#images').open) $('#images').showModal();
+  const page = $('#images');
+  const entering = page.hidden;
+  ctx.openPage();
+  await showTab(TABS.includes(which) ? which : 'make', true);
+  if (!entering) return;
   await load();
-  await showTab(TABS.includes(which) ? which : tab);
+  if (!page.hidden) {
+    await showTab(tab, true);
+    void loadRecent();
+  }
 }
 
 async function load(fresh = false) {
+  const epoch = workspaceEpoch;
   say(t('Loading…'));
   try {
-    data = await call(`/studio${fresh ? '?fresh=1' : ''}`);
+    const result = await call(`/studio${fresh ? '?fresh=1' : ''}`);
+    if (epoch !== workspaceEpoch) return;
+    data = result;
   } catch (err) {
+    if (epoch !== workspaceEpoch) return;
     data = null;
+    engineChanged();
     say(err.status === 403 ? t('Only the owner of this server can use the Image studio.') : err.message, true);
     return;
   }
   say('');
   fillChoices();
-  await showGpu();
+  if (!data.status.gpu) closeGpu();
   drawJobs();
   for (const j of data.jobs) if (j.status === 'running') follow(j.id);
 }
 
-/** The shared "Connect a GPU" card when no GPU host is ready (the rest keeps working). */
-async function showGpu() {
+function closeGpu() {
+  $('#is-gpu-toggle').setAttribute('aria-expanded', 'false');
+  $('#is-gpu').hidden = true;
+}
+
+/** Open setup on demand, keeping the primary controls in view while the host is offline. */
+async function openGpu() {
   const box = $('#is-gpu');
-  if (!data?.status?.gpu) {
-    box.hidden = true;
-    box.replaceChildren();
+  $('#is-gpu-toggle').setAttribute('aria-expanded', 'true');
+  const result = await renderGpuConnect(box, 'image', { showReady: true, onReady: () => void load(true) });
+  if (result.ok && data?.status.gpu) {
+    await load(true);
+    $('#is-go').focus();
     return;
   }
-  await renderGpuConnect(box, 'image', { onReady: () => void load(true) });
+  if (!box.hidden && $('#is-gpu-toggle').getAttribute('aria-expanded') === 'true') {
+    box.querySelector('input, button')?.focus();
+  } else closeGpu();
 }
 
 function options(sel, list, keep) {
@@ -209,15 +256,31 @@ function fillChoices() {
 function engineChanged() {
   const words = $('#is-engine').value === 'openai';
   for (const id of ['#is-style', '#is-character', '#is-workflow', '#is-checkpoint', '#is-seed']) $(id).disabled = words;
+  const unavailable = Boolean(data?.status.gpu);
+  $('#is-cloud-note').hidden = !words;
+  $('#is-gpu-toggle').hidden = !data;
+  $('#is-gpu-toggle').textContent = unavailable ? t('GPU offline') : t('GPU host');
+  $('#is-gpu-toggle').classList.toggle('is-offline', unavailable);
+  $('#is-go').textContent = unavailable && !words ? t('Connect GPU host') : t('Generate image');
+  $('#is-go').disabled = !data || submitting;
 }
 
-async function showTab(which) {
-  tab = which;
+function syncTabs() {
+  const tools = !['make', 'history'].includes(tab);
+  const narrow = matchMedia('(max-width: 760px)').matches;
+  $('#is-tabs').setAttribute('aria-orientation', narrow ? 'horizontal' : 'vertical');
+  $('#is-tools').value = tools ? tab : '';
   for (const b of document.querySelectorAll('[data-is-tab]')) {
-    const on = b.dataset.isTab === which;
+    const on = b.dataset.isTab === tab;
     b.setAttribute('aria-selected', String(on));
-    b.tabIndex = on ? 0 : -1;
+    b.tabIndex = (narrow && tools ? b.dataset.isTab === 'make' : on) ? 0 : -1;
   }
+}
+
+async function showTab(which, fromLocation = false) {
+  if (!fromLocation) ctx.navigate(which);
+  tab = which;
+  syncTabs();
   for (const id of TABS) $(`#is-${id}`).hidden = id !== which;
   if (!data) return;
   say('');
@@ -231,9 +294,11 @@ async function showTab(which) {
 // ------------------------------------------------------------------ Make
 
 async function make() {
+  if (!data || submitting) return;
+  const engine = $('#is-engine').value;
+  if (engine === 'comfyui' && data.status.gpu) return openGpu();
   const prompt = $('#is-prompt').value.trim();
   if (!prompt) return say(t('Write what the picture shows first.'), true);
-  const engine = $('#is-engine').value;
   const body = { prompt, engine, size: $('#is-size').value, count: Number($('#is-count').value) || 1 };
   if (engine === 'comfyui') {
     for (const [k, id] of [['styleId', '#is-style'], ['characterId', '#is-character'], ['workflowId', '#is-workflow']]) if ($(id).value) body[k] = Number($(id).value);
@@ -241,14 +306,25 @@ async function make() {
   }
   if ($('#is-project').value) body.projectId = Number($('#is-project').value);
   if (parent) body.parent = parent;
-  const r = await started(await call('/studio/make', { method: 'POST', body }));
-  if (r) setParent(null);
+  submitting = true;
+  const epoch = workspaceEpoch;
+  engineChanged();
+  try {
+    const response = await call('/studio/make', { method: 'POST', body });
+    if (epoch !== workspaceEpoch) return;
+    const r = await started(response);
+    if (r) setParent(null);
+  } finally {
+    submitting = false;
+    engineChanged();
+  }
 }
 /** A job started (follow it) or the GPU host is missing (the card). */
 async function started(r) {
   if (r.gpu) {
     data.status.gpu = r.gpu;
-    await showGpu();
+    engineChanged();
+    await openGpu();
     say(t('No GPU host is ready, so nothing was drawn. Connect one above, or pick OpenAI on the New picture tab.'), true);
     return null;
   }
@@ -261,16 +337,18 @@ async function started(r) {
 }
 function follow(id) {
   if (polls.has(id)) return;
+  const epoch = workspaceEpoch;
   const tick = async () => {
     polls.delete(id);
-    if (!$('#images').open) return;
+    if ($('#images').hidden) return;
     const r = await call(`/studio/jobs/${id}`).catch(() => null);
-    if (!r?.job) return;
+    if (epoch !== workspaceEpoch || !r?.job || !data) return;
     data.jobs = data.jobs.map((x) => (x.id === id ? r.job : x));
     drawJobs();
     if (r.job.status === 'running') polls.set(id, setTimeout(tick, 1500));
     else if (r.job.kind === 'sheet') void reloadLists();
     else if (r.job.kind === 'train') void loadTraining();
+    else if (r.job.status === 'done') void loadRecent(r.job.libraryIds?.[0]);
   };
   polls.set(id, setTimeout(tick, 1500));
 }
@@ -306,6 +384,55 @@ function drawJobs() {
     }
     box.append(li);
   }
+}
+
+async function loadRecent(prefer) {
+  const request = ++recentLoad;
+  const result = await call('/studio/history').catch(() => null);
+  if (request !== recentLoad || !result) return;
+  recent = result.items.slice(0, 3);
+  selected = recent.find((picture) => picture.libraryId === (prefer ?? selected?.libraryId)) ?? recent[0] ?? null;
+  drawPreview();
+}
+
+function drawPreview() {
+  const result = $('#is-result');
+  const picture = $('#is-preview-picture');
+  const alternate = recent.find((item) => item.libraryId === selected?.parent)
+    ?? recent.find((item) => item.libraryId !== selected?.libraryId);
+  const compare = $('#is-preview-compare');
+  compare.hidden = !alternate;
+  compare.setAttribute('aria-pressed', String(Boolean(alternate && comparing)));
+  result.hidden = !selected;
+  $('#is-example-label').hidden = Boolean(selected);
+  if (selected) {
+    picture.src = picUrl(selected.libraryId);
+    picture.alt = selected.prompt.slice(0, 200);
+    $('#is-result-text').textContent = selected.prompt;
+  } else {
+    picture.src = '/studio-example.webp';
+    picture.alt = t('A ring-shaped observatory in a rocky landscape at violet dusk');
+  }
+  const before = $('#is-preview-before');
+  before.hidden = !alternate || !comparing;
+  if (!before.hidden) {
+    before.src = picUrl(alternate.libraryId);
+    before.alt = alternate.prompt.slice(0, 200);
+  }
+  const strip = $('#is-recent');
+  strip.hidden = !recent.length;
+  strip.replaceChildren(...recent.map((item) => {
+    const tile = el('button', 'is-pickone');
+    tile.type = 'button';
+    tile.setAttribute('aria-pressed', String(item === selected));
+    tile.append(thumb(item.libraryId, item.prompt.slice(0, 200)));
+    tile.addEventListener('click', () => {
+      selected = item;
+      drawPreview();
+      strip.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    });
+    return tile;
+  }));
 }
 /** One picture with More like this and Edit. */
 function card(id, prompt) {
@@ -443,7 +570,8 @@ function workflowRow(w) {
     const r = await call(`/studio/workflows/${w.id}/check`, { method: 'POST', body: {} });
     if (r.gpu) {
       data.status.gpu = r.gpu;
-      await showGpu();
+      engineChanged();
+      await openGpu();
       return say(t('No GPU host is ready to check against. Connect one above.'), true);
     }
     w.lastCheck = { at: new Date().toISOString(), ...r.check };

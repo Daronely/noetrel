@@ -1,13 +1,15 @@
 # Work desk
 
-The Work desk (sidebar → Work desk) helps with everyday work in six tabs. It is the owner's only: a
+The Work desk (All places → Work → Work desk) helps with everyday work in six tabs. Each tab is a
+workspace link you can return to with browser Back or Forward. It is the owner's only: a
 household member, the demo and an off-the-record companion get none of it.
 
 Anything that goes out as you (an email, an unsubscribe email, a social post, a support answer, an
 agenda) is an approval card first. The card shows on the page (Allow / Deny) and waits in the
 "Work desk" chat. Drafts are free. Buying always stays your step: comparisons only watch prices.
-With no mailbox connected, no email Send is offered (and her tools ask for nothing): a plain line
-links to Settings → Email and calendar, and the draft stays. The same goes for Meeting notes follow-ups.
+With no mailbox connected, Inbox offers a link to Settings → Email and calendar. Connect a mailbox
+to draft from it or send after approval. Existing drafts stay available. The same applies to
+Meeting notes follow-ups.
 
 | Tab | What it does |
 | --- | --- |

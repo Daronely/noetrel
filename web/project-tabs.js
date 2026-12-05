@@ -60,7 +60,7 @@ function remember(id, tab) {
 
 // ------------------------------------------------------------------ state
 
-const page = { gen: 0, id: 0, tab: 'chats', kind: 'code', owner: false, workspace: false, shown: ['chats'] };
+const page = { gen: 0, id: 0, tab: 'chats', choice: 0, kind: 'code', owner: false, workspace: false, shown: ['chats'], nextKey: '' };
 const kinds = new Map(); // project id -> brief kind, so a page opened again shows its tabs at once
 let hooks = { openConversation: null, close: null, openWriting: null };
 
@@ -74,6 +74,7 @@ export const pageKind = () => page.kind;
 export function initProjectTabs(o = {}) {
   hooks = { ...hooks, ...o };
   for (const b of document.querySelectorAll('[data-pp-tab]')) b.addEventListener('click', () => selectTab(b.dataset.ppTab));
+  $('#pp-section')?.addEventListener('change', (event) => selectTab(event.target.value));
   // Arrow keys move along the tab bar (the usual tablist keys).
   $('.pp-tabs')?.addEventListener('keydown', (e) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
@@ -105,6 +106,7 @@ export function initProjectTabs(o = {}) {
  */
 export function resetProjectTabs(p, o = {}) {
   page.gen++;
+  page.nextKey = '';
   const body = document.body.classList;
   const member = body.contains('member');
   page.owner = Boolean(p) && !o.builtin && !member && !body.contains('demo');
@@ -114,10 +116,10 @@ export function resetProjectTabs(p, o = {}) {
   page.kind = projectKind(kinds.get(page.id) ?? '', page.workspace);
   applyTabs();
   const want = o.tab ?? '';
-  selectTab(pickTab(page.shown, want, page.owner ? remembered(page.id) : '', 'overview'), { keep: !want });
+  selectTab(pickTab(page.shown, want, page.owner ? remembered(page.id) : '', 'overview'), { keep: !want, route: false });
   drawHeader();
   $('#pp-main-status').textContent = '';
-  if (page.owner && p) void learnKind(p, page.gen, want);
+  if (page.owner && p) void learnKind(p, page.gen, want, page.choice);
 }
 
 /** Shows the tabs of this project and hides the rest (with their panels' code-only or document-only parts). */
@@ -125,13 +127,20 @@ function applyTabs() {
   const simple = document.documentElement.dataset.level === 'simple';
   const expertTab = (name) => Boolean(document.querySelector(`[data-pp-tab="${name}"][data-expert]`));
   page.shown = tabsFor({ kind: page.kind, owner: page.owner, workspace: page.workspace, member: page.member }).filter((name) => !(simple && expertTab(name)));
-  for (const b of document.querySelectorAll('[data-pp-tab]')) b.hidden = !page.shown.includes(b.dataset.ppTab);
+  const shown = [];
+  for (const b of document.querySelectorAll('[data-pp-tab]')) {
+    b.hidden = !page.shown.includes(b.dataset.ppTab);
+    if (!b.hidden) shown.push(new Option(b.textContent, b.dataset.ppTab));
+  }
+  const section = $('#pp-section');
+  section?.replaceChildren(...shown);
+  if (section && page.shown.includes(page.tab)) section.value = page.tab;
   const home = $('#pp-home');
   if (home) home.dataset.kind = page.kind;
 }
 
 /** The brief's kind decides Build and Ship or Write; the page is drawn first with a guess. */
-async function learnKind(p, gen, want) {
+async function learnKind(p, gen, want, choice) {
   let r;
   try {
     r = await briefOf(p.id);
@@ -147,7 +156,9 @@ async function learnKind(p, gen, want) {
   page.kind = next;
   applyTabs();
   drawHeader();
-  if (!page.shown.includes(page.tab)) selectTab(pickTab(page.shown, want, remembered(page.id), 'overview'), { keep: true });
+  const requested = page.choice === choice ? want : '';
+  if (requested && page.shown.includes(requested) && requested !== page.tab) selectTab(requested, { keep: true });
+  else if (!page.shown.includes(page.tab)) selectTab(pickTab(page.shown, requested, remembered(page.id), 'overview'), { keep: true });
 }
 
 /**
@@ -157,6 +168,8 @@ async function learnKind(p, gen, want) {
 export function selectTab(name, o = {}) {
   if (!page.shown.includes(name)) name = page.shown[0] ?? 'chats';
   page.tab = name;
+  const section = $('#pp-section');
+  if (section) section.value = name;
   for (const b of document.querySelectorAll('[data-pp-tab]')) {
     const on = b.dataset.ppTab === name;
     b.classList.toggle('active', on);
@@ -174,6 +187,10 @@ export function selectTab(name, o = {}) {
   for (const panel of document.querySelectorAll('#pp-home [data-phm-tab]')) panel.hidden = panel.dataset.phmTab !== name;
   if (page.owner && page.id && !o.keep) remember(page.id, name);
   document.dispatchEvent(new CustomEvent('pp-tab', { detail: name }));
+  if (!o.keep && o.route !== false) {
+    page.choice++;
+    document.dispatchEvent(new CustomEvent('project-route-tab', { detail: name }));
+  }
 }
 
 /**
@@ -210,7 +227,7 @@ function drawHeader() {
   const main = $('#pp-main');
   if (main) {
     main.hidden = !page.owner;
-    main.textContent = mainAction(page.kind).key === 'write-next' ? t('Write next section') : t('Build next card');
+    main.textContent = mainLabel();
     main.disabled = false;
   }
   const share = $('#pp-share');
@@ -222,6 +239,11 @@ function drawHeader() {
 
 const LEVEL_WORDS = () => ({ good: t('Healthy'), attention: t('Needs a look'), blocked: t('Waiting on you'), new: t('Just started') });
 
+function mainLabel() {
+  const key = mainAction(page.kind, page.nextKey).key;
+  return key === 'brief-goal' ? t('Write the goal in the brief') : key === 'write-next' ? t('Write next section') : t('Build next card');
+}
+
 async function loadHealth(id, gen) {
   try {
     const r = await api('/project-ease/health');
@@ -229,16 +251,18 @@ async function loadHealth(id, gen) {
     const h = r.projects?.find((x) => x.projectId === id);
     if (h) {
       const { healthLine } = await import('./project-ease.js');
-      paintHealth({ id, level: h.level, line: healthLine(h) });
+      if (gen === page.gen) paintHealth({ level: h.level, line: healthLine(h), nextKey: h.next?.key });
     }
   } catch {
     /* no dot (a household member, the demo) */
   }
 }
 
-function paintHealth({ level, line }) {
+function paintHealth({ level, line, nextKey }) {
   const dot = $('#pp-health');
   if (!dot || !level) return;
+  page.nextKey = nextKey ?? '';
+  $('#pp-main').textContent = mainLabel();
   dot.className = `pe-dot pp-health pe-${level}`;
   const words = [LEVEL_WORDS()[level] ?? '', line].filter(Boolean).join(': ');
   dot.title = words;
@@ -251,11 +275,14 @@ async function mainClick() {
   const say = $('#pp-main-status');
   const main = $('#pp-main');
   const id = page.id;
-  const act = mainAction(page.kind);
+  const generation = page.gen;
+  const act = mainAction(page.kind, page.nextKey);
+  if (act.key === 'brief-goal') return selectTab(act.tab);
   main.disabled = true;
   try {
     if (act.key === 'build-next') {
       const data = await api(`/build/${id}`);
+      if (generation !== page.gen) return;
       const card = nextCard(data);
       if (!card) {
         say.textContent = t('No open cards to build. Make a plan, or add cards on the board.');
@@ -267,11 +294,13 @@ async function mainClick() {
         return;
       }
       await api(`/build/${id}/cards/${card.id}`, { method: 'POST', body: {} });
+      if (generation !== page.gen) return;
       say.textContent = t('Building "{title}" in its own copy of the code. It waits for your OK before anything is merged.', { title: card.title });
       document.dispatchEvent(new CustomEvent('pp-refresh', { detail: 'build' }));
       selectTab('build');
     } else {
       const r = await api(`/doc-projects/project/${id}`);
+      if (generation !== page.gen) return;
       if (!r.doc) {
         say.textContent = t('Start the document first: pick an outline on the Write tab.');
         selectTab('write');
@@ -285,14 +314,15 @@ async function mainClick() {
       }
       say.textContent = t('Writing a draft…');
       await api(`/doc-projects/sections/${s.id}/draft`, { method: 'POST', body: {} });
+      if (generation !== page.gen) return;
       say.textContent = t('The draft of "{title}" is waiting as suggested changes. Open it in Writing to accept or reject them.', { title: s.title });
       document.dispatchEvent(new CustomEvent('pp-refresh', { detail: 'write' }));
       selectTab('write');
     }
   } catch (err) {
-    say.textContent = err.message;
+    if (generation === page.gen) say.textContent = err.message;
   } finally {
-    if (id === page.id) main.disabled = false;
+    if (generation === page.gen) main.disabled = false;
   }
 }
 

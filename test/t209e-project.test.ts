@@ -69,6 +69,7 @@ test('T209e links: #project/<id>/<tab> and #view=project:<id>:<tab>, bad ones re
 });
 
 test('T209e main action: the next card to build and the next section to write', () => {
+  assert.deepEqual(mainAction('doc', 'Write the goal in the brief'), { key: 'brief-goal', tab: 'plan' });
   assert.equal(nextCard(null), null);
   assert.equal(nextCard({ cards: [], runs: [] }), null);
   const data = { cards: [{ id: 1, title: 'Login' }, { id: 2, title: 'Cart' }], runs: [{ taskId: 1, state: 'building' }, { taskId: 2, state: 'merged' }] };
@@ -117,7 +118,7 @@ test('T209e her links: the same tabs on both sides, a tab from plain words, the 
 
 test('T209e page: one panel per home tab, each card in a fixed slot of its tab', () => {
   const html = src('web/index.html');
-  const page = html.slice(html.indexOf('<dialog id="project-page">'), html.indexOf('<!-- Phase 52: a new project from a tested starter template -->'));
+  const page = html.slice(html.indexOf('<main id="project-page"'), html.indexOf('<!-- Phase 52: a new project from a tested starter template -->'));
   // The tab bar in order, one button per tab.
   assert.deepEqual([...page.matchAll(/data-pp-tab="([a-z]+)"/g)].map((m) => m[1]), PAGE_TABS);
   const panel = (tab: string) => {
@@ -191,7 +192,7 @@ test('T209e page: each tab draws its own cards once, links between cards open th
   // web/app.js: the deep link, the tab passed through, a prefixed import (no name clash in the big module).
   const app = src('web/app.js');
   assert.match(app, /^import \{ tabFromHash as projectTabFromHash \} from '\.\/project-tabs-core\.js';$/m);
-  assert.match(app, /async function openProjectPage\(id, tab\) \{/);
+  assert.match(app, /async function openProjectPage\(id, tab, fromLocation = false\) \{/);
   assert.match(app, /openProjectPage: \(id, tab\) => openProjectPage\(id, tab\),/);
   assert.match(app, /const pt = \/\^#project\\\/\/\.test\(location\.hash\) \? projectTabFromHash\(location\.hash\) : null;/);
   // New web files: text only, no inline styles, no em-dashes.

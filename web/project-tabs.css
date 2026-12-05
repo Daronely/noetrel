@@ -10,9 +10,14 @@
 .pp-main-status { margin: var(--s-1) 0 0; }
 
 /* The tab bar: one line that scrolls sideways on a narrow screen instead of wrapping into a block. */
-.pp-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.pp-tabs { flex-wrap: wrap; }
 .pp-tabs .tab { flex: none; white-space: nowrap; }
 .pp-tabs .tab:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
+#pp-section { display: none; }
+@media (max-width: 560px) {
+  #project-page .pp-tabs { display: none; }
+  #pp-section { display: block; width: 100%; min-height: 44px; margin-block: var(--s-3); }
+}
 
 /* One panel per tab inside #pp-home. */
 .phm-tab { display: grid; gap: var(--s-3); }

@@ -3,7 +3,9 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import type { TestContext } from 'node:test';
 import type { AppContext } from '../src/chat.ts';
+import { DEFAULT_COMFY } from '../src/gpu-host.ts';
 import { loadPersona } from '../src/persona.ts';
 import type { ChatRequest, Provider, ProviderConfig, StreamEvent } from '../src/providers/types.ts';
 import { SettingsStore } from '../src/settings.ts';
@@ -25,6 +27,16 @@ import { mentionToolDeps } from '../src/mentions.ts';
 import { acceptWebSocket } from '../src/ws.ts';
 
 export const ROOT = resolve(import.meta.dirname, '..');
+
+/** Keep fixtures from discovering ComfyUI running on the developer's computer. */
+export function mockDefaultComfyOffline(t: Pick<TestContext, 'mock'>): void {
+  const fetch = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (url.origin === DEFAULT_COMFY) throw new TypeError('No local ComfyUI in the test fixture');
+    return fetch(input, init);
+  });
+}
 
 export function tempDir(): { dir: string; cleanup: () => void } {
   const dir = mkdtempSync(join(tmpdir(), 'sara-test-'));

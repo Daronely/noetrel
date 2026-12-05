@@ -73,11 +73,13 @@ public class MainActivity extends Activity {
     private static final int REQ_UNLOCK = 5;
     private static final int REQ_PLACES = 6;
     private static final int REQ_PLACES_BG = 7;
+    private static final int REQ_SAVE_PLACE = 8;
     /** Hey Sara: the microphone prompt from the switch, the tile or the "turn it back on" note. */
     private static final int REQ_WAKE_MIC = 126;
     /** What to start once the microphone is allowed (the service starts here, on a visible screen). */
     private String pendingWake;
     private String pendingPlaceName;
+    private WebView pendingPlaceView;
     /** With the app lock on, it locks again after this long in the background. */
     private static final long RELOCK_MS = 30_000;
 
@@ -92,8 +94,10 @@ public class MainActivity extends Activity {
     private String pendingShare;
     private PermissionRequest pendingPermission;
     private GeolocationPermissions.Callback pendingGeo;
+    private WebView pendingGeoView;
     /** C18: a native one-shot fix for the phone-helper prompt is waiting for the permission (precise?). */
     private Boolean pendingHelperFix;
+    private WebView pendingHelperView;
     private String pendingGeoOrigin;
     private ValueCallback<Uri[]> fileCallback;
 
@@ -314,6 +318,7 @@ public class MainActivity extends Activity {
 
     private EditText field(String hint) {
         EditText e = new EditText(this);
+        e.setId(View.generateViewId());
         e.setHint(hint);
         e.setSingleLine(true);
         e.setTextSize(16);
@@ -331,8 +336,9 @@ public class MainActivity extends Activity {
         return e;
     }
 
-    private TextView label(String s) {
+    private TextView label(String s, View field) {
         TextView t = text(s, 14, look.text1);
+        t.setLabelFor(field.getId());
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setPadding(0, dp(16), 0, dp(6));
         return t;
@@ -417,7 +423,14 @@ public class MainActivity extends Activity {
 
     /** The app's own screens: a card in the middle (scrolls on small phones and with big text). */
     private LinearLayout screen() {
-        LinearLayout card = new LinearLayout(this);
+        LinearLayout card = new LinearLayout(this) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                // The parent has already taken the cutout, bars and page padding out of this width.
+                int width = Math.min(MeasureSpec.getSize(widthSpec), dp(480));
+                super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), heightSpec);
+            }
+        };
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(rounded(look.surface1, look.hairlineStrong, 22));
         card.setElevation(dp(look.day ? 10 : 2));
@@ -427,7 +440,7 @@ public class MainActivity extends Activity {
         scroll.setBackground(pageBackground());
         scroll.setClipToPadding(false);
         FrameLayout center = new FrameLayout(this);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.min(dp(480), getResources().getDisplayMetrics().widthPixels - dp(32)), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         lp.topMargin = dp(8);
         lp.bottomMargin = dp(8);
         center.addView(card, lp);
@@ -460,6 +473,7 @@ public class MainActivity extends Activity {
         pairCode.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         pairCode.setImeOptions(EditorInfo.IME_ACTION_GO);
         pairCode.setTypeface(Typeface.MONOSPACE);
+        address.setNextFocusForwardId(pairCode.getId());
         TextView codeHelp = text(getString(R.string.setup_code_help), 13, look.text2);
         codeHelp.setLineSpacing(0, 1.1f);
         codeHelp.setPadding(0, dp(6), 0, 0);
@@ -467,17 +481,20 @@ public class MainActivity extends Activity {
         TextView status = text(error == null ? "" : error, 14, look.danger);
         status.setPadding(0, dp(12), 0, 0);
         status.setVisibility(error == null ? View.GONE : View.VISIBLE);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
 
         Button go = button(getString(R.string.setup_connect), true);
         Runnable connect = () -> {
-            String url = Net.normalize(address.getText().toString());
+            if (!go.isEnabled()) return;
+            String typed = address.getText().toString().trim();
+            String url = Net.normalize(typed);
             if (url.isEmpty()) return;
+            String code = pairCode.getText().toString();
             go.setEnabled(false);
             status.setVisibility(View.VISIBLE);
             status.setTextColor(look.text2);
             status.setText(R.string.setup_checking);
             // Typed without http:// or https://: try https first, then plain http (a server at home).
-            String typed = address.getText().toString().trim();
             boolean schemeGiven = typed.startsWith("http://") || typed.startsWith("https://");
             String[] tries = schemeGiven ? new String[] {url} : new String[] {url, "http://" + url.substring("https://".length())};
             new Thread(() -> {
@@ -498,13 +515,14 @@ public class MainActivity extends Activity {
                 String finalErr = found == null ? err : null;
                 String finalUrl = found;
                 runOnUiThread(() -> {
+                    if (!go.isAttachedToWindow() || isFinishing()) return;
                     go.setEnabled(true);
                     if (finalErr != null) {
                         status.setTextColor(look.danger);
                         status.setText(finalErr);
                         return;
                     }
-                    connect(finalUrl, pairCode.getText().toString());
+                    connect(finalUrl, code);
                 });
             }).start();
         };
@@ -516,9 +534,9 @@ public class MainActivity extends Activity {
 
         box.addView(title);
         box.addView(help);
-        box.addView(label(getString(R.string.setup_address)));
+        box.addView(label(getString(R.string.setup_address), address));
         box.addView(address, fullWidth(0));
-        box.addView(label(getString(R.string.setup_code)));
+        box.addView(label(getString(R.string.setup_code), pairCode));
         box.addView(pairCode, fullWidth(0));
         box.addView(codeHelp);
         box.addView(status);
@@ -597,11 +615,12 @@ public class MainActivity extends Activity {
         // Test builds only: lets a developer inspect the page from a computer (chrome://inspect).
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this);
+        final WebView page = web;
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        // EC24: the page asks for one location fix only after Allow once in Sara's helper prompt.
+        // Connected pages can ask for location with a native disclosure and the owner's consent.
         s.setGeolocationEnabled(true);
         s.setUserAgentString(s.getUserAgentString() + " SaraPhone/1");
         CookieManager.getInstance().setAcceptCookie(true);
@@ -659,16 +678,15 @@ public class MainActivity extends Activity {
                 }
             }
 
-            // EC24: one location fix for Sara's own page (never remembered: retain = false).
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
-                if (has(Manifest.permission.ACCESS_COARSE_LOCATION) || has(Manifest.permission.ACCESS_FINE_LOCATION)) {
-                    callback.invoke(origin, true, false);
-                } else {
-                    pendingGeo = callback;
-                    pendingGeoOrigin = origin;
-                    requestPermissions(new String[] {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_HELPER_GEO);
+                if (!isConnectedLocationPage(page, origin) || !visible || locked) {
+                    callback.invoke(origin, false, false);
+                    return;
                 }
+                confirmForegroundLocation(R.string.web_location_title, R.string.web_location_message,
+                        () -> requestWebLocation(page, origin, callback),
+                        () -> callback.invoke(origin, false, false));
             }
 
             @Override
@@ -1267,9 +1285,9 @@ public class MainActivity extends Activity {
             return;
         }
         if (needBackground) {
-            placesDisclosed = false; // the next time she turns it on, the disclosure shows again
             requestPermissions(new String[] {Manifest.permission.ACCESS_BACKGROUND_LOCATION}, REQ_PLACES_BG);
         }
+        placesDisclosed = false;
     }
 
     /** The prominent disclosure for place reminders (Play's background-location policy). */
@@ -1279,8 +1297,11 @@ public class MainActivity extends Activity {
                 .setMessage(R.string.places_message)
                 .setCancelable(false)
                 .setPositiveButton(R.string.places_continue, (d, w) -> {
+                    Net.prefs(this).edit().putBoolean("places", true).apply();
                     placesDisclosed = true;
                     askPlacePermissions();
+                    Places.syncAsync(this);
+                    web.evaluateJavascript("window.saraPlacesChanged&&window.saraPlacesChanged()", null);
                 })
                 .setNegativeButton(R.string.places_not_now, (d, w) -> {
                     placesDisclosed = false;
@@ -1289,12 +1310,55 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    private void confirmForegroundLocation(int title, int message, Runnable proceed, Runnable decline) {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton(R.string.places_continue, (d, w) -> proceed.run())
+                .setNegativeButton(R.string.places_not_now, (d, w) -> decline.run())
+                .setOnCancelListener(d -> decline.run())
+                .show();
+    }
+
+    private boolean isConnectedLocationPage(WebView view, String origin) {
+        return view != null && view == web && Net.sameOrigin(Net.server(this), origin)
+                && Net.sameOrigin(view.getUrl(), origin);
+    }
+
+    private void requestWebLocation(WebView view, String origin, GeolocationPermissions.Callback callback) {
+        if (!isConnectedLocationPage(view, origin) || pendingGeo != null) {
+            callback.invoke(origin, false, false);
+            return;
+        }
+        if (has(Manifest.permission.ACCESS_COARSE_LOCATION) || has(Manifest.permission.ACCESS_FINE_LOCATION)) {
+            callback.invoke(origin, true, false);
+        } else {
+            pendingGeo = callback;
+            pendingGeoOrigin = origin;
+            pendingGeoView = view;
+            requestPermissions(new String[] {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_HELPER_GEO);
+        }
+    }
+
     private void placeResult(boolean ok, String message) {
-        web.evaluateJavascript("window.saraPlaceSaved&&window.saraPlaceSaved(" + ok + "," + org.json.JSONObject.quote(message) + ")", null);
+        if (web != null) web.evaluateJavascript("window.saraPlaceSaved&&window.saraPlaceSaved(" + ok + "," + org.json.JSONObject.quote(message) + ")", null);
+    }
+
+    private void requestSavePlace(String name, WebView page) {
+        if (page == null || !isConnectedLocationPage(page, page.getUrl())) return;
+        if (!has(Manifest.permission.ACCESS_FINE_LOCATION)) {
+            pendingPlaceName = name;
+            pendingPlaceView = page;
+            requestPermissions(new String[] {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_SAVE_PLACE);
+            return;
+        }
+        locateAndSave(name);
     }
 
     @SuppressWarnings("deprecation")
     private void locateAndSave(String name) {
+        String server = Net.server(this);
+        if (server == null) return;
         android.location.LocationManager lm = getSystemService(android.location.LocationManager.class);
         if (lm == null) {
             placeResult(false, getString(R.string.places_no_service));
@@ -1311,7 +1375,7 @@ public class MainActivity extends Activity {
                 placeResult(false, getString(R.string.places_not_found));
                 return;
             }
-            String server = Net.server(this);
+            if (!Net.sameOrigin(server, Net.server(this))) return;
             new Thread(() -> {
                 try {
                     org.json.JSONObject body = new org.json.JSONObject().put("name", name).put("lat", loc.getLatitude()).put("lon", loc.getLongitude());
@@ -1344,8 +1408,16 @@ public class MainActivity extends Activity {
      * home is often http://192.168.x.x. Never repeated, never stored; the answer goes only to the page.
      */
     private void helperLocate(boolean precise) {
+        WebView page = web;
+        confirmForegroundLocation(R.string.helper_location_title, R.string.helper_location_message,
+                () -> withPendingHelper(page, () -> requestHelperLocation(precise, page)),
+                () -> withPendingHelper(page, () -> helperLocated(null, "denied")));
+    }
+
+    private void requestHelperLocation(boolean precise, WebView page) {
         if (!has(Manifest.permission.ACCESS_COARSE_LOCATION) && !has(Manifest.permission.ACCESS_FINE_LOCATION)) {
             pendingHelperFix = precise;
+            pendingHelperView = page;
             String[] want = precise
                     ? new String[] {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}
                     : new String[] {Manifest.permission.ACCESS_COARSE_LOCATION};
@@ -1353,6 +1425,14 @@ public class MainActivity extends Activity {
             return;
         }
         helperFix(precise);
+    }
+
+    private void withPendingHelper(WebView page, Runnable action) {
+        if (page == null || !isConnectedLocationPage(page, page.getUrl())) return;
+        // The web request may expire while the owner is reading the disclosure or Android prompt.
+        page.evaluateJavascript("typeof window.saraHelperLocated === 'function'", pending -> {
+            if ("true".equals(pending) && isConnectedLocationPage(page, page.getUrl())) action.run();
+        });
     }
 
     private void helperFix(boolean precise) {
@@ -1634,11 +1714,15 @@ public class MainActivity extends Activity {
                     if ("instant".equals(name)) runOnUiThread(() -> LiveInbox.sync(c));
                     return true;
                 case "places":
-                    // Phase 29: place reminders. On asks for location ("while using", then "all the time").
-                    Net.prefs(c).edit().putBoolean(name, on).apply();
                     runOnUiThread(() -> {
-                        if (on) askPlacePermissions();
-                        Places.syncAsync(c);
+                        if (on) {
+                            if (Places.on(c)) askPlacePermissions();
+                            else showPlacesDisclosure();
+                        } else {
+                            placesDisclosed = false;
+                            Net.prefs(c).edit().putBoolean(name, false).apply();
+                            Places.syncAsync(c);
+                        }
                     });
                     return true;
                 case "appLock":
@@ -1705,12 +1789,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void savePlaceHere(String name) {
             runOnUiThread(() -> {
-                if (!has(Manifest.permission.ACCESS_FINE_LOCATION)) {
-                    pendingPlaceName = name;
-                    requestPermissions(new String[] {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_PLACES);
-                    return;
-                }
-                locateAndSave(name);
+                WebView page = web;
+                confirmForegroundLocation(R.string.save_location_title, R.string.save_location_message,
+                        () -> requestSavePlace(name, page),
+                        () -> { if (page == web) placeResult(false, getString(R.string.location_not_allowed)); });
             });
         }
 
@@ -1815,16 +1897,22 @@ public class MainActivity extends Activity {
         }
         if (code == REQ_HELPER_FIX && pendingHelperFix != null) {
             boolean precise = pendingHelperFix;
+            WebView page = pendingHelperView;
             pendingHelperFix = null;
-            if (has(Manifest.permission.ACCESS_COARSE_LOCATION) || has(Manifest.permission.ACCESS_FINE_LOCATION)) helperFix(precise);
-            else helperLocated(null, "denied");
+            pendingHelperView = null;
+            withPendingHelper(page, () -> {
+                if (has(Manifest.permission.ACCESS_COARSE_LOCATION) || has(Manifest.permission.ACCESS_FINE_LOCATION)) helperFix(precise);
+                else helperLocated(null, "denied");
+            });
             return;
         }
         if (code == REQ_HELPER_GEO && pendingGeo != null) {
-            boolean ok = has(Manifest.permission.ACCESS_COARSE_LOCATION) || has(Manifest.permission.ACCESS_FINE_LOCATION);
+            boolean ok = isConnectedLocationPage(pendingGeoView, pendingGeoOrigin)
+                    && (has(Manifest.permission.ACCESS_COARSE_LOCATION) || has(Manifest.permission.ACCESS_FINE_LOCATION));
             pendingGeo.invoke(pendingGeoOrigin, ok, false);
             pendingGeo = null;
             pendingGeoOrigin = null;
+            pendingGeoView = null;
             return;
         }
         if (code == REQ_CALL && pendingCall != null) {
@@ -1836,16 +1924,23 @@ public class MainActivity extends Activity {
             else callEvent("{\"type\":\"ended\",\"reason\":\"Microphone: permission denied.\"}");
             return;
         }
-        if (code == REQ_PLACES) {
+        if (code == REQ_SAVE_PLACE) {
             String name = pendingPlaceName;
+            WebView page = pendingPlaceView;
             pendingPlaceName = null;
+            pendingPlaceView = null;
+            if (name == null || page == null || !isConnectedLocationPage(page, page.getUrl())) return;
+            if (has(Manifest.permission.ACCESS_FINE_LOCATION)) locateAndSave(name);
+            else placeResult(false, getString(R.string.places_need_permission));
+            return;
+        }
+        if (code == REQ_PLACES) {
             if (!has(Manifest.permission.ACCESS_FINE_LOCATION)) {
                 placesDisclosed = false;
                 placeResult(false, getString(R.string.places_need_permission_watch));
                 return;
             }
-            if (name != null) locateAndSave(name);
-            else askPlacePermissions();
+            askPlacePermissions();
             Places.syncAsync(this);
             return;
         }

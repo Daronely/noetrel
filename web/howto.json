@@ -3307,8 +3307,8 @@
    "q": "How do I make a picture in the Image studio?",
    "steps": [
     "Open Image studio → New picture and write what the picture shows.",
-    "Pick a style, a character or a size if you like, then press Make it.",
-    "It shows under Working on and in History; tick Side by side on two pictures there to compare them."
+    "Pick a size and style, then press Generate image. If ComfyUI needs setup, press Connect GPU host.",
+    "See the result in Preview, History or the Library. Use Compare to see two recent pictures together."
    ],
    "show": "#is-prompt"
   },
@@ -3328,7 +3328,7 @@
    "steps": [
     "Open Image studio → Characters, give them a name and describe the face and hair.",
     "Pick up to six reference pictures, or name their LoRA, and press Save the character.",
-    "Pick the character on the New picture tab, or press Make a reference sheet."
+    "Pick the character under Advanced settings on New picture, or press Make a reference sheet."
    ],
    "show": "#is-c-name"
   },

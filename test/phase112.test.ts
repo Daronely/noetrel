@@ -240,8 +240,10 @@ test('112.6 at 768 px: a tablet; two tracks with L spanning both; the desktop se
   assert.match(js, /\} else \{\s*for \(const node of document\.querySelectorAll\('#td-tiles > \.td-pg'\)\) node\.hidden = true;\s*for \(const sec of model\) \{/);
   assert.match(js, /sectionToggle\(node, sec\.id, form === 'tablet'\);/);
   for (const rule of css.match(/[^}]*\.td-swipe > \.td-grid[^{]*\{/g) ?? []) assert.match(rule, /td-ff-phone/, `swipe rows are phone-only: ${rule.trim()}`);
-  // The Now card spans the top on tablets and phones; never on the desktop.
-  assert.match(js, /card\.hidden = form === 'desktop';/);
+  // The activity card is shown on all form factors. Only the phone moves Plan my day into it.
+  const now = js.slice(js.indexOf('function placeNow()'), js.indexOf('function wireNowLink('));
+  assert.match(now, /card\.hidden = false;/);
+  assert.match(now, /if \(form === 'phone' && ask\.parentNode !== acts\) acts\.append\(ask\);/);
 });
 
 // ------------------------------------------------------------------ 7 · the phone apps, Esc and back

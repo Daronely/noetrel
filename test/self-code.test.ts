@@ -251,21 +251,23 @@ test('T3: the typecheck counts only errors the change added (lines may move)', (
 test('T3: git worktree mode carries her uncommitted (already applied) changes into the copy', (t) => {
   const tmp = tempDir();
   t.after(tmp.cleanup);
-  const root = fakeTree(tmp.dir);
+  const root = fakeTree(join(tmp.dir, 'wt-fixture'));
   const git = (...a: string[]) => execFileSync('git', ['-C', root, ...a], { stdio: 'pipe' });
   writeFileSync(join(root, '.gitignore'), 'node_modules/\n');
   git('init', '-q');
   git('-c', 'user.name=T', '-c', 'user.email=t@example.invalid', 'add', '.');
   git('-c', 'user.name=T', '-c', 'user.email=t@example.invalid', 'commit', '-qm', 'base');
+  const initialWorktrees = String(git('worktree', 'list', '--porcelain'));
   writeFileSync(join(root, 'src', 'greet.ts'), readFileSync(join(root, 'src', 'greet.ts'), 'utf8').replace('// greeting', '// greeting (local change)'));
   const wd = join(tmp.dir, 'wt');
   makeWorkdir(root, wd, { git: true });
+  assert.equal(String(git('worktree', 'list', '--porcelain')).match(/^worktree /gm)?.length, 2);
   assert.match(readFileSync(join(wd, 'src', 'greet.ts'), 'utf8'), /local change/);
   assert.ok(existsSync(join(wd, 'node_modules', 'dep', 'index.js')));
   removeWorkdir(root, wd);
   assert.equal(existsSync(wd), false);
   assert.ok(existsSync(join(root, 'node_modules', 'dep', 'index.js')));
-  assert.doesNotMatch(String(git('worktree', 'list')), /wt/);
+  assert.equal(String(git('worktree', 'list', '--porcelain')), initialWorktrees);
 });
 
 test('T3: related tests are the ones that import a changed file', (t) => {

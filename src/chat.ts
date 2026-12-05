@@ -818,8 +818,7 @@ export async function* markSlow<T>(source: AsyncIterable<T>, ms: number): AsyncG
     const pending = it.next();
     pending.catch(() => {});
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const first = await Promise.race([pending, new Promise<typeof SLOW_MARK>((r) => (timer = setTimeout(() => r(SLOW_MARK), ms)))]);
-    clearTimeout(timer);
+    const first = await Promise.race([pending, new Promise<typeof SLOW_MARK>((r) => (timer = setTimeout(() => r(SLOW_MARK), ms)))]).finally(() => clearTimeout(timer));
     let next: IteratorResult<T>;
     if (first === SLOW_MARK) {
       yield SLOW_MARK;
@@ -1518,7 +1517,7 @@ export interface TurnOptions {
    * doesn't reliably carry into code the caller's next() resumes). runTurn opens one when unset.
    */
   recorder?: RunRecorder;
-  /** Phase 78: extra hooks at the four fixed places of the turn (after the built-in ones). */
+  /** Phase 78: extra hooks after the built-in ones. After-tool callbacks observe a saved result. */
   hooks?: TurnHooks;
   /**
    * Phase 79: this turn's budget instead of the owner's default (Settings → Budgets); null = none.
@@ -1767,6 +1766,7 @@ export interface AfterReply {
   reply: string;
   calls: ToolCall[];
   final: boolean;
+  mainUsageReported?: boolean;
 }
 
 /** Hooks called in order; beforeTool events are joined, the first stop wins. */
@@ -3351,7 +3351,7 @@ async function* runTurnInner(app: AppContext, conversationId: string, userText: 
     lastAssistantId = saved.id;
     if (shownChanged && untagged === reply) yield { type: 'replace', messageId: saved.id, text: untagged };
     // Phase 78 seam 4: the step's message is saved.
-    await hooks.afterReply({ step, messageId: saved.id, reply: untagged, calls, final: !calls.length });
+    await hooks.afterReply({ step, messageId: saved.id, reply: untagged, calls, final: !calls.length, mainUsageReported: rec.mainUsageReported() });
     // Phase 76: notes that went in because they MATCHED count as used today (+1 a day at most);
     // standing picks (and loose stem-only hits) don't, so injected notes can't keep themselves alive.
     if (cx.injection && !usedMarked && app.memory) {

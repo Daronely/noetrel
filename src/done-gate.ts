@@ -27,6 +27,7 @@ export const TEST_RUN = /\b(jest|vitest|pytest|unittest|mocha|go test|cargo test
 const FILE_CHANGE = new Set(['write_file', 'edit_file']);
 const NO_TESTS = /\b(?:do not|don'?t|no need to|without|skip(?:ping)?)\b[^.!?\n]{0,30}\b(?:tests?|testing|run(?:ning)? (?:it|them|anything))\b/i;
 const SAYS_FAILING = /\b(fail(?:s|ed|ing|ure)?|still (?:red|broken|failing)|not (?:yet )?(?:passing|working|fixed|done)|doesn[’']?t pass|do(?:es)? not pass|could ?n[o’']t|unable to|error(?:s)? (?:remain|left)|broken)\b/i;
+const SAYS_NOT_RUN = /\btests?\b[^.!?\n]{0,60}\b(?:declined|denied|not run|did not run|were skipped)\b|\b(?:did not|could not|couldn['’]t) run\b[^.!?\n]{0,30}\btests?\b/i;
 
 const exitOf = (output: string): number | null => {
   const m = output.match(/^\[exit code (\d+)/);
@@ -49,7 +50,7 @@ export interface DoneGateInput {
   criteria?: PlanItem[];
 }
 
-export type DoneGateWhy = 'not-run' | 'stale' | 'failed';
+export type DoneGateWhy = 'not-run' | 'stale' | 'failed' | 'denied';
 
 /** What is wrong with ending the turn here, if anything (pure; the nudge count is the caller's). */
 export function doneGateWhy(o: Pick<DoneGateInput, 'receipts' | 'reply' | 'testCommand' | 'ownerText'>): { why: DoneGateWhy; command?: string } | undefined {
@@ -57,12 +58,15 @@ export function doneGateWhy(o: Pick<DoneGateInput, 'receipts' | 'reply' | 'testC
   const lastChange = o.receipts.findLastIndex((r) => (FILE_CHANGE.has(r.name) || lspWrites(r.name, r.args)) && r.status === 'ok');
   if (lastChange < 0) return undefined;
   const tests = o.receipts.map((r, i) => ({ r, i })).filter((x) => x.r.name === 'shell' && TEST_RUN.test(String(x.r.args.command ?? '')));
-  const last = tests.at(-1);
-  const command = o.testCommand ?? (last ? String(last.r.args.command) : undefined);
+  const requested = tests.at(-1);
+  const last = tests.findLast(({ r }) => r.status !== 'denied');
+  const command = o.testCommand ?? (requested ? String(requested.r.args.command) : undefined);
   if (!command) return undefined;
+  if (requested?.r.status === 'denied' && SAYS_NOT_RUN.test(o.reply)) return undefined;
+  if (requested?.r.status === 'denied' && (!last || last.i < lastChange)) return { why: 'denied', command };
   if (!last) return { why: 'not-run', command };
   if (last.i < lastChange) return { why: 'stale', command };
-  if (last.r.status !== 'denied' && exitOf(last.r.output) !== 0 && !SAYS_FAILING.test(o.reply)) return { why: 'failed', command };
+  if (exitOf(last.r.output) !== 0 && !SAYS_FAILING.test(o.reply)) return { why: 'failed', command };
   return undefined;
 }
 
@@ -79,6 +83,7 @@ export class DoneGate {
     if (!g) return this.#more(o);
     this.nudges++;
     const head = `[Note from the app, not from ${o.ownerName}: `;
+    if (g.why === 'denied') return `${head}the test command was declined. Say which checks did not run, without asking again. Do not say the tests passed.]`;
     if (g.why === 'failed') return `${head}your last test run failed, and your reply does not say so. Fix what fails and run the tests again, or say plainly which tests still fail and why. Do not call the work done while they fail.]`;
     const what = g.why === 'stale' ? 'you changed files after your last test run, so that run says nothing about the code as it is now' : 'you changed files and have not run the tests';
     return `${head}${what}. Run them now (${g.command}), read the result, and then answer: if they pass, say so with the real numbers; if something fails, fix it or say plainly what still fails.]`;

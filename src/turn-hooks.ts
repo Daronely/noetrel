@@ -23,6 +23,7 @@ import { billingOf, priceTable } from './usage.ts';
 import { primeWorkPlan, workPlanLeft } from './work-plan.ts';
 import { recordTurnFindings } from './security/findings.ts';
 import { projectBudgetHook } from './project-ease.ts';
+import { ToolAdmissionError } from './tool-admission.ts';
 import { joinHooks, quickPriceInput, recorderHooks, judgeFuzzy, effectiveTurnBudget, resolveProvider, type AppContext, type ChatEvent, type TurnHooks, type TurnOptions } from './chat.ts';
 
 /** C1: what the turn's hooks read from the turn. */
@@ -44,6 +45,24 @@ export interface TurnHooksInput {
   wsDir: () => string;
   /** The model of the turn now (the quick model is cheaper than this one, or not used). */
   route: () => { provider: Provider; model: string };
+}
+
+/** The caller's after-tool callback observes a committed result. Keep the turn's own hooks strict. */
+function callerTurnHooks(hooks: TurnHooks | undefined, signal: AbortSignal): TurnHooks | undefined {
+  if (!hooks?.afterTool) return hooks;
+  return {
+    beforeModelCall: (c) => hooks.beforeModelCall?.(c),
+    beforeTool: (c) => hooks.beforeTool?.(c),
+    afterReply: (c) => hooks.afterReply?.(c),
+    async afterTool(c) {
+      try {
+        await hooks.afterTool?.(c);
+      } catch (err) {
+        if (err instanceof ToolAdmissionError) throw err;
+        if (!signal.aborted) console.warn('turn: caller after-tool hook failed after saving the result');
+      }
+    },
+  };
 }
 
 /**
@@ -231,6 +250,6 @@ export function turnHooks(app: AppContext, conv: Conversation, opts: TurnOptions
   const shipHook: TurnHooks | undefined = app.redteam && conv.mode === 'coding' && !opts.group && !conv.partner && !opts.externalApp && !external && !opts.replay ? app.redteam.shipHooks(conv, x.wsDir()) : undefined;
   // T208 F (50): a project's own budget (src/project-ease.ts): a warning at 80%, then she stops on it.
   const projectHook = opts.group ? undefined : projectBudgetHook(app, conv, opts);
-  const hooks = joinHooks([budgetHook, planHook, sandboxHook, securityHook, shipHook, recallHook, recorderHooks(app, rec), findingsHook, projectHook, opts.hooks]);
+  const hooks = joinHooks([budgetHook, planHook, sandboxHook, securityHook, shipHook, recallHook, recorderHooks(app, rec), findingsHook, projectHook, callerTurnHooks(opts.hooks, signal)]);
   return { meter, hooks, plan, contradictNotes };
 }

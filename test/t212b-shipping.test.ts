@@ -151,8 +151,9 @@ test('t212b shipping: household members cannot watch, re-run, scan or download t
 });
 
 test('t212b NuGet: dotnet’s JSON lists read per project', () => {
-  const outdated = JSON.stringify({ version: 1, projects: [{ path: 'C:/src/shop/Shop/Shop.csproj', frameworks: [{ framework: 'net8.0', topLevelPackages: [{ id: 'Newtonsoft.Json', requestedVersion: '12.0.1', resolvedVersion: '12.0.1', latestVersion: '13.0.3' }] }] }] });
-  const out = parseDotnetOutdated(`Restore done.\n${outdated}`, 'C:/src/shop');
+  const shop = process.platform === 'win32' ? 'C:/src/shop' : '/src/shop'; // dotnet prints this computer's own paths
+  const outdated = JSON.stringify({ version: 1, projects: [{ path: `${shop}/Shop/Shop.csproj`, frameworks: [{ framework: 'net8.0', topLevelPackages: [{ id: 'Newtonsoft.Json', requestedVersion: '12.0.1', resolvedVersion: '12.0.1', latestVersion: '13.0.3' }] }] }] });
+  const out = parseDotnetOutdated(`Restore done.\n${outdated}`, shop);
   assert.deepEqual(out.map((i) => [i.manager, i.name, i.current, i.latest, i.project]), [['nuget', 'Newtonsoft.Json', '12.0.1', '13.0.3', 'Shop/Shop.csproj']]);
   const vuln = JSON.stringify({ projects: [{ path: 'Shop.csproj', frameworks: [{ framework: 'net8.0', topLevelPackages: [{ id: 'System.Text.Encodings.Web', resolvedVersion: '4.5.0', vulnerabilities: [{ severity: 'Critical', advisoryurl: 'https://github.com/advisories/GHSA-ghhp-997w-qr28' }, { severity: 'Moderate', advisoryurl: 'https://github.com/advisories/GHSA-x' }] }, { id: 'Fine.Package', resolvedVersion: '1.0.0', vulnerabilities: [] }] }] }] });
   const v = parseDotnetVulnerable(vuln);

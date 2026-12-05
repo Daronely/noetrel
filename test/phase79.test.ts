@@ -6,13 +6,14 @@
 // tokens are; the budget never skips an approval or a safety check; it can be switched off; it costs
 // next to nothing per step.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { OwnerAuth } from '../src/auth.ts';
 import { budgetCheck, cleanMore, DEFAULT_TURN_BUDGETS, overBudget, quickIsCheaper, turnBudgetFor, turnBudgetSettings, TurnMeter, type BudgetState } from '../src/budget.ts';
 import { runTurn, type ChatEvent } from '../src/chat.ts';
-import { RunStore, runSettings } from '../src/runs.ts';
+import { RunRecorder, RunStore, runSettings, type ModelCall } from '../src/runs.ts';
 import { MINOR_BLOCK_REPLY } from '../src/safety.ts';
 import { createSaraServer } from '../src/server.ts';
 import { teamBudget } from '../src/team.ts';
@@ -301,6 +302,56 @@ test('subscriptions: the $ line is not counted (and says so), tokens still are',
   meter.beforeModelCall({ step: 0, model: 'm', messages: [{ role: 'user', content: 'x'.repeat(3000) }] });
   meter.afterReply({ reply: 'y'.repeat(400), calls: [], final: false });
   assert.ok(meter.spent().tokens >= 850, String(meter.spent().tokens));
+});
+
+test('helper usage does not hide the estimate for an unreported main reply', () => {
+  const meter = new TurnMeter({ budget: { tokens: 1000 }, spent: () => ({ tokens: 50, usd: 0, unpriced: 0, unreported: 1, billing: ['api'] }) });
+  meter.beforeModelCall({ step: 0, model: 'm', messages: [{ role: 'user', content: 'x'.repeat(400) }] });
+  meter.afterReply({ reply: 'y'.repeat(40), calls: [], final: true, mainUsageReported: false });
+  assert.equal(meter.spent().tokens, 160);
+  assert.equal(meter.spent().unreported, 1);
+});
+
+test('budget usage separates provider tokens, estimates, known API cost and unknown charges', (t) => {
+  const { runs } = setup(t);
+  const rec = new RunRecorder(runs, { kind: 'turn' });
+  const base: ModelCall = { model: 'test', provider: 'Test', providerId: 'test', billing: 'api', in: 10, out: 5, cached: 0, usd: 0.0025, reported: true, ms: 1, ok: true };
+  rec.modelCall(base);
+  rec.modelCall({ ...base, usd: null }); // reported usage with missing pricing
+  rec.modelCall({ ...base, billing: 'subscription', in: 20, out: 0, usd: 0 });
+  rec.modelCall({ ...base, billing: 'local', in: 0, out: 0, usd: null, reported: false });
+  rec.modelCall({ ...base, purpose: 'checker', in: 0, out: 0, usd: null, reported: false });
+  const meter = new TurnMeter({ budget: { tokens: 1000, usd: 1 }, spent: () => rec.totals() });
+  meter.afterReply({ reply: 'An unreported reply.', calls: [], final: true, mainUsageReported: false });
+  const state = meter.state();
+  assert.equal(state.used.tokens, 55);
+  assert.equal(state.used.usd, 0.0025);
+  assert.deepEqual(state.usage, { reportedTokens: 50, estimatedTokens: 5, knownUsd: 0.0025, subscriptionCalls: 1, unknownCostCalls: 2 });
+  rec.setBudget(state);
+  rec.close('ok');
+  assert.deepEqual(runs.get(rec.id)?.budget?.usage, state.usage);
+});
+
+test('usage detail keeps old snapshots readable and leaves unrecorded costs unspecified', async () => {
+  const source = readFileSync(new URL('../web/budget-view.js', import.meta.url), 'utf8')
+    .replace("import { locale, t } from './naming.js';", 'const locale = () => "en-US"; const t = (text, vars = {}) => text.replace(/\\{(\\w+)\\}/g, (_, key) => vars[key]);')
+    .replace("import { icon } from './icons.js';", '');
+  const { usageDetails } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+  assert.deepEqual(usageDetails({ used: { tokens: 500, usd: 0 } }), []);
+  const meter = new TurnMeter({ budget: { tokens: 1000 } });
+  meter.afterReply({ reply: 'An unreported reply.', calls: [], final: true });
+  assert.deepEqual(usageDetails(meter.state()), ['Estimated tokens: 5']);
+  assert.deepEqual(usageDetails({ usage: { reportedTokens: 0, estimatedTokens: 0, unknownCostCalls: 1, subscriptionCalls: 0 } }), ['API calls with unknown cost: 1']);
+  assert.deepEqual(usageDetails({ usage: { knownUsd: 0.0000025 } }), ['API cost estimate: $0.0000025']);
+});
+
+test('turn hooks receive usage status from the main call', async (t) => {
+  const { app } = setup(t);
+  const conv = app.store.createConversation();
+  const seen: (boolean | undefined)[] = [];
+  app.script.push([call('r', 'shell', { command: 'ls' }), usage(20, 5)], text('All done.'));
+  await drain(runTurn(app, conv.id, 'Check the fixture.', undefined, { hooks: { afterReply(c) { seen.push(c.mainUsageReported); } } }));
+  assert.deepEqual(seen, [true, false]);
 });
 
 test('the budget never skips an approval or a safety check', async (t) => {

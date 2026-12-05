@@ -143,7 +143,10 @@ html.offering #ask,html.offering #foot,html.offering #out,html.offering #ctx,htm
     <button id="mic" class="icon" type="button" hidden aria-label="Talk instead of typing" title="Talk instead of typing (click again when you're done)">🎙</button>
     <button id="send" class="primary" type="submit" aria-label="Ask" title="Ask (Enter)">↑</button>
   </form>
-  <div class="info" id="info" hidden></div>
+  <div class="info" id="info" hidden>
+    <div id="info-copy"></div>
+    <button id="go" class="primary" type="button" aria-describedby="info-copy">Open {brand}</button>
+  </div>
   <div id="out" aria-live="polite"></div>
   <div id="drop" aria-hidden="true">Drop to give these to Sara</div>
   <footer id="foot"><span class="grow" id="hint">Enter to ask · Shift+Enter for a new line · Esc to close</span><span id="shortcut"></span></footer>
@@ -217,10 +220,11 @@ html.offering #ask,html.offering #foot,html.offering #out,html.offering #ctx,htm
   // translations, keyed by the English text), loaded once per language after /api/session.
   let words = {};
   let wordsLang = 'en';
+  const brand = 'Noetrel';
   const t = (s, p) => {
     let out = typeof words[s] === 'string' && words[s].trim() ? words[s] : s;
     if (p) for (const k of Object.keys(p)) out = out.split('{' + k + '}').join(String(p[k]));
-    return out;
+    return out.replaceAll('{brand}', brand);
   };
   const LANGS = ['es', 'fr', 'de', 'pt-BR', 'it'];
   const pickLang = (code) => {
@@ -234,7 +238,7 @@ html.offering #ask,html.offering #foot,html.offering #out,html.offering #ctx,htm
     document.documentElement.lang = wordsLang;
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-      if (n.parentElement && n.parentElement.closest('#log, #ctx, #name, #mood, #offer-line, script, style')) continue;
+      if (n.parentElement && n.parentElement.closest('#log, #ctx, #name, #mood, #offer-line, #open, script, style')) continue;
       if (!firstText.has(n)) firstText.set(n, n.nodeValue);
       const orig = firstText.get(n);
       const key = orig.replace(/\s+/g, ' ').trim();
@@ -244,6 +248,7 @@ html.offering #ask,html.offering #foot,html.offering #out,html.offering #ctx,htm
       if (!firstAttr.has(el)) firstAttr.set(el, { title: el.getAttribute('title'), 'aria-label': el.getAttribute('aria-label'), placeholder: el.getAttribute('placeholder') });
       for (const [k, v] of Object.entries(firstAttr.get(el))) if (v) el.setAttribute(k, t(v));
     }
+    $('open').textContent = t('Open in {brand}');
   };
   const loadWords = async (s) => {
     const lang = pickLang((s && s.appLanguage) || navigator.language);
@@ -269,6 +274,8 @@ html.offering #ask,html.offering #foot,html.offering #out,html.offering #ctx,htm
   const out = $('out');
   const info = $('info');
   const q = $('q');
+  $('open').textContent = t('Open in {brand}');
+  $('go').onclick = () => post({ a: 'open', conv: '' });
 
   const fit = () => {
     q.style.height = 'auto';
@@ -289,21 +296,28 @@ html.offering #ask,html.offering #foot,html.offering #out,html.offering #ctx,htm
   };
   const showInfo = () => {
     const why = blocked();
+    const active = document.activeElement;
+    const go = $('go');
     document.body.dataset.state = why || 'ready';
     q.disabled = Boolean(why) && why !== 'loading';
     $('send').disabled = q.disabled || Boolean(busy);
     // Signed out, the AI notice not accepted yet, or the demo: no box to type in, only what to do.
     $('ask').hidden = $('foot').hidden = q.disabled;
-    if (!why || why === 'loading') { info.hidden = true; info.textContent = ''; fit(); return; }
+    if (!q.disabled) {
+      info.hidden = true;
+      $('info-copy').textContent = '';
+      if (active === go) q.focus();
+      fit();
+      return;
+    }
     let html = '';
-    const open = '<button id=go class=primary>' + esc(t('Open {brand}')) + '</button>';
-    if (why === 'demo') html = '<p><b>' + esc(t('Quick ask is off on the demo.')) + '</b> ' + esc(t('The demo server is read-only for apps; open {brand} to try her in the main window.')) + '</p>' + open;
-    if (why === 'signin') html = '<p>' + esc(t('Sign in to this {brand} in the main window first, then ask her from anywhere.')) + '</p>' + open;
-    if (why === 'disclosure') html = '<div class="notice disclosure">' + esc(session.disclosure || '') + '</div><p>' + esc(t('Read and accept this notice in the main window once; then you can ask her from here.')) + '</p>' + open;
-    info.innerHTML = html;
+    if (why === 'demo') html = '<p><b>' + esc(t('Quick ask is off on the demo.')) + '</b> ' + esc(t('The demo server is read-only for apps; open {brand} to try her in the main window.')) + '</p>';
+    if (why === 'signin') html = '<p>' + esc(t('Sign in to this {brand} in the main window first, then ask her from anywhere.')) + '</p>';
+    if (why === 'disclosure') html = '<div class="notice disclosure">' + esc(session.disclosure || '') + '</div><p>' + esc(t('Read and accept this notice in the main window once; then you can ask her from here.')) + '</p>';
+    $('info-copy').innerHTML = html;
+    go.textContent = t('Open {brand}');
     info.hidden = false;
-    const go = $('go');
-    if (go) go.onclick = () => post({ a: 'open', conv: '' });
+    if (active === q) go.focus();
     fit();
   };
 
@@ -990,8 +1004,8 @@ html.offering #ask,html.offering #foot,html.offering #out,html.offering #ctx,htm
       $('shortcut').innerHTML = o.shortcut ? '<kbd>' + esc(o.shortcut) + '</kbd>' : '';
       if (o.speak !== undefined) speakOn = Boolean(o.speak);
       if (o.context) setContext(o.context);
-      q.focus();
-      refresh().then(() => { listen(); showInfo(); q.focus(); });
+      (q.disabled ? $('go') : q).focus();
+      refresh().then(listen);
       fit();
       return blocked() || 'ready';
     },

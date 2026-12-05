@@ -170,6 +170,11 @@ export function mountViewHowtos(t = (s) => s, doc = document) {
       host.append(block);
       continue;
     }
+    const workspace = host.querySelector(':scope > .workspace-content');
+    if (workspace) {
+      workspace.append(block);
+      continue;
+    }
     const h2 = host.querySelector('h2');
     let anchor = h2;
     const next = h2?.nextElementSibling;

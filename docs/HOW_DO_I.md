@@ -159,8 +159,8 @@ them in one place. In the app, open the box and press **Show me** to see the con
 **How do I make a picture in the Image studio?**
 
 1. Open Image studio → New picture and write what the picture shows.
-2. Pick a style, a character or a size if you like, then press Make it.
-3. It shows under Working on and in History; tick Side by side on two pictures there to compare them.
+2. Pick a size and style, then press Generate image. If ComfyUI needs setup, press Connect GPU host.
+3. See the result in Preview, History or the Library. Use Compare to see two recent pictures together.
 
 **How do I add my own ComfyUI workflow?**
 
@@ -172,7 +172,7 @@ them in one place. In the app, open the box and press **Show me** to see the con
 
 1. Open Image studio → Characters, give them a name and describe the face and hair.
 2. Pick up to six reference pictures, or name their LoRA, and press Save the character.
-3. Pick the character on the New picture tab, or press Make a reference sheet.
+3. Pick the character under Advanced settings on New picture, or press Make a reference sheet.
 
 **How do I train a style on my own pictures?**
 

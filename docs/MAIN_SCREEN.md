@@ -2,10 +2,15 @@
 
 The sidebar on the left is how you get around. It is tidied into a few small sections.
 
+Chat keeps her presence in the header and your latest work in the conversation. Today groups your
+approvals, active work and the next item on your calendar. Open a project on your phone and use the
+project-page picker to switch sections. Each selected section has a link you can return to.
+
 ## Sections
 
 - **Plan**: Today, Planner, Calendar, Board (and Errands, Goals, Habits if you pin them).
-- **Making**: Projects, Create, Library (your documents), Add-ons. In Expert also Team, Findings and Evals.
+- **Making**: Projects, Create, Image Studio, Audio and video, Library (your documents), Add-ons. In Expert also Team, Findings and Evals.
+- **Work**: Work Desk and Runs and approvals are together in All places. Pin either to keep it in the sidebar.
 - **Life**: Memory, Moments, and the everyday places you pin (Trips, Money, Health, Family…).
 - **Chat**: your conversations and project folders, with Messages if you pin it.
 
@@ -18,6 +23,10 @@ for. Type to narrow the list and press Enter to open the first one; the arrow ke
 closes it. The pin beside a place keeps it in its section of the sidebar. Pins are saved on this device.
 
 **Projects** (in Making) opens the same list with your projects: pick one to open its page, or start a new one.
+Project tabs have their own links and wrap on a phone so every available tab can be read.
+
+**Image studio** opens a workspace from All places. On a phone, use **Tools** for workflows, characters,
+training, charts, print and 3D. **Back** returns to the main screen and keeps the current picture draft.
 
 ## + New
 

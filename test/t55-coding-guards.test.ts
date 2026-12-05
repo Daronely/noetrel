@@ -85,6 +85,17 @@ const edit = R('edit_file', { path: 'src/a.js' }, 'Edited src/a.js (1 replacemen
 const testOk = R('shell', { command: 'npm test' }, '[exit code 0]\n12 passing');
 const testBad = R('shell', { command: 'npm test' }, '[exit code 1]\n1 failing');
 
+test('a denied test command cannot establish a passing result', () => {
+  const base = { reply: 'Done. The tests pass.', ownerText: 'Fix the rounding bug', testCommand: 'npm test' };
+  const denied = R('shell', { command: 'npm test' }, 'Declined', 'denied');
+  assert.deepEqual(doneGateWhy({ ...base, receipts: [edit, denied] }), { why: 'denied', command: 'npm test' });
+  assert.deepEqual(doneGateWhy({ ...base, receipts: [testOk, edit, denied] }), { why: 'denied', command: 'npm test' });
+  assert.equal(doneGateWhy({ ...base, receipts: [edit, testOk, denied] }), undefined);
+  assert.equal(doneGateWhy({ ...base, reply: 'The tests were declined and did not run.', receipts: [edit, denied] }), undefined);
+  const note = new DoneGate().note({ ...base, receipts: [edit, denied], hasShell: true, ownerName: 'Alex', canStep: true, goalOrLoop: false });
+  assert.match(note ?? '', /without asking again/);
+});
+
 test('T55: the done gate: tests must have run after the last change', () => {
   const base = { reply: 'All done, the bug is fixed.', ownerText: 'Fix the totals bug', testCommand: 'npm test' };
   assert.deepEqual(doneGateWhy({ ...base, receipts: [edit] }), { why: 'not-run', command: 'npm test' });

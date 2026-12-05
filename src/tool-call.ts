@@ -877,6 +877,7 @@ function teachGuard(env: ToolCallEnv, st: CallState): void {
 
 /** Step 11: the stored result: its card, the message, the timeline and audit rows, the receipt, the run record. 'end' when the conversation is gone. */
 async function storeResult(env: ToolCallEnv, st: CallState) {
+  const started = performance.now();
   const { call, guardHit } = st;
   const guardRec = guardHit ? { kind: guardHit.kind, key: guardHit.key, quote: env.app.redactor.redact(guardHit.quote) } : undefined;
   if (st.aliasNote) st.output = `${st.aliasNote}\n${st.output}`;
@@ -900,24 +901,44 @@ async function storeResult(env: ToolCallEnv, st: CallState) {
   if (st.ranTool && st.status === 'ok' && !env.opts.replay) noteAction(env.app, { name: call.name, args: call.arguments, output: st.output, summary: st.summary, conversationId: env.conv.id, workspace: env.conv.workspace, ...(st.snapshotId ? { snapshotId: st.snapshotId } : {}), before: st.tlBefore, why: { cause: env.turnCause, rule: ruleOf({ approved: st.explicitlyApproved, allowAll: st.allowAllSkipped, ahead: st.allowedAhead, task: Boolean(st.prep?.auto) && st.set === 'ask', set: st.set, ownerSet: env.app.settings.get().toolPermissions?.[call.name] === 'auto' }) } });
   env.receipts.push({ name: call.name, status: st.status, args: call.arguments, output: st.output });
   if (st.checkBlock && env.rec.on) env.rec.tool({ id: `${call.id}-diagnostics`, name: 'diagnostics', summary: 'Checked her edits', args: { files: [...(env.checks?.touched ?? [])] }, status: 'ok', output: env.app.redactor.redact(st.checkBlock), ms: 0, messageId: toolMsg.id });
+  debugLine(env.app.log, () => `turn ${env.conv.id.slice(0, 8)}: tool result saved in ${(performance.now() - started).toFixed(2)} ms`);
   // Phase 78 seam 3: the call is done (the recorder keeps the scrubbed result).
-  await env.hooks.afterTool({ step: env.step, call, summary: st.summary, args: st.shownArgs, status: st.status, output: st.output, ms: st.ms, approval: st.approval, messageId: toolMsg.id, ...(st.snapshotId ? { snapshotId: st.snapshotId } : {}), ...(flagged?.length ? { contradictions: flagged } : {}), ...(sbRecord ? { sandbox: sbRecord } : {}), ...(st.thumbs.length ? { thumbs: st.thumbs } : {}), ...(guardRec ? { guard: guardRec } : {}) });
+  const hooksStarted = performance.now();
+  try {
+    await env.hooks.afterTool({ step: env.step, call, summary: st.summary, args: st.shownArgs, status: st.status, output: st.output, ms: st.ms, approval: st.approval, messageId: toolMsg.id, ...(st.snapshotId ? { snapshotId: st.snapshotId } : {}), ...(flagged?.length ? { contradictions: flagged } : {}), ...(sbRecord ? { sandbox: sbRecord } : {}), ...(st.thumbs.length ? { thumbs: st.thumbs } : {}), ...(guardRec ? { guard: guardRec } : {}) });
+  } finally {
+    debugLine(env.app.log, () => `turn ${env.conv.id.slice(0, 8)}: after-tool hooks finished in ${(performance.now() - hooksStarted).toFixed(2)} ms`);
+  }
   return { messageId: toolMsg.id, card, sbRecord };
 }
 
 /** What storeResult kept that the step's events show. */
 type Stored = Exclude<Awaited<ReturnType<typeof storeResult>>, 'end'>;
 
+/** Optional tool.after cards annotate an already saved result. */
+async function pluginResultEvents(plugin: PluginTurn, env: ToolCallEnv, st: CallState, messageId: number): Promise<PluginEvent[]> {
+  const started = performance.now();
+  const { call } = st;
+  try {
+    const evs = await plugin.afterTool({ id: call.id, name: call.name, status: st.status, output: st.output });
+    const cards = evs.filter((e) => e.card).map((e) => e.card!);
+    if (cards.length) env.store.updateMessageMeta(messageId, { pluginCards: cards });
+    return evs;
+  } catch (err) {
+    if (err instanceof ToolAdmissionError) throw err;
+    if (!env.signal.aborted) console.warn('turn: plugin after-tool reporting failed after saving the result');
+    return [];
+  } finally {
+    debugLine(env.app.log, () => `turn ${env.conv.id.slice(0, 8)}: plugin after-tool reporting finished in ${(performance.now() - started).toFixed(2)} ms`);
+  }
+}
+
 /** Step 12: the plugins' after-tool cards, the sandbox record, what the turn now trusts less, the result event, attachments, and the stop. */
 async function* reportResult(env: ToolCallEnv, st: CallState, stored: Stored): AsyncGenerator<ChatEvent, CallEnd> {
   const { call } = st;
   const { card, sbRecord } = stored;
-  // Phase 98: tool.after (the scrubbed result; plugins may add a card under the step).
   if (env.pluginTurn) {
-    const evs = await env.pluginTurn.afterTool({ id: call.id, name: call.name, status: st.status, output: st.output });
-    const cards = evs.filter((e) => e.card).map((e) => e.card!);
-    if (cards.length) env.store.updateMessageMeta(stored.messageId, { pluginCards: cards });
-    for (const ev of evs) {
+    for (const ev of await pluginResultEvents(env.pluginTurn, env, st, stored.messageId)) {
       if (!ev.card) env.pluginSteps.push(ev);
       yield ev;
     }

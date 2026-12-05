@@ -58,6 +58,7 @@ export const PIN_ONCE = ['calendar', 'board', 'projects'];
 export const SECTIONS = [
   { id: 'plan', places: ['today', 'planner', 'calendar', 'board', 'errands', 'goals', 'habits'] },
   { id: 'make', places: ['projects', 'create', 'library', 'team', 'findings', 'evals', 'addons'] },
+  { id: 'work', places: ['desk', 'runs'] },
   { id: 'life', places: ['trips', 'money', 'bizpack', 'health', 'family', 'memory', 'later', 'scrapbook', 'moments', 'story'] },
   { id: 'chat', places: ['msgs'] },
 ];
@@ -463,13 +464,14 @@ export function initNav() {
       const d = document.getElementById(id);
       // T207: the Board is the Planner on its Board tab (the window is wide then): one of the two is lit.
       const board = Boolean(d?.classList.contains('bd-wide'));
-      const open = Boolean(d?.open) && (id !== 'planner' || (dest === 'board') === board);
+      const visible = d?.classList.contains('workspace-page') ? !d.hidden : Boolean(d?.open);
+      const open = visible && (id !== 'planner' || (dest === 'board') === board);
       document.querySelector(`#open-${dest}`)?.classList.toggle('is-open', open);
     }
   };
   for (const id of new Set(Object.values(DIALOG))) {
     const d = document.getElementById(id);
-    if (d) new MutationObserver(mark).observe(d, { attributes: true, attributeFilter: ['open', 'class'] });
+    if (d) new MutationObserver(mark).observe(d, { attributes: true, attributeFilter: ['open', 'class', 'hidden'] });
   }
 }
 

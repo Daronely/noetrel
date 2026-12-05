@@ -1,5 +1,8 @@
 # Architecture
 
+The Image Studio, Audio and video, Projects, Work Desk and Runs pages share the workspace route
+and restore the prior view on Back. They keep their existing feature controllers and server APIs.
+
 ![How Noetrel fits together: apps and bridges, the server and its turn engine, the safety layer, models, tools and your data](architecture.svg)
 
 To add tools, bridges, characters, MCP servers, languages or starter templates, see
@@ -732,6 +735,12 @@ and a fresh review. Missing/changed payloads remain visible with a held reason. 
 and release qualification remain separate gates from source and isolated copy-fixture tests.
 
 ## A turn, in three parts (Z3, 2026-11-23)
+
+The tool result is saved before optional caller and plugin reporting hooks. If one fails, the
+saved result still reaches the live activity stream and the next model step. Cancellation and
+built-in policy hooks keep their normal behavior. Debug logging can measure result persistence
+and hook timing without the tool arguments or result text. Tool selection reads one conversation
+snapshot for skill context and owner-turn IDs.
 
 `runTurn` in `src/chat.ts` runs one reply. Inside it:
 

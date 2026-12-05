@@ -5,9 +5,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runTurn } from '../src/chat.ts';
 import type { EmbedTarget } from '../src/embeddings.ts';
-import { loadRows } from '../src/lean.ts';
+import { findToolsTool, leanFor, leanSettings, loadRows } from '../src/lean.ts';
 import { MEANT, ToolMeaning } from '../src/tool-meaning.ts';
+import { turnToolsFor } from '../src/turn-sections.ts';
 import type { Tool } from '../src/tools/types.ts';
+import { createImagingTools } from '../src/tools/imaging.ts';
 import { makeApp, tempDir, text } from './helpers.ts';
 
 // A stand-in embedding model: a text is the mix of the subjects its words belong to.
@@ -45,6 +47,42 @@ const TOOLS = [
   tool('ssh_connect', 'Connect a server over ssh to deploy.'),
   tool('note', 'Notes you keep.'),
 ];
+
+test('tool selection reads one conversation snapshot for skill context and owner turns', async (t) => {
+  const { dir, cleanup } = tempDir();
+  const app = makeApp(dir, { now: new Date('2026-12-05T18:00:00Z') });
+  t.after(() => { app.store.close(); cleanup(); });
+  const conv = app.store.createConversation({ mode: 'chat' });
+  const userMsg = app.store.addMessage(conv.id, 'user', 'Start a timer');
+  const messages = t.mock.method(app.store, 'messages');
+  assert.ok(app.providerFactory);
+  const provider = app.providerFactory(target.config);
+  const result = await turnToolsFor(app, conv, {}, { text: 'Start a timer', userMsg, tools: TOOLS, provider, model: 'fixture', external: false });
+  assert.ok(result.turnTools.offeredNames(TOOLS).includes('time_start'));
+  assert.equal(messages.mock.callCount(), 1);
+});
+
+test('a lean turn offers the studio tool named by a plain request without offering unavailable tools', (t) => {
+  const { dir, cleanup } = tempDir();
+  const app = makeApp(dir, { now: new Date('2026-12-05T18:00:00Z') });
+  t.after(() => { app.store.close(); cleanup(); });
+  const tools = [...createImagingTools(() => app), findToolsTool()];
+  const asked = (text: string, scoped = tools) => leanFor(leanSettings(app).tools, scoped, {
+    text, mode: 'chat', local: false, turnId: 1, ownerTurnIds: [1], force: 'on',
+  }).offeredNames(scoped);
+  for (const [request, expected] of [
+    ['Make a picture of a ring observatory in violet dusk', 'image_make'],
+    ['List my saved styles and characters in Image studio', 'image_studio'],
+    ['Check whether my saved ComfyUI workflow has the nodes it needs', 'workflow_check'],
+    ['Save a character description for a consistent comic hero', 'character_save'],
+    ['Draw a reference sheet for my saved character', 'character_sheet'],
+    ['Start the style training I already prepared', 'style_train'],
+    ['Show the brand kit for my observatory project', 'brand_kit'],
+    ['Make app icons from a picture in my library', 'app_assets'],
+  ] as const) assert.ok(asked(request).includes(expected), request);
+  assert.ok(!asked('Draw a reference sheet', tools.filter((item) => item.spec.name !== 'character_sheet')).includes('character_sheet'));
+  assert.ok(!asked('I saw a picture of a volcano yesterday').includes('image_make'));
+});
 
 test('Z7 meaning: the nearest tools, best first; what is already offered takes no place', async () => {
   let calls = 0;

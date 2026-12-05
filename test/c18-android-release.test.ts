@@ -57,22 +57,22 @@ test('Play 2.88: place reminders show the prominent disclosure before any locati
   assert.ok(firstRequest > disclose, 'the disclosure comes before the first location request');
   assert.match(ask, /if \(!placesDisclosed\) \{\s+showPlacesDisclosure\(\);\s+return;/);
   // The background request is reached only after Continue (placesDisclosed = true in the dialog).
-  assert.match(ask, /setPositiveButton\(R\.string\.places_continue, \(d, w\) -> \{\s+placesDisclosed = true;\s+askPlacePermissions\(\);/);
+  assert.match(ask, /setPositiveButton\(R\.string\.places_continue, \(d, w\) -> \{\s+Net\.prefs\(this\)\.edit\(\)\.putBoolean\("places", true\)\.apply\(\);\s+placesDisclosed = true;\s+askPlacePermissions\(\);/);
   assert.match(ask, /setCancelable\(false\)/);
   assert.match(ask, /ACCESS_BACKGROUND_LOCATION\}, REQ_PLACES_BG/);
   // The toggle and the Fix button both go through it.
-  assert.match(main, /if \(on\) askPlacePermissions\(\);/);
+  assert.match(main, /if \(on\) \{\s+if \(Places\.on\(c\)\) askPlacePermissions\(\);\s+else showPlacesDisclosure\(\);/);
   assert.match(main, /public void fixPlacePermissions\(\) \{\s+runOnUiThread\(MainActivity\.this::askPlacePermissions\)/);
   // Nothing else in the app asks for background location.
   assert.equal(main.split('ACCESS_BACKGROUND_LOCATION}').length - 1, 1);
 
   const need: Record<string, RegExp[]> = {
     values: [/collects location data/, /place reminders/, /even when the app is closed or not in use/, /Allow all the time/],
-    'values-es': [/recopila datos de ubicación/, /recordatorios por lugar/, /incluso cuando la app está cerrada o no se está usando/],
-    'values-fr': [/collecte des données de localisation/, /rappels de lieu/, /même lorsque l\\'app est fermée ou n\\'est pas utilisée/],
+    'values-es': [/recopila datos de ubicación/, /recordatorios por lugar/, /incluso cuando la aplicación está cerrada o no se está usando/],
+    'values-fr': [/collecte des données de localisation/, /rappels de lieu/, /même lorsque l’application est fermée ou inutilisée/],
     'values-de': [/erfasst Standortdaten/, /Ortserinnerungen/, /auch wenn die App geschlossen ist oder nicht verwendet wird/],
     'values-pt-rBR': [/coleta dados de localização/, /lembretes por lugar/, /mesmo quando o app está fechado ou não está em uso/],
-    'values-it': [/raccoglie dati sulla posizione/, /promemoria di luogo/, /anche quando l\\'app è chiusa o non in uso/],
+    'values-it': [/raccoglie dati sulla posizione/, /promemoria di luogo/, /anche quando l’app è chiusa o non è in uso/],
   };
   for (const [dir, res] of Object.entries(need)) {
     const xml = read('android', 'app', 'src', 'main', 'res', dir, 'strings.xml');

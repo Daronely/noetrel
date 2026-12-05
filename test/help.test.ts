@@ -22,6 +22,12 @@ test('help: every setting has a ? tip (in the page or in tips.json)', () => {
   assert.deepEqual(r.uncovered, [], 'settings without a tip');
 });
 
+test('help: workspace settings are counted, while a section picker is navigation', () => {
+  const result = tipCoverage('<main id="work" class="workspace-page"><select data-nav-control></select><label>Setting<input id="work-setting"></label></main>');
+  assert.equal(result.total, 1);
+  assert.deepEqual(result.uncovered.map(({ page, id }) => [page, id]), [['#work', 'work-setting']]);
+});
+
 test('help: tips point at real controls and real guide sections; every page has a summary', () => {
   for (const [id, [text, guide]] of Object.entries(tips.tips)) {
     assert.ok(html.includes(`id="${id}"`), `tips.json: no control #${id}`);

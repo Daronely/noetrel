@@ -32,6 +32,7 @@ import { collectServers as collectDiscordServers, renderServers as renderDiscord
 import { collectGroups as collectTelegramGroups, renderGroups as renderTelegramGroups } from './telegram-groups.js';
 import { initProjectMap, resetProjectMap } from './codemap.js';
 import { tabFromHash as projectTabFromHash } from './project-tabs-core.js';
+import { currentTab as activeProjectTab } from './project-tabs.js';
 import { initWorkspaceView, loadCoAuthor } from './workspace-view.js';
 // T207: the project home (the project page's Home tab), its dev log and time, From my projects (web/project-home.js).
 import { fillFromMine as fillStarterMine, initProjectHome, loadProjectHomeSettings, makeFromMine as makeStarterFromMine } from './project-home.js';
@@ -356,8 +357,16 @@ const b64u = {
 };
 const passkeysWork = () => Boolean(window.PublicKeyCredential) && window.isSecureContext && !navigator.userAgent.includes('SaraPhone/');
 
+let workspaceSessionUsed = false;
 function show(id) {
+  const leavingSession = id === 'login' && !$('#main').hidden && workspaceSessionUsed;
+  if (id !== 'main') closeWorkspace(false);
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
+  if (leavingSession) {
+    closeOpenDialogs();
+    history.replaceState(null, '', location.pathname + location.search);
+    location.reload();
+  }
   // wintop: the app view's status strip is another colour at the top than the sign-in page.
   sayShellTheme();
 }
@@ -521,8 +530,12 @@ async function boot() {
   if (!state.messages?.length) renderMessages([]); // the empty chat's chips follow the use choice
   if (!setup.done) {
     state.setupPending = true;
-    openSetup(setup).finally(() => (state.setupPending = false));
-  } else if (!state.providers.providers.length) openSettings('models');
+    openSetup(setup).finally(() => {
+      state.setupPending = false;
+      if (isWorkspaceHash(location.hash)) openViewFromHash();
+    });
+  } else if (isWorkspaceHash(location.hash)) openViewFromHash();
+  else if (!state.providers.providers.length) openSettings('models');
   else if (!tourFromHash() && !/^#reports?\b/.test(location.hash)) {
     // The demo keeps its own start (the full tour offered after a moment); everyone else is offered
     // the short tour for their use choice after her first reply (Phase 114, F2).
@@ -11395,6 +11408,13 @@ const SHORTCUTS = { KeyT: openToday, KeyP: () => $('#open-planner').click(), Key
 document.addEventListener('keydown', (e) => {
   // Today is a view, not a window: the shortcuts work on it too.
   if (document.querySelector('dialog[open]:not(#today)')) return;
+  if (visibleWorkspace()) {
+    if (e.key === 'Escape' && !e.shiftKey && !document.querySelector('.tip-card')) {
+      e.preventDefault();
+      leaveWorkspace();
+    }
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key === ',') {
     e.preventDefault();
     return void openSettings();
@@ -11412,7 +11432,7 @@ document.addEventListener('keydown', (e) => {
 // P3FIXES: Ctrl/⌘+Shift+O starts a new chat; Shift+Esc puts the cursor back in the message box.
 document.addEventListener('keydown', (e) => {
   const want = extraShortcut(e);
-  if (!want || document.querySelector('dialog[open]:not(#today)')) return;
+  if (!want || visibleWorkspace() || document.querySelector('dialog[open]:not(#today)')) return;
   e.preventDefault();
   if (want === 'new') return void $('#new-chat').click();
   if (todayOpen()) closeToday({ focus: false });
@@ -11422,15 +11442,84 @@ document.addEventListener('keydown', (e) => {
 // Links that open a view: /#view=today|planner|memory|scrapbook|her|settings[:page] (Phase 19).
 window.saraCompanionCount = () => state.companions?.companions.length ?? 1;
 const VIEWS = { today: openToday, planner: () => $('#open-planner').click(), projects: () => $('#open-projects').click(), calendar: () => void openCalendar(), board: () => $('#open-board').click(), findings: () => $('#open-findings').click(), memory: () => $('#open-memory').click(), library: () => $('#open-library').click(), scrapbook: () => $('#open-scrapbook').click(), moments: () => $('#open-moments').click(), errands: () => $('#open-errands').click(), goals: () => $('#open-goals').click(), study: () => void openStudy(), scan: () => void openScan(), journal: () => void openJournal(), apps: () => void openMyApps(), meetings: () => void openMeetingsView(), family: () => $('#open-family').click(), messages: () => $('#open-msgs').click(), msgs: () => $('#open-msgs').click(), story: () => $('#open-story').click(), her: () => void openSara(), team: () => $('#open-team').click(), evals: () => $('#open-evals').click(), help: () => $('#open-help').click(), trips: () => $('#open-trips').click(), money: () => $('#open-money').click(), business: () => $('#open-bizpack').click(), bizpack: () => $('#open-bizpack').click(), desk: () => void openWorkDesk(), house: () => void openHouseDash(), health: () => $('#open-health').click(), simple: () => void openSimpleHome(), addons: () => $('#open-addons').click(), try: () => void openTryThese(), 'whats-new': () => void openWhatsNew(), shared: () => void openSettings('co-phone'), waiting: () => void openWaiting(), records: () => void openRecords(), habits: () => void openHabitsPage(), runs: () => void openRunsPlaceK(), later: () => void openLaterPage(), day: () => void openDayRecallView(), create: () => void openCreatePlace(), images: () => void openImgStudio(), av: () => void openAvPlace(), capture: () => void openDayCapture(), focus: () => void openDayFocus(), dnd: () => void openDayDnd(), 'plan-day': () => void openDayPlan(), wrapup: () => void openDayWrap() };
+function visibleWorkspace() {
+  return document.querySelector('.workspace-page:not([hidden])');
+}
+
+function isWorkspaceHash(hash) {
+  return /^#(?:project\/\d+|view=(?:images|av|desk|runs|project)(?:[:&]|$))/.test(hash);
+}
+
+function openWorkspace(id) {
+  const page = document.getElementById(id);
+  if (!page.hidden) return;
+  closeWorkspace(false);
+  workspaceSessionUsed = true;
+  page.hidden = false;
+  $('#main').inert = true;
+  document.getElementById(page.getAttribute('aria-labelledby'))?.focus({ preventScroll: true });
+}
+
+function closeWorkspace(restoreFocus = true) {
+  const page = visibleWorkspace();
+  if (!page) return;
+  closeTipCard();
+  page.hidden = true;
+  $('#main').inert = false;
+  page.dispatchEvent(new Event('workspaceclose'));
+  if (restoreFocus) {
+    const button = page.id === 'project-page' ? $('#open-projects') : $('#open-' + page.id);
+    (button?.getClientRects().length ? button : $('#chat')).focus({ preventScroll: true });
+  }
+}
+
+function leaveWorkspace() {
+  const hash = history.state?.workspaceReturn ?? '';
+  history.pushState(null, '', `${location.pathname}${location.search}${hash}`);
+  openViewFromHash();
+}
+
+function routeWorkspace(hash) {
+  if (hash === location.hash) return;
+  const workspaceReturn = visibleWorkspace() ? history.state?.workspaceReturn : location.hash;
+  history.pushState({ workspaceReturn }, '', hash);
+}
+
+function closeProjectWorkspace() {
+  if ($('#project-page').hidden) return;
+  const hash = history.state?.workspaceReturn ?? '';
+  history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);
+  closeWorkspace(false);
+}
+
 function openViewFromHash() {
+  if (!$('#main') || $('#main').hidden) return false;
+  const studio = /^#view=images(?::([\w-]+))?(?:&.*)?$/.exec(location.hash);
+  if (studio) {
+    void openImgStudio(studio[1]);
+    return true;
+  }
+  if (/^#view=av(?::[\w-]+)?(?:&.*)?$/.test(location.hash)) {
+    if (isMember() || document.body.classList.contains('demo')) {
+      closeWorkspace();
+      return false;
+    }
+    void openAvPlace();
+    return true;
+  }
+  const work = /^#view=(desk|runs)(?::([\w-]+))?(?:&.*)?$/.exec(location.hash);
+  if (work) {
+    void (work[1] === 'desk' ? openWorkDesk(work[2] ?? 'inbox') : openRunsPlaceK(work[2] ?? 'wait'));
+    return true;
+  }
   // T209 E: /#project/<id>/<tab> opens a project's page at a tab.
   const pt = /^#project\//.test(location.hash) ? projectTabFromHash(location.hash) : null;
   if (pt) {
-    history.replaceState(null, '', '/');
     closeOpenDialogs();
-    void openProjectPage(pt.id, pt.tab);
+    void openProjectPage(pt.id, pt.tab, true);
     return true;
   }
+  closeWorkspace();
   const v = /#view=([\w:-]+)/.exec(location.hash)?.[1];
   if (!v || !$('#main') || $('#main').hidden) return false;
   // 2.52.1: her ssh_connect link opens one server's step 3 (/#view=settings:ab-ssh&server=<id>).
@@ -11438,13 +11527,19 @@ function openViewFromHash() {
   // W2.5: help search links open one answer (&howto=<q>) and pulse a control (&show=<id>).
   const howtoQ = /[#&]howto=([\w-]+)/.exec(location.hash)?.[1] ?? '';
   const showId = /[#&]show=([\w-]+)/.exec(location.hash)?.[1];
-  history.replaceState(null, '', '/');
+  const todayNow = history.state?.todayNow === true && ['today', 'calendar', 'planner', 'team'].includes(v);
+  if (!todayNow) history.replaceState(null, '', '/');
+  if (todayNow && v === 'today') {
+    for (const id of ['#planner', '#team']) {
+      const dialog = $(id);
+      if (dialog?.open) dialog.close();
+    }
+  }
   if (v === 'settings:ab-ssh' && sshServer) void openSettings('ab-ssh').then(() => focusSshServer(sshServer));
   // T89: old links to Use Sara away from home (Devices and sign-in) open the Tailscale page.
   else if (v.startsWith('settings')) void openSettings(tsPageFor(v.split(':')[1], showId), { howto: howtoQ }).then(() => showId && setTimeout(() => showMe(`#${showId}`), 350));
   // Phase 74: her citations open a document at a page (/#view=library:<id>:<page>); T175: or a section (…:s<n>).
   else if (/^create:[a-z]+$/.test(v)) void openCreatePlace(v.split(':')[1]);
-  else if (/^av:[a-z]+$/.test(v)) void openAvPlace(v.split(':')[1]);
   else if (/^library:\d+/.test(v)) {
     const [, id, page] = v.split(':');
     closeOpenDialogs();
@@ -12034,11 +12129,14 @@ $('#ap-reset').addEventListener('click', () => {
 
 // ---------- project page ----------
 let pageProject = null;
+let projectRequest = 0;
 function fmtSize(n) {
   return n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
 }
 async function loadProjectGit(ws) {
+  const project = pageProject;
   const g = ws ? await api(`/workspaces/${encodeURIComponent(ws)}/git`).catch(() => ({ repo: false })) : { repo: false };
+  if (!project || pageProject !== project) return;
   $('#pp-git-none').hidden = g.repo || !ws;
   for (const id of ['pp-git-status', 'pp-git-diff-box', 'pp-git-log-box']) $(`#${id}`).hidden = !g.repo;
   if (!g.repo) return void ($('#pp-git-branch').textContent = '');
@@ -12055,8 +12153,10 @@ async function loadProjectGit(ws) {
 $('#pp-git-refresh').addEventListener('click', () => loadProjectGit(pageProject?.workspace));
 
 async function loadProjectPreviews(ws) {
+  const project = pageProject;
   const box = $('#pp-previews');
   const r = ws ? await api(`/previews?workspace=${encodeURIComponent(ws)}`).catch(() => ({ previews: [] })) : { previews: [] };
+  if (!project || pageProject !== project) return;
   if (!r.previews.length) return box.replaceChildren(el('p', 'muted small', ws ? t('No app is being previewed here right now.') : t('This project has no workspace.')));
   box.replaceChildren(
     ...r.previews.map((p) => {
@@ -12065,15 +12165,17 @@ async function loadProjectPreviews(ws) {
       const open = el('button', 'ghost small', t('Open'));
       open.type = 'button';
       open.addEventListener('click', () => {
-        $('#project-page').close();
+        if (pageProject !== project) return;
+        closeProjectWorkspace();
         openPreview(p.url);
       });
       const stop = el('button', 'ghost small', t('Close link'));
       stop.type = 'button';
       stop.addEventListener('click', async () => {
+        if (pageProject !== project) return;
         await api(`/previews/${p.token}`, { method: 'DELETE' }).catch(() => {});
         if (state.previewUrl?.includes(p.token)) closePreview();
-        void loadProjectPreviews(ws);
+        if (pageProject === project) void loadProjectPreviews(ws);
       });
       row.append(open, stop);
       return row;
@@ -12092,7 +12194,7 @@ function projectConvRow(c, builtin) {
   if (c.archivedAt) a.append(el('small', 'muted', ` ${t('(archived)')}`));
   a.addEventListener('click', async (e) => {
     e.preventDefault();
-    $('#project-page').close();
+    closeProjectWorkspace();
     await openConversation(c.id);
   });
   return a;
@@ -12100,6 +12202,7 @@ function projectConvRow(c, builtin) {
 
 /** Phase 108: the project page's sessions: the newest few, then See more in pages of 20 from the server. */
 function renderProjectConvs(list, more) {
+  const project = pageProject;
   const builtin = Boolean(pageProject?.builtin);
   const box = $('#pp-convs');
   if (!list.length) return void box.replaceChildren(emptyState({ icon: 'chat', text: t('No conversations yet.') }));
@@ -12111,7 +12214,8 @@ function renderProjectConvs(list, more) {
     b.disabled = true;
     b.textContent = t('Loading…');
     try {
-      const r = await api(`/conversations?project=${pageProject.id}&limit=${PAGE_STEP}&before=${encodeURIComponent(cursorOf(list))}`);
+      const r = await api(`/conversations?project=${project.id}&limit=${PAGE_STEP}&before=${encodeURIComponent(cursorOf(list))}`);
+      if (pageProject !== project) return;
       const next = mergePage(list, r.conversations ?? []);
       renderProjectConvs(next, r.more ?? 0);
       box.querySelectorAll('a.pp-item')[list.length]?.focus();
@@ -12142,17 +12246,33 @@ function renderChannelCard(p) {
   // Phase 110 (CH4): the channel's rooms, each with Keep up with this room (Telegram and Discord).
   const bridge = p.channel?.bridge;
   $('#pp-rooms-box').hidden = bridge !== 'telegram' && bridge !== 'discord';
-  if (!$('#pp-rooms-box').hidden) void loadRoomList($('#pp-rooms'), bridge).then((rooms) => ($('#pp-rooms-box').hidden = !rooms?.length));
+  if (!$('#pp-rooms-box').hidden) {
+    $('#pp-rooms').replaceChildren();
+    void loadRoomList($('#pp-rooms'), bridge, () => pageProject === p).then((rooms) => {
+      if (pageProject === p && rooms) $('#pp-rooms-box').hidden = !rooms.length;
+    });
+  }
 }
 
-async function openProjectPage(id, tab) {
+async function openProjectPage(id, tab, fromLocation = false) {
+  const request = ++projectRequest;
+  if (!fromLocation) {
+    const at = projectTabFromHash(location.hash);
+    if (!at || at.id !== id || (tab && at.tab !== tab)) routeWorkspace(`#project/${id}${tab ? '/' + tab : ''}`);
+  }
+  const hash = location.hash;
   const d = await api(`/projects/${id}?limit=${pageSize(localStorage)}`);
+  if ($('#main').hidden || location.hash !== hash || request !== projectRequest) return;
   const builtin = Boolean(d.project.builtin);
+  $('#pp-previews').replaceChildren();
+  $('#pp-git-branch').textContent = '';
+  for (const id of ['pp-git-status', 'pp-git-diff-box', 'pp-git-log-box']) document.getElementById(id).hidden = true;
+  pageProject = d.project;
   void loadProjectGit(d.project.workspace);
   void loadProjectPreviews(d.project.workspace);
-  pageProject = d.project;
   // Phase 50: the Map tab shows her code map of the workspace. T209 E: the page's tabs (web/project-tabs.js), at `tab` when a link asks for one.
   resetProjectMap(d.project.workspace, { builtin, project: d.project, tab });
+  if (!tab) history.replaceState(history.state, '', `#project/${id}/${activeProjectTab()}`);
   $('#pp-title').textContent = d.project.name;
   $('#pp-ws').textContent = builtin ? '' : d.project.workspace ? [t('workspace: {name}', { name: d.project.workspace }), runsOnWords(d.project.workspace)].filter(Boolean).join(' · ') : t('no workspace');
   // Phase 108: a channel project's page: its sessions and the channel card; to-dos and notes only when it has some.
@@ -12201,8 +12321,10 @@ async function openProjectPage(id, tab) {
               const v = $('#pp-file-view');
               try {
                 const r = await api(`/workspaces/${encodeURIComponent(d.project.workspace)}/file?path=${encodeURIComponent(f.path)}`);
+                if (pageProject !== d.project) return;
                 v.textContent = r.binary ? t('{path} is not a text file ({size}).', { path: f.path, size: fmtSize(r.size) }) : r.text + (r.truncated ? `\n… ${t('(first 200 KB shown)')}` : '');
               } catch (err) {
+                if (pageProject !== d.project) return;
                 v.textContent = err.message;
               }
               v.hidden = false;
@@ -12214,8 +12336,12 @@ async function openProjectPage(id, tab) {
     );
   }
   void renderProjectShare(d.project, d.conversations); // U4.26: Shared with friends
-  if (!$('#project-page').open) $('#project-page').showModal();
+  openWorkspace('project-page');
 }
+$('#pp-back').addEventListener('click', leaveWorkspace);
+document.addEventListener('project-route-tab', (event) => {
+  if (!$('#project-page').hidden && pageProject) routeWorkspace(`#project/${pageProject.id}/${event.detail}`);
+});
 function taskRow(tk) {
   const row = el('label', 'pp-task');
   const cb = document.createElement('input');
@@ -12231,8 +12357,8 @@ function taskRow(tk) {
 initProjectMap(() => pageProject?.workspace ?? null);
 // C13: the project page's Workspace tab and Settings → GitHub → Her commits (web/workspace-view.js).
 initWorkspaceView({ api, el, workspace: () => pageProject?.workspace ?? null, projectId: () => pageProject?.id ?? null });
-initProjectHome({ api, el, project: () => pageProject, openConversation: (id) => openConversation(id), openBoard: () => $('#open-board').click(), close: () => $('#project-page').close() });
-initPeEase({ project: () => pageProject, openConversation: (id) => openConversation(id), close: () => $('#project-page').close() });
+initProjectHome({ api, el, project: () => pageProject, openConversation: (id) => openConversation(id), openBoard: () => $('#open-board').click(), close: () => closeProjectWorkspace() });
+initPeEase({ project: () => pageProject, openConversation: (id) => openConversation(id), close: () => closeProjectWorkspace() });
 // T209 B: a card asks for a Settings page (her email for project feedback, Google for Docs exports).
 document.addEventListener('sara:open-settings', (e) => void openSettings(typeof e.detail === 'string' ? e.detail : undefined));
 initWorkspaceHost({ api, demo: () => document.body.classList.contains('demo'), member: isMember });
@@ -12272,7 +12398,7 @@ initStocks({ api, el });
 initShipping({ openSettings: (page) => void openSettings(page) });
 intentInit({
   openConversation: (id) => {
-    if ($('#project-page').open) $('#project-page').close();
+    closeProjectWorkspace();
     return openConversation(id);
   },
   send: (text) => send(text),
@@ -12430,7 +12556,7 @@ initBoard({ fmtDue: (iso) => fmtDue(iso, false), openConversation: (id) => openC
 // Phase 96: the old Recipes page points to Skills.
 $('#rc-open-skills')?.addEventListener('click', () => showSettingsTab('ab-skills', { focus: true }));
 $('#pp-edit').addEventListener('click', () => {
-  $('#project-page').close();
+  closeProjectWorkspace();
   openProjectDialog(pageProject);
 });
 // Phase 108 (CH2): the channel project card.
@@ -12451,7 +12577,7 @@ $('#pp-ch-rooms').addEventListener('change', () => {
 });
 $('#pp-ch-settings').addEventListener('click', () => {
   const kind = pageProject?.channel?.kind;
-  $('#project-page').close();
+  closeProjectWorkspace();
   showSettingsTab(kind === 'telegram' ? 'co-telegram' : kind === 'discord' ? 'co-discord' : 'ab-plugins', { focus: true });
 });
 $('#pp-ch-unfile').addEventListener('click', async () => {
@@ -12475,7 +12601,7 @@ $('#ap-sessions').addEventListener('change', () => {
   renderConversations();
 });
 $('#pp-new-conv').addEventListener('click', async () => {
-  $('#project-page').close();
+  closeProjectWorkspace();
   await newConversation(pageProject.id);
 });
 // Phase 52: a new project from a tested starter (copied into the project's workspace, tests run as a job).
@@ -12505,7 +12631,7 @@ $('#starter-go').addEventListener('click', async () => {
     try {
       const id = await makeStarterFromMine(name.slice(5), projectName);
       $('#starter-dialog').close();
-      $('#project-page').close();
+      closeProjectWorkspace();
       await loadConversations();
       if (id) await openConversation(id);
     } catch (err) {
@@ -12517,7 +12643,7 @@ $('#starter-go').addEventListener('click', async () => {
   try {
     const r = await api('/starters', { method: 'POST', body: { name, projectName, workspace: pageProject?.workspace || 'main', ...(pageProject ? { projectId: pageProject.id } : {}) } });
     $('#starter-dialog').close();
-    $('#project-page').close();
+    closeProjectWorkspace();
     await loadConversations();
     await openConversation(r.conversationId);
   } catch (err) {
@@ -14150,7 +14276,9 @@ $('#open-create').addEventListener('click', () => {
 let imgStudioLoad = null;
 function loadImgStudio() {
   imgStudioLoad ??= import('./studio.js').then((m) => {
-    m.initStudio({ api });
+    m.initStudio({ api, openLibrary, openPage: () => openWorkspace('images'), navigate: (tab) => {
+      routeWorkspace(tab === 'make' ? '#view=images' : `#view=images:${tab}`);
+    } });
     return m;
   }, (err) => {
     imgStudioLoad = null;
@@ -14159,17 +14287,23 @@ function loadImgStudio() {
   return imgStudioLoad;
 }
 async function openImgStudio(tab) {
-  return (await loadImgStudio()).openStudio(tab);
+  const module = await loadImgStudio();
+  if ($('#main').hidden || !/^#view=images(?::[\w-]+)?(?:&.*)?$/.test(location.hash)) return;
+  return module.openStudio(tab);
 }
 $('#open-images')?.addEventListener('click', () => {
   closeSidebar();
+  routeWorkspace('#view=images');
   void openImgStudio();
 });
+$('#is-back')?.addEventListener('click', leaveWorkspace);
 // T212 E (docs/AUDIO_VIDEO.md): Audio and video (web/av-studio.js), loaded the first time it opens.
 let avLoad = null;
 function loadAvModule() {
   avLoad ??= import('./av-studio.js').then((m) => {
-    m.initAvStudio({ api });
+    m.initAvStudio({ openPage: () => openWorkspace('av'), navigate: (tab) => {
+      routeWorkspace(tab === 'video' ? '#view=av' : `#view=av:${tab}`);
+    } });
     return m;
   }, (err) => {
     avLoad = null;
@@ -14177,13 +14311,19 @@ function loadAvModule() {
   });
   return avLoad;
 }
-async function openAvPlace(tab) {
-  return (await loadAvModule()).openAv(tab);
+async function openAvPlace() {
+  if (isMember() || document.body.classList.contains('demo')) return;
+  const module = await loadAvModule();
+  const route = /^#view=av(?::([\w-]+))?(?:&.*)?$/.exec(location.hash);
+  if (!route || $('#main').hidden || isMember() || document.body.classList.contains('demo')) return;
+  return module.openAv(route[1] ?? 'video');
 }
 $('#open-av')?.addEventListener('click', () => {
   closeSidebar();
+  routeWorkspace('#view=av');
   void openAvPlace();
 });
+$('#av-back')?.addEventListener('click', leaveWorkspace);
 // S6 (docs/TRAVEL.md): the Trips page.
 initTrips({ api, el });
 $('#open-trips').addEventListener('click', () => {
@@ -14203,7 +14343,12 @@ $('#open-bizpack').addEventListener('click', () => {
   void openBizPack();
 });
 // T212 F (docs/WORK_DESK.md): the Work desk.
-initWorkDesk({ closeSidebar });
+initWorkDesk({
+  closeSidebar,
+  openPage: () => openWorkspace('desk'),
+  navigate: (tab) => routeWorkspace(tab === 'inbox' ? '#view=desk' : `#view=desk:${tab}`),
+});
+$('#desk-back').addEventListener('click', leaveWorkspace);
 // T212 J (docs/HOME_DASHBOARD.md): the Home dashboard.
 initHouseDash({ closeSidebar });
 initStudy();
@@ -14739,7 +14884,13 @@ initPresence();
 initLocalModels({ openSettings: (page) => void openSettings(page) });
 initGpuHostCard({ openSettings: (page) => void openSettings(page), onQueue: () => renderJobs() });
 // T212 K: Runs and approvals, Subscriptions first, the offline and My tests pages.
-initRunsPlaceK({ closeSidebar, openChat: (id) => void openConversation(id) });
+initRunsPlaceK({
+  closeSidebar,
+  openChat: (id) => { location.hash = `c=${id}`; },
+  openPage: () => openWorkspace('runs'),
+  navigate: (tab) => routeWorkspace(tab === 'wait' ? '#view=runs' : `#view=runs:${tab}`),
+});
+$('#runs-back').addEventListener('click', leaveWorkspace);
 initPlatformPlusK({ refreshRoutes: () => renderRoutes() });
 initImport();
 
@@ -15874,30 +16025,53 @@ function guideFor(tip) {
   if (tip.dataset.guide) return tip.dataset.guide;
   const page = tip.closest('[data-page]')?.dataset.page;
   if (page && HELP[page]) return HELP[page][1];
-  const d = tip.closest('dialog')?.id;
+  const d = tip.closest('dialog, .workspace-page')?.id;
   return TIP_GUIDE_FOR[d] ?? '';
 }
-function closeTipCard() {
-  document.querySelector('.tip-card')?.remove();
-  for (const open of document.querySelectorAll('.tip.open')) open.classList.remove('open');
+let activeTip;
+function closeTipCard(restoreFocus = false) {
+  if (!activeTip) return;
+  const { trigger, card, describedBy } = activeTip;
+  const focus = restoreFocus && card.contains(document.activeElement);
+  activeTip = undefined;
+  card.remove();
+  trigger.classList.remove('open');
+  trigger.removeAttribute('aria-controls');
+  trigger.removeAttribute('aria-expanded');
+  trigger.removeAttribute('aria-haspopup');
+  if (describedBy === null) trigger.removeAttribute('aria-describedby');
+  else trigger.setAttribute('aria-describedby', describedBy);
+  if (focus) trigger.focus({ preventScroll: true });
 }
 function openTipCard(tip) {
   closeTipCard();
   tip.classList.add('open');
   const card = document.createElement('div');
   card.className = 'tip-card';
-  card.setAttribute('role', 'tooltip');
+  card.id = 'active-tip-card';
   const p = document.createElement('p');
   p.textContent = tip.dataset.tip;
   card.append(p);
   const g = guideFor(tip);
+  const describedBy = tip.getAttribute('aria-describedby');
+  activeTip = { trigger: tip, card, describedBy };
   if (g) {
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-labelledby', 'active-tip-description');
+    p.id = 'active-tip-description';
+    card.tabIndex = -1;
+    tip.setAttribute('aria-haspopup', 'dialog');
+    tip.setAttribute('aria-controls', card.id);
+    tip.setAttribute('aria-expanded', 'true');
     const a = document.createElement('a');
     a.href = `/help#${g}`;
     a.target = '_blank';
     a.rel = 'noopener';
     a.textContent = t('More in the guide →');
     card.append(a);
+  } else {
+    card.setAttribute('role', 'tooltip');
+    tip.setAttribute('aria-describedby', [describedBy, card.id].filter(Boolean).join(' '));
   }
   // Inside an open dialog the card must live in the dialog (the top layer), else it's hidden.
   (tip.closest('dialog[open]') ?? document.body).append(card);
@@ -15906,9 +16080,10 @@ function openTipCard(tip) {
   card.style.setProperty('--tip-w', `${w}px`);
   const left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8));
   const h = card.offsetHeight;
-  const top = r.top > h + 16 ? r.top - h - 8 : r.bottom + 8;
+  const top = Math.max(8, Math.min(r.top > h + 16 ? r.top - h - 8 : r.bottom + 8, window.innerHeight - h - 8));
   card.style.setProperty('--tip-x', `${left}px`);
   card.style.setProperty('--tip-y', `${top}px`);
+  if (g) card.focus({ preventScroll: true });
 }
 document.addEventListener('click', (e) => {
   const tip = e.target.closest?.('.tip');
@@ -15916,17 +16091,18 @@ document.addEventListener('click', (e) => {
   if (tip) {
     e.preventDefault();
     e.stopPropagation();
-    if (tip.classList.contains('open')) closeTipCard();
+    if (tip.classList.contains('open')) closeTipCard(true);
     else openTipCard(tip);
   } else closeTipCard();
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && document.querySelector('.tip-card')) {
-    closeTipCard();
+    closeTipCard(true);
+    e.preventDefault();
     e.stopPropagation();
   }
 });
-document.addEventListener('scroll', closeTipCard, true);
+document.addEventListener('scroll', () => closeTipCard(true), true);
 // Open below when there isn't room above (near the top of a scrolling page or the screen).
 const placeTip = (e) => {
   const tip = e.target.closest?.('.tip');
@@ -17602,7 +17778,8 @@ $('#team-i-go').addEventListener('click', () => {
 $('#skip-main').addEventListener('click', (e) => {
   e.preventDefault();
   if ($('#main').hidden || document.querySelector('dialog[open]:not(#today)')) return;
-  const target = $('#today').open ? $('#today') : $('#chat');
+  const workspace = visibleWorkspace();
+  const target = workspace ? document.getElementById(workspace.getAttribute('aria-labelledby')) : $('#today').open ? $('#today') : $('#chat');
   if (target.inert || target.hidden) return;
   target.focus();
 });

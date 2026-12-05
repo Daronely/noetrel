@@ -31,11 +31,13 @@ export function tipCoverage(html: string, extra: Record<string, unknown> = {}): 
   const blocks = [...html.matchAll(/<section class="settings-page" data-page="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)].map((m) => ({ page: m[1], body: m[2] }));
   // Every other window (dialog) with choices in it, except the settings window (its pages are above).
   for (const m of html.matchAll(/<dialog id="([\w-]+)"[\s\S]*?<\/dialog>/g)) if (m[1] !== 'settings') blocks.push({ page: `#${m[1]}`, body: m[0] });
+  for (const m of html.matchAll(/<main id="([\w-]+)" class="workspace-page"[^>]*>[\s\S]*?<\/main>/g)) blocks.push({ page: `#${m[1]}`, body: m[0] });
   for (const { page, body } of blocks) {
     // Rows: labels, .add-row / .route-row / .switch-row divs, and the text before each control.
     const controls = [...body.matchAll(/<(input|select|textarea)\b([^>]*)>/g)];
     for (const c of controls) {
       const attrs = c[2];
+      if (/\bdata-nav-control\b/.test(attrs)) continue;
       if (/type="(hidden|file|submit|button)"/.test(attrs) || /\bhidden\b/.test(attrs.replace(/data-[\w-]+="[^"]*"/g, ''))) continue;
       const id = /id="([^"]+)"/.exec(attrs)?.[1] ?? '';
       if (!id && /type="radio"/.test(attrs)) continue; // a choice in a list explains itself

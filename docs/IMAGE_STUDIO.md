@@ -1,6 +1,6 @@
 # Image studio
 
-**Image studio** (in the sidebar under More, right after Create; `#view=images`) is one place for
+**Image studio** (in the sidebar under All places, right after Create; `#view=images`) is a workspace for
 pictures: making them, editing them, keeping characters the same, running your own ComfyUI workflows and
 training a style of your own. The **brand kit** and the **app and game assets** of a project are on that
 project's **Ship** tab. It is the owner's only: household members, kids and the demo don't see it
@@ -12,10 +12,10 @@ Drawing, editing, inpaint, outpaint, upscale, IP-Adapter, LoRAs and training run
 GPU host** (a computer with ComfyUI, see [GPU.md](GPU.md)), through the one GPU queue (source `studio`,
 kind `image`; training: source `train`, kind `train`). This server never draws or trains on its own CPU.
 
-With no GPU host ready, the page shows the shared **Connect a GPU (remote ComfyUI)** card at the top and
-everything else keeps working: the history, the workflow library, styles, characters, the brand kit and
-the assets. A job that needs the GPU answers "connect one" instead of failing. The cloud engines stay as
-they are: **OpenAI** images (your key, paid per picture) can still make a picture from words alone.
+When the selected engine needs a GPU host, the primary action reads **Connect GPU host**. Open it
+to see the connection steps and **Save and test** an address. History, workflows and other pages
+remain available while the GPU is offline. **OpenAI** images (your key, paid per picture) can
+still make a picture from words alone.
 
 Icons, splash screens, store screenshots and sprite sheets are plain resizing work done on this server
 (CPU), with a time limit of one minute per job and size caps (source pictures up to 4096 px, sprite sheets
@@ -23,7 +23,15 @@ up to 64 frames and 4096 px).
 
 ## New picture
 
-Write what the picture shows, then pick (all optional):
+The large preview shows the latest result, with recent pictures underneath. Pick a thumbnail to
+preview it, choose **Compare** to look at two results, or open the full record in the Library.
+A new studio shows a labeled example until your first result. The prompt and the controls sit
+beside the preview on desktop and below it on a phone. The page keeps your draft as you move
+between tabs and go back to chat during the same session. Links to tabs, such as
+`#view=images:history`, work with browser Back and Forward.
+
+Write what the picture shows, then choose **Generate image**. Size, style and engine are on the
+main form. Open **Advanced settings** for the other controls:
 
 - **Engine**: ComfyUI on your GPU host, or OpenAI (words only; styles, characters and workflows need
   ComfyUI).

@@ -3,6 +3,12 @@
 Noetrel (formerly called Sara) was built in phases, each one released, tested and documented before the next began. Every
 version's details are in the [changelog](../CHANGELOG.md).
 
+## A clearer place to work in 4.1
+
+Image Studio, Audio and video, Projects, Work Desk, and Runs have dedicated workspaces with
+clearer navigation and simpler setup. Chat and Today bring activity into view. Native pairing,
+tool result reporting and test evidence also improve.
+
 ## Project continuity and conversational attunement in 2.67.0
 
 Save explicit project checkpoints with current logic, blockers and up to three next steps,

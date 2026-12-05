@@ -33,9 +33,9 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 14) {
             FaceBadge(look: look)
             Text(first ? "Connect to your Sara" : "Add a Sara")
-                .font(.system(size: 26, weight: .semibold))
-                .tracking(-0.4)
+                .font(.title2.weight(.semibold))
                 .foregroundStyle(look.text1)
+                .accessibilityAddTraits(.isHeader)
             Text(first ? "Type the address you open Sara at in a web browser, for example sara.example.com or 192.168.1.20:7860." : "Type the address of another Sara. Your other Saras stay signed in.")
                 .foregroundStyle(look.text2)
             label("Address")
@@ -48,6 +48,7 @@ struct SetupView: View {
                 .focused($focus, equals: .address)
                 .onSubmit { focus = .code }
                 .modifier(FieldStyle(look: look, focused: focus == .address))
+                .accessibilityLabel("Address")
                 .accessibilityIdentifier("address")
             label("Pairing code (optional)")
             TextField("", text: $code, prompt: Text("XXXX-XXXX-XXXX").foregroundStyle(look.text3))
@@ -58,6 +59,7 @@ struct SetupView: View {
                 .focused($focus, equals: .code)
                 .onSubmit(connect)
                 .modifier(FieldStyle(look: look, focused: focus == .code))
+                .accessibilityLabel("Pairing code (optional)")
                 .accessibilityIdentifier("code")
             Text("Get a code on a device where you're signed in: Settings → Connections → Devices and sign-in → Add a phone or computer. Without one, you sign in with your owner token.")
                 .font(.footnote)
@@ -71,6 +73,7 @@ struct SetupView: View {
             .buttonStyle(MainButtonStyle(look: look))
             .disabled(model.busy)
             .padding(.top, 4)
+            .accessibilityLabel(model.busy ? "Connecting" : "Connect")
             .accessibilityIdentifier("connect")
 
             Rectangle().fill(look.hairlineStrong).frame(height: 1).padding(.vertical, 8)
@@ -95,11 +98,15 @@ struct SetupView: View {
 
     private func label(_ s: String) -> some View {
         Text(s).font(.subheadline.weight(.medium)).foregroundStyle(look.text1).padding(.top, 4)
+            .accessibilityHidden(true)
     }
 
     private func connect() {
         focus = nil
-        Task { await model.connect(address: address, code: code) }
+        Task {
+            guard !model.busy else { return }
+            await model.connect(address: address, code: code)
+        }
     }
 }
 

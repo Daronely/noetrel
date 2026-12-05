@@ -12,16 +12,22 @@
 .rh-card-title { display: block; }
 .rh-acts { display: flex; gap: var(--s-15); flex-wrap: wrap; margin-top: var(--s-2); }
 .rh-acts button { min-height: 40px; }
-.rh-ok { background: var(--accent-solid, var(--accent)); color: var(--on-btn, var(--on-accent)); }
+.rh-approve { background: var(--accent-solid, var(--accent)); color: var(--on-btn, var(--on-accent)); }
+.rh-activity + .rh-activity { margin-block-start: var(--s-4); }
+.rh-activity h2 { margin-block: var(--s-2); font-size: 1rem; }
+.rh-activity-list { list-style: none; padding: 0; margin: 0; }
 .rh-row { display: flex; gap: var(--s-15); flex-wrap: wrap; align-items: center; padding: var(--s-1) 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .rh-row details { flex-basis: 100%; }
 .rh-pill { font-size: 0.8rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); }
-.rh-label { font-family: var(--font-mono); font-size: 0.85rem; min-width: 0; }
+.rh-label { font-size: 0.9rem; min-width: 0; }
 .rh-tail { max-height: 12em; overflow: auto; font-size: 0.8rem; white-space: pre-wrap; }
-.rh-failed .rh-pill, .rh-step-failed { color: var(--danger); }
-.rh-done .rh-pill, .rh-step-ok { color: var(--success); }
-.rh-step-now { font-weight: 600; }
-.rh-steps { margin: var(--s-1) 0; padding-left: 1.4em; font-size: 0.9rem; }
+.rh-row.rh-failed > .rh-pill, .rh-step-failed .rh-pill { color: var(--danger); }
+.rh-row:is(.rh-done, .rh-ok) > .rh-pill, .rh-step-ok .rh-pill { color: var(--success); }
+.rh-steps { margin: var(--s-2) 0; padding-inline-start: 1.6em; font-size: 0.9rem; }
+.rh-steps > li { border-inline-start: 2px solid var(--line); padding: var(--s-1) var(--s-2); }
+.rh-steps > li[aria-current="step"] { border-inline-start-color: var(--accent-solid); }
+.rh-step-line { display: flex; gap: var(--s-1) var(--s-15); flex-wrap: wrap; align-items: baseline; }
+.rh-step-line > span:first-child { min-width: 0; }
 .rh-new, .rh-limits { margin: var(--s-3) 0; }
 .rh-new summary, .rh-limits summary { cursor: pointer; font-weight: 600; }
 .rh-new label, .rh-limits label { display: flex; gap: var(--s-1); flex-wrap: wrap; align-items: center; margin: var(--s-15) 0; }
