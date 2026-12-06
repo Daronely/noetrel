@@ -52,7 +52,7 @@
 .wn-why { color: var(--text-2); }
 .wn-more { margin-top: var(--s-2); }
 .wn-after { display: grid; gap: var(--s-1); margin: var(--s-15) 0 0; padding: 0; list-style: none; }
-.td-whatsnext { margin: 0 0 var(--s-3); }
+.td-whatsnext { margin: 0 auto var(--s-4); padding: var(--s-4) var(--s-5); border: 1px solid var(--v4-card-line, var(--line)); border-radius: var(--v4-r-card, 14px); background: var(--v4-card-bg, var(--surface-1)); box-shadow: var(--v4-card-shadow, var(--elev-1)); }
 .td-now-next { margin: var(--s-2) 0; padding-top: var(--s-2); border-top: 1px solid var(--line); }
 
 /* Plan next week */

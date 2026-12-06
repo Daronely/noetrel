@@ -61,6 +61,9 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
   { id: 'verge', label: 'The Verge', feeds: { main: 'https://www.theverge.com/rss/index.xml', technology: 'https://www.theverge.com/rss/index.xml' } },
   { id: 'wired', label: 'Wired', feeds: { main: 'https://www.wired.com/feed/rss', technology: 'https://www.wired.com/feed/rss' } },
   { id: 'hn', label: 'Hacker News', feeds: { main: 'https://news.ycombinator.com/rss', technology: 'https://news.ycombinator.com/rss' } },
+  { id: 'techcrunch', label: 'TechCrunch', feeds: { main: 'https://techcrunch.com/feed/', technology: 'https://techcrunch.com/feed/', business: 'https://techcrunch.com/feed/' } },
+  { id: 'nasa', label: 'NASA', feeds: { main: 'https://www.nasa.gov/rss/dyn/breaking_news.rss', science: 'https://www.nasa.gov/rss/dyn/breaking_news.rss' } },
+  { id: 'nature', label: 'Nature', feeds: { main: 'https://www.nature.com/nature.rss', science: 'https://www.nature.com/nature.rss' } },
   { id: 'espn', label: 'ESPN', feeds: { main: 'https://www.espn.com/espn/rss/news', sports: 'https://www.espn.com/espn/rss/news' } },
 ];
 const sourceOf = (id: string) => NEWS_SOURCES.find((s) => s.id === id);
@@ -71,6 +74,10 @@ export const INDICES: readonly { symbol: string; name: string }[] = [
   { symbol: '^DJI', name: 'Dow' },
   { symbol: '^IXIC', name: 'Nasdaq' },
   { symbol: '^RUT', name: 'Russell 2000' },
+  { symbol: 'BTC-USD', name: 'Bitcoin' },
+  { symbol: 'ETH-USD', name: 'Ethereum' },
+  { symbol: 'GC=F', name: 'Gold' },
+  { symbol: 'CL=F', name: 'Oil' },
 ];
 
 /** Every league the sports ticker offers (ESPN's public scoreboards). */

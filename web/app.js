@@ -475,6 +475,7 @@ async function boot() {
   window.SaraPhone?.ready?.();
   // 2.18: "Sara was updated to X", the on-open update check and the version watch (web/update-check.js).
   initUpdates(session);
+  if (session.version && $('#shell-ver')) $('#shell-ver').textContent = `v${session.version}`;
   startEvents();
   // T70 (F11): this device was signed in when the owner token was reset from the sign-in page.
   if (!session.demo) void checkRecoveryNotice();

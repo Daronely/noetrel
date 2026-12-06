@@ -208,6 +208,12 @@ const el = (tag, cls, text) => {
   return n;
 };
 
+function statusDot(level) {
+  const d = el('span', `qm-dot qm-dot-${level}`);
+  d.setAttribute('aria-hidden', 'true');
+  return d;
+}
+
 const ui = { ctx: null, data: null, view: [], timer: 0, open: false, anchor: null, last: 0, answered: false };
 
 function render() {
@@ -235,7 +241,8 @@ function render() {
     b.setAttribute('aria-expanded', 'false');
     b.setAttribute('aria-label', known ? t('{provider}: {n}% left', { provider: v.name, n: v.left }) : [`${v.name}:`, v.label, v.note].filter(Boolean).join(' '));
     b.title = [`${v.name}`, ...(known ? [...v.lines, v.updated] : [...v.lines, v.note])].filter(Boolean).join('\n');
-    b.append(ring(v.left, v.level), el('span', 'qm-name', v.name));
+    // 4.3.1: show a progress ring only when the provider reports a real % left; count-only plans get a clean live status dot instead of an empty circle.
+    b.append(known ? ring(v.left, v.level) : statusDot(v.level), el('span', 'qm-name', v.name));
     if (v.label) b.append(el('span', 'qm-pct num', v.label));
     b.addEventListener('click', () => togglePop(b));
     host.append(b);
@@ -249,7 +256,7 @@ function render() {
     const text = active.length ? `+${quiet.length}` : quiet.length === 1 ? quiet[0].name : t('{n} plans', { n: quiet.length });
     q.setAttribute('aria-label', `${t('What is left of your subscriptions')}: ${names}`);
     q.title = quiet.map((v) => [v.name, v.note].filter(Boolean).join(' — ')).join('\n');
-    q.append(ring(null, 'muted'), el('span', 'qm-name', text));
+    q.append(statusDot('muted'), el('span', 'qm-name', text));
     q.addEventListener('click', () => togglePop(q));
     host.append(q);
   }

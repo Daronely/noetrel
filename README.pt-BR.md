@@ -24,7 +24,7 @@
 
 **Atualizar:** num servidor Linux, `sudo noetrel update` (faz backup antes e volta atrás se o servidor não responder) · Docker: `sudo git pull && sudo docker compose up -d --build` · apps de Windows e Mac: Configurações → Dados e saúde → Atualizações · Android: Google Play. [Como atualizar](docs/INSTALL.md#upgrading).
 
-> **Status:** 4.3.0, [Polimento da interface, orçamentos abertos e tarefas longas sem interrupção](https://github.com/farena-ai/noetrel/releases/tag/v4.3.0). Corrige popovers cortados na barra superior, centraliza O que vem a seguir, limpa os indicadores de cota, aprimora a barra lateral, Configurações e o contraste claro/escuro, deixa os orçamentos abertos por padrão e ativa compressão automática no meio do turno. [Veja o que mudou](#novidades)
+> **Status:** 4.3.1, [Alinhamento em Hoje, esportes estáveis e tickers expandidos, indicadores de cota limpos, fundo ambiente e barra do Windows](https://github.com/farena-ai/noetrel/releases/tag/v4.3.1). Centraliza O que vem a seguir em Hoje, corrige esportes da ESPN em servidores VPS, expande ligas/cripto/notícias, substitui anéis vazios por pontos de status, corrige o avatar de vídeo, adiciona fundo ambiente e exibe Noetrel + versão na barra do Windows. [Veja o que mudou](#novidades)
 >
 > Instalador Windows: sem assinatura ([guia do SmartScreen](docs/INSTALL.md)). O processo de publicação do macOS exige downloads assinados e notarizados; cada compilação é verificada separadamente. Android: [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone: [app web na tela inicial](docs/PHONE.md).
 
@@ -167,6 +167,7 @@ Versões recentes · 6 de novembro de 2026. [Histórico completo](CHANGELOG.md) 
 
 | Versão | O que muda para você |
 |---|---|
+| **[4.3.1](https://github.com/farena-ai/noetrel/releases/tag/v4.3.1)** | **Polimento visual e tickers:** O que vem a seguir centralizado em Hoje, esportes ESPN corrigidos em servidores com mais ligas/cripto/notícias, pontos de status nas cotas, avatar de vídeo circular limpo, fundo ambiente e barra de título do Windows. |
 | **[4.3.0](https://github.com/farena-ai/noetrel/releases/tag/v4.3.0)** | **Polimento da interface, orçamentos abertos e tarefas longas:** Popovers da barra superior corrigidos, O que vem a seguir centralizado, indicadores de cota limpos, contraste claro/escuro aprimorado, orçamentos abertos por padrão e compressão automática no meio do turno. |
 | **[4.2.1](https://github.com/farena-ai/noetrel/releases/tag/v4.2.1)** | **Backups antes de atualizações mais rápidos e menores** — Exclui caches reconstruíveis de MCP (.cache, .npm, node_modules, .venv) dos backups, executa backups rápidos --no-workspaces com gzip nível 1 antes de atualizar e remove arquivos .partial antigos. |
 | **[4.2.0](https://github.com/farena-ai/noetrel/releases/tag/v4.2.0)** | **Um lugar mais calmo e fácil de navegar** — Configurações mais limpas no modo Simples com categorias recolhíveis, perfis de layout em um clique, menu compacto Ferramentas do dia, busca rápida no celular, seletores de Estúdio/Trabalho e bandeja de Atividade e aprovações. |

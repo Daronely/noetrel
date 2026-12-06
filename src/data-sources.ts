@@ -256,6 +256,12 @@ export const MORE_LEAGUES: Record<string, { espn: string; label: string }> = {
   uel: { espn: 'soccer/uefa.europa', label: 'Europa League' },
   efl: { espn: 'soccer/eng.2', label: 'EFL Championship' },
   worldcup: { espn: 'soccer/fifa.world', label: 'FIFA World Cup' },
+  f1: { espn: 'racing/f1', label: 'Formula 1' },
+  nascar: { espn: 'racing/nascar-premier', label: 'NASCAR' },
+  ufc: { espn: 'mma/ufc', label: 'UFC' },
+  pga: { espn: 'golf/pga', label: 'PGA Tour' },
+  atp: { espn: 'tennis/atp', label: 'ATP Tennis' },
+  wta: { espn: 'tennis/wta', label: 'WTA Tennis' },
 };
 /** A league's ESPN path and name (LEAGUES first, then MORE_LEAGUES). */
 export const leagueDef = (key: string): { espn: string; label: string } => LEAGUES[key] ?? MORE_LEAGUES[key];
@@ -923,6 +929,16 @@ export class DataSources {
 
   // ---------------------------------------------------------------- sports
 
+  /** 4.3.1: ESPN's site.api.espn.com returns 403 on many VPS/cloud IPs; automatically fall back to site.web.api.espn.com (identical JSON). */
+  async #espnGet(p: ProviderInfo, path: string): Promise<{ res: Response; body: string }> {
+    try {
+      return await this.#get(p, `https://site.api.espn.com${path}`);
+    } catch (err) {
+      if (err instanceof DataError && (err.code === 'private-local' || err.code === 'bad-input')) throw err;
+      return await this.#get(p, `https://site.web.api.espn.com${path}`);
+    }
+  }
+
   async scores(leagueRaw: string, opts: { team?: string; date?: string; fresh?: boolean } = {}): Promise<Games> {
     const league = leagueOf(leagueRaw);
     const p = this.provider('sports');
@@ -930,7 +946,7 @@ export class DataSources {
     const r = await this.#cached<Games>(`s:${p.id}:${league}:${date}:${p.id === 'thesportsdb' ? (opts.team ?? '').toLowerCase() : ''}`, (v) => (v.games.some((g) => g.state === 'in') ? TTL.scoresLive : TTL.sports), async () => {
       const fetchedAt = new Date(this.#now()).toISOString();
       if (p.id === 'thesportsdb') return this.#sportsDb(p, league, opts.team, 'last', fetchedAt);
-      const { body } = await this.#get(p, `https://site.api.espn.com/apis/site/v2/sports/${leagueDef(league).espn}/scoreboard${date ? `?dates=${date}` : ''}`);
+      const { body } = await this.#espnGet(p, `/apis/site/v2/sports/${leagueDef(league).espn}/scoreboard${date ? `?dates=${date}` : ''}`);
       return { league, games: parseEspnEvents(this.#json(p, body), league), source: 'ESPN', at: fetchedAt, fetchedAt };
     }, opts.fresh);
     return opts.team ? { ...r, games: r.games.filter((g) => teamMatch(g, opts.team!)) } : r;
@@ -946,7 +962,7 @@ export class DataSources {
       const fetchedAt = new Date(this.#now()).toISOString();
       if (p.id === 'thesportsdb') return this.#sportsDb(p, league, t, 'next', fetchedAt);
       const abbr = await this.#espnTeam(p, league, t);
-      const { body } = await this.#get(p, `https://site.api.espn.com/apis/site/v2/sports/${leagueDef(league).espn}/teams/${encodeURIComponent(abbr)}/schedule`);
+      const { body } = await this.#espnGet(p, `/apis/site/v2/sports/${leagueDef(league).espn}/teams/${encodeURIComponent(abbr)}/schedule`);
       return { league, games: parseEspnEvents(this.#json(p, body), league), source: 'ESPN', at: fetchedAt, fetchedAt };
     }, opts.fresh);
     const now = this.#now();
@@ -964,7 +980,7 @@ export class DataSources {
     const league = leagueOf(leagueRaw);
     const espn = providerInfo('espn')!;
     const r = await this.#cached<{ teams: EspnTeam[] }>(`teams:${league}`, () => 24 * 3600_000, async () => {
-      const { body } = await this.#get(espn, `https://site.api.espn.com/apis/site/v2/sports/${leagueDef(league).espn}/teams${league.startsWith('ncaa') ? '?limit=1000' : ''}`);
+      const { body } = await this.#espnGet(espn, `/apis/site/v2/sports/${leagueDef(league).espn}/teams${league.startsWith('ncaa') ? '?limit=1000' : ''}`);
       return { teams: parseEspnTeams(this.#json(espn, body)) };
     });
     return r.teams;
@@ -984,7 +1000,7 @@ export class DataSources {
     const espn = providerInfo('espn')!;
     return this.#cached<Games>(`tsch:${league}:${teamId}`, () => TTL.sports, async () => {
       const fetchedAt = new Date(this.#now()).toISOString();
-      const { body } = await this.#get(espn, `https://site.api.espn.com/apis/site/v2/sports/${leagueDef(league).espn}/teams/${encodeURIComponent(teamId)}/schedule`);
+      const { body } = await this.#espnGet(espn, `/apis/site/v2/sports/${leagueDef(league).espn}/teams/${encodeURIComponent(teamId)}/schedule`);
       return { league, games: parseEspnEvents(this.#json(espn, body), league), source: 'ESPN', at: fetchedAt, fetchedAt };
     }, opts.fresh);
   }
@@ -995,7 +1011,7 @@ export class DataSources {
     const espn = providerInfo('espn')!;
     return this.#cached(`news:${league}:${teamId}`, () => 30 * 60_000, async () => {
       const fetchedAt = new Date(this.#now()).toISOString();
-      const { body } = await this.#get(espn, `https://site.api.espn.com/apis/site/v2/sports/${leagueDef(league).espn}/news?team=${encodeURIComponent(teamId)}&limit=${Math.min(Math.max(1, limit), 10)}`);
+      const { body } = await this.#espnGet(espn, `/apis/site/v2/sports/${leagueDef(league).espn}/news?team=${encodeURIComponent(teamId)}&limit=${Math.min(Math.max(1, limit), 10)}`);
       const items = parseEspnNews(this.#json(espn, body));
       return { items, source: 'ESPN', at: items[0]?.published ?? fetchedAt, fetchedAt };
     });
@@ -1007,7 +1023,7 @@ export class DataSources {
     const espn = providerInfo('espn')!;
     const all = await this.#cached<Stamp & { teams: Record<string, InjuryItem[]> }>(`inj:${league}`, () => 3 * 3600_000, async () => {
       const fetchedAt = new Date(this.#now()).toISOString();
-      const { body } = await this.#get(espn, `https://site.api.espn.com/apis/site/v2/sports/${leagueDef(league).espn}/injuries`);
+      const { body } = await this.#espnGet(espn, `/apis/site/v2/sports/${leagueDef(league).espn}/injuries`);
       const j = this.#json(espn, body) as { timestamp?: string };
       return { teams: parseEspnInjuries(j), source: 'ESPN', at: typeof j?.timestamp === 'string' ? j.timestamp : fetchedAt, fetchedAt };
     });

@@ -5,6 +5,14 @@ Format: newest first. Semantic versions since 1.0.0 (before that `0.<phase>.<pat
 
 ## Unreleased
 
+## 4.3.1 (2026-12-06): Today alignment, solid sports & expanded tickers, clean quota dots, ambient canvas & Windows title bar
+- Fixed: Centered Today's "What's next" card (`#td-whatsnext`) to align cleanly with the hero and Now cards.
+- Fixed: Sports ticker now automatically falls back from `site.api.espn.com` to `site.web.api.espn.com` when VPS/cloud server IPs receive HTTP 403, restoring live scores across all leagues.
+- New: Expanded tickers with Formula 1, NASCAR, UFC, PGA Tour, ATP & WTA Tennis (Sports), Bitcoin, Ethereum, Gold & Oil (Markets), and TechCrunch, NASA & Nature (News).
+- Improved: Count-only subscription pills (Grok, Claude, ChatGPT) now display a crisp live status dot instead of an empty progress ring, while `% left` providers (Ollama Cloud) keep their progress ring.
+- Fixed: Locked Today's video avatar stage (`.td-face-btn` / `.alive-stage`) strictly circular and faded out the static photo underneath while a video loop plays, eliminating double-avatar bleed.
+- Improved: Added a subtle architectural dot-grid and dual atmospheric glow backdrop on Today and Chat sessions (Light & Dark, respects Reduce decoration), shortened the sidebar footer level pill to `Simple` / `Expert` so it never truncates, and added a Noetrel brand + version badge to the Windows app title bar.
+
 ## 4.3.0 (2026-12-06): UI polish, open budgets & uninterrupted long jobs
 - New: Contextual workspace shortcuts put Project defaults in the Projects header, GPU host in Audio & Video, Model & thinking in Chat, and a 1-click Run model checkup nudge in the Chat context sheet when 2+ models are configured.
 - Improved: Coding and chat turn budgets are now wide open by default (`coding.on: false`, `chat.on: false`) and only enforced when you turn them on in Settings; raised open step ceilings (`MAX_STEPS` 60, `MAX_STEPS_CODING` 250, `HARD_STEP_CAP` 500) and removed default dollar caps on Keep-Going goals and loops (`usd: 0`, `dailyUsd: 0`).

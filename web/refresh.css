@@ -22,9 +22,27 @@
 :where(:root:not([data-palette="classic"])) button { border-radius: var(--p4-r-sm); transition: background-color var(--p4-dur) var(--p4-ease), border-color var(--p4-dur) var(--p4-ease), color var(--p4-dur) var(--p4-ease), box-shadow var(--p4-dur) var(--p4-ease), transform var(--p4-dur) var(--p4-ease); }
 :where(:root:not([data-palette="classic"])) button:active:not(:disabled) { transform: translateY(1px); }
 
-/* ---- 4. Cards and tiles: one radius, a softer edge, a faint lift by day ---- */
-:where(:root:not([data-palette="classic"])) :is(.v4-card, .kit-card, #today .td-tile) { border-color: var(--p4-border); border-radius: var(--p4-r-md); transition: border-color var(--p4-dur) var(--p4-ease), box-shadow var(--p4-dur) var(--p4-ease), transform var(--p4-dur) var(--p4-ease); }
-:where(:root:not([data-palette="classic"])[data-theme="light"]) :is(.v4-card, #today .td-tile) { box-shadow: var(--p4-elev-1); }
+/* ---- 4. Cards, tiles, and signature ambient canvas (Today + Chat, Light & Dark) ---- */
+:where(:root:not([data-palette="classic"])) :is(.v4-card, .kit-card, #today .td-tile, #today .td-whatsnext) { border-color: var(--p4-border); border-radius: var(--p4-r-md); transition: border-color var(--p4-dur) var(--p4-ease), box-shadow var(--p4-dur) var(--p4-ease), transform var(--p4-dur) var(--p4-ease); }
+:where(:root:not([data-palette="classic"])[data-theme="light"]) :is(.v4-card, #today .td-tile, #today .td-whatsnext) { box-shadow: var(--p4-elev-1); }
+:where(:root:not([data-palette="classic"]):not([data-decor="off"])) #chat > dialog#today.today-view,
+:where(:root:not([data-palette="classic"]):not([data-decor="off"])) #messages {
+  background-image:
+    radial-gradient(900px 420px at 14% -8%, color-mix(in srgb, var(--accent-solid) 9%, transparent), transparent 68%),
+    radial-gradient(760px 420px at 92% 106%, color-mix(in srgb, var(--accent-text) 7%, transparent), transparent 66%),
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text-3) 14%, transparent) 1px, transparent 0);
+  background-size: auto, auto, 24px 24px;
+  background-attachment: local, local, local;
+}
+:where(:root:not([data-palette="classic"])[data-theme="dark"]:not([data-decor="off"])) #chat > dialog#today.today-view,
+:where(:root:not([data-palette="classic"])[data-theme="dark"]:not([data-decor="off"])) #messages {
+  background-image:
+    radial-gradient(960px 440px at 16% -10%, color-mix(in srgb, var(--accent-solid) 13%, transparent), transparent 68%),
+    radial-gradient(820px 440px at 90% 108%, color-mix(in srgb, var(--accent-text) 10%, transparent), transparent 66%),
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text-3) 16%, transparent) 1px, transparent 0);
+  background-size: auto, auto, 24px 24px;
+  background-attachment: local, local, local;
+}
 
 /* ---- 5. Chat: your turns in a soft bubble, more air between turns, polished code ---- */
 :where(:root:not([data-palette="classic"])) .msg.user { align-self: flex-start; width: fit-content; max-width: min(760px, calc(100% - 44px)); margin-top: var(--p4-sp-4); padding: var(--s-2) var(--s-4) var(--s-25); border: 1px solid transparent; border-radius: var(--p4-r-lg); background: var(--p4-user-fill); }

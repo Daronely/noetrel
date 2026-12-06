@@ -45,11 +45,22 @@
 :where(:root:not([data-palette="classic"])) .v4-icon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; min-height: 0; padding: 0; border: 1px solid transparent; border-radius: var(--r-3); background: none; color: var(--text-2); box-shadow: none; }
 :where(:root:not([data-palette="classic"])) .v4-icon:hover, :where(:root:not([data-palette="classic"])) .v4-icon[aria-pressed="true"] { background: var(--surface-3); color: var(--text-1); }
 :where(:root:not([data-palette="classic"])) .v4-icon .ic { width: 16px; height: 16px; }
-/* The native apps: the strip is the window's drag strip; the old title strip paddings go. */
+/* The native apps: show a sleek Noetrel brand + version mark in the custom title strip while keeping it draggable. */
 html.shell:where(:not([data-palette="classic"])) .v4-strip { app-region: drag; -webkit-app-region: drag; }
 html.shell:where(:not([data-palette="classic"])) .v4-strip :is(button, a) { app-region: no-drag; -webkit-app-region: no-drag; }
 html.shell:where(:not([data-palette="classic"])) :is(#chat-head, .side-head) { padding-top: var(--s-25); }
-html.shell:where(:not([data-palette="classic"])) .shell-drag { display: none; }
+.shell-drag { display: none; }
+html.shell:where(:not([data-palette="classic"])) .shell-drag {
+  display: flex; align-items: center; gap: var(--s-15); position: fixed; top: 0; left: 0; right: 148px; height: var(--titlebar, 32px);
+  z-index: 12; padding: 0 var(--s-3); pointer-events: none; app-region: drag; -webkit-app-region: drag;
+  font: 600 12px/1 var(--font-ui); color: var(--text-2); letter-spacing: -.01em;
+}
+html.shell:where(:not([data-palette="classic"])) .shell-drag .shell-icon { width: 15px; height: 15px; border-radius: 4px; flex: none; }
+html.shell:where(:not([data-palette="classic"])) .shell-drag .shell-brand { color: var(--text-1); font-weight: 600; }
+html.shell:where(:not([data-palette="classic"])) .shell-drag .shell-ver {
+  padding: 1px var(--s-15); border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface-2); color: var(--text-3); font: 500 10.5px/1.3 var(--font-mono);
+}
 
 /* ---------- sidebar ---------- */
 :where(:root:not([data-palette="classic"])) #sidebar { background: color-mix(in srgb, var(--surface-1) 70%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-right: 1px solid var(--line); }
@@ -355,6 +366,11 @@ html.shell:where(:not([data-palette="classic"])) .shell-drag { display: none; }
 .presence > .alive-stage, .alive-stage.alive-call { border-radius: inherit; }
 .alive-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 250ms linear; background: transparent; }
 .alive-vid.on { opacity: 1; }
+/* 4.3.1: keep Today's portrait button and video stage strictly circular (overrides refresh.css button radius) and hide the static photo behind an active video loop. */
+:root:not([data-palette="classic"]) #today .td-face-btn { border-radius: 50%; }
+:root:not([data-palette="classic"]) #today .td-face-btn > .alive-stage { border-radius: 50%; overflow: hidden; }
+:root:not([data-palette="classic"]) #today .td-face-btn:has(> .alive-stage:not([hidden]) .alive-vid.on) > img.td-face { opacity: 0; }
+:root:not([data-palette="classic"]) #open-sara { position: relative; }
 /* The call (web/video-call.js sets the face's centre, so the loop and the rig crop alike). */
 .alive-call .alive-vid { object-position: var(--vc-face-x, 50%) var(--vc-face-y, 50%); }
 img.alive-swap { animation: alive-swap 400ms ease-out; }
@@ -524,6 +540,11 @@ img.alive-swap { animation: alive-swap 400ms ease-out; }
 :where(:root:not([data-palette="classic"])) .qm-ring.used .qm-track { stroke: color-mix(in srgb, var(--text-3) 55%, transparent); }
 :where(:root:not([data-palette="classic"])) .qm-ring.low.none .qm-track { stroke: var(--danger); }
 :where(:root:not([data-palette="classic"])) .qm-used .qm-pct { color: var(--text-2); }
+/* 4.3.1: clean status dot for count-only subscriptions (no empty progress ring). */
+:where(:root:not([data-palette="classic"])) .qm-dot { width: 7px; height: 7px; flex: none; margin-inline-start: var(--s-1); border-radius: 50%; background: var(--text-3); }
+:where(:root:not([data-palette="classic"])) .qm-dot-used { background: var(--success); box-shadow: 0 0 6px color-mix(in srgb, var(--success) 55%, transparent); }
+:where(:root:not([data-palette="classic"])) .qm-dot-low { background: var(--danger); box-shadow: 0 0 6px color-mix(in srgb, var(--danger) 55%, transparent); }
+:where(:root:not([data-palette="classic"])) .qm-dot-muted { background: var(--text-3); opacity: .6; }
 .sub-quota-pick:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); margin: var(--s-1) 0 0 26px; }
 .sub-quota-pick > label, .sub-quota-list > label { margin: 0; }
 .sub-quota-list { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); }

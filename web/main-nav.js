@@ -47,7 +47,7 @@ export function showLevel(level = getLevel()) {
   if (b) {
     const expert = level === 'expert';
     b.setAttribute('aria-pressed', String(expert));
-    $('#level-word').textContent = expert ? t('Expert view') : t('Simple view');
+    $('#level-word').textContent = expert ? t('Expert') : t('Simple');
     b.title = expert ? t('Expert: everything shows. Click for Simple, the everyday places only.') : t('Simple: the everyday places. Click for Expert, which shows everything.');
     b.setAttribute('aria-label', expert ? t('Expert view is on. Switch to Simple') : t('Simple view is on. Switch to Expert'));
   }
