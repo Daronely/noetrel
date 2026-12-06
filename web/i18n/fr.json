@@ -29605,5 +29605,9 @@
 "Activity and approvals: waiting cards and running jobs": "Activité et approbations : cartes en attente et tâches en cours",
 "Studio switcher": "Sélecteur de studio",
 "Work switcher": "Sélecteur de travail",
-"Nothing waiting or running right now.": "Rien en attente ni en cours pour le moment."
+"Nothing waiting or running right now.": "Rien en attente ni en cours pour le moment.",
+"Compare how your models answer your real tasks.": "Comparez comment vos modèles répondent à vos tâches réelles.",
+"Run model checkup": "Lancer le bilan des modèles",
+"Default model and thinking level": "Modèle par défaut et niveau de réflexion",
+"{n} plans": "{n} forfaits"
 }

@@ -95,13 +95,25 @@ function setProfileMenu(open, { focus = false } = {}) {
   if (open && focus) m.querySelector('[data-profile]')?.focus();
 }
 
+function placeFixedPop(pop, anchor, minWidth = 220) {
+  if (!pop || !anchor || typeof window === 'undefined') return;
+  const r = anchor.getBoundingClientRect();
+  if (!r || (!r.width && !r.height)) return;
+  const w = Math.min(Math.max(minWidth, pop.offsetWidth || minWidth), window.innerWidth - 16);
+  pop.style.top = `${Math.round(r.bottom + 6)}px`;
+  pop.style.left = `${Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)))}px`;
+}
+
 function setDayTools(open, { focus = false } = {}) {
   const pop = $('#day-tools-pop');
   const btn = $('#day-tools-btn');
   if (!pop || !btn || pop.hidden === !open) return;
   pop.hidden = !open;
   btn.setAttribute('aria-expanded', String(open));
-  if (open && focus) pop.querySelector('button:not([hidden])')?.focus();
+  if (open) {
+    placeFixedPop(pop, btn, 224);
+    if (focus) pop.querySelector('button:not([hidden])')?.focus();
+  }
 }
 
 function syncDayToolsDot() {
@@ -165,6 +177,9 @@ export function initPhase2Nav(o = {}) {
         dBtn.focus();
       }
     }, true);
+    window.addEventListener('resize', () => {
+      if (!dPop.hidden) placeFixedPop(dPop, dBtn, 224);
+    });
     for (const id of ['#day-dnd-btn', '#day-capture-count']) {
       const target = $(id);
       if (target) new MutationObserver(syncDayToolsDot).observe(target, { attributes: true, childList: true, characterData: true });

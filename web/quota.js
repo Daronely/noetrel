@@ -224,7 +224,9 @@ function render() {
     closePop();
     return;
   }
-  for (const v of view) {
+  const active = view.filter((v) => v.left !== null || v.limit === 'reached' || Boolean(v.label));
+  const quiet = view.filter((v) => !active.includes(v));
+  for (const v of active) {
     const known = v.left !== null;
     const b = el('button', `qm qm-${v.level}`);
     b.type = 'button';
@@ -237,6 +239,19 @@ function render() {
     if (v.label) b.append(el('span', 'qm-pct num', v.label));
     b.addEventListener('click', () => togglePop(b));
     host.append(b);
+  }
+  if (quiet.length) {
+    const q = el('button', 'qm qm-muted qm-quiet');
+    q.type = 'button';
+    q.setAttribute('aria-haspopup', 'dialog');
+    q.setAttribute('aria-expanded', 'false');
+    const names = quiet.map((v) => v.name).join(', ');
+    const text = active.length ? `+${quiet.length}` : quiet.length === 1 ? quiet[0].name : t('{n} plans', { n: quiet.length });
+    q.setAttribute('aria-label', `${t('What is left of your subscriptions')}: ${names}`);
+    q.title = quiet.map((v) => [v.name, v.note].filter(Boolean).join(' — ')).join('\n');
+    q.append(ring(null, 'muted'), el('span', 'qm-name', text));
+    q.addEventListener('click', () => togglePop(q));
+    host.append(q);
   }
   // Phones: one ring for all of them (T202: phoneView), which opens every meter.
   const ph = phoneView(view);

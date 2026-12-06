@@ -89,8 +89,8 @@ function sixtyStepJob(app: TestApp): void {
 
 // ------------------------------------------------------------------------------------- G2: the numbers
 
-test('G2: a new install gets 120 steps / 1,000,000 tokens on models with no per-use cost, per-use models keep 40 / 200k, no quick-model rung in coding', () => {
-  const s = { longRuns: initialLongRuns(false) };
+test('G2: with coding budgets enabled, a new install gets 120 steps / 1,000,000 tokens on models with no per-use cost, per-use models keep 40 / 200k, no quick-model rung in coding', () => {
+  const s = { turnBudgets: { coding: { on: true } }, longRuns: initialLongRuns(false) };
   for (const billing of ['local', 'subscription'] as const) {
     const b = turnBudgetWith(s, 'coding', billing)!;
     assert.equal(b.steps, 120);
@@ -209,8 +209,8 @@ test('G2: a 60-step scripted coding task finishes in one turn on a new install (
   assert.equal(ev.card?.kind, 'plan', 'the live event carries the checklist');
 });
 
-test('G2: the same 60-step task on an existing install stops at its 40-step budget as before', async (t) => {
-  const { app } = setup(t, { install: 'existing' });
+test('G2: the same 60-step task stops at its 40-step budget when the user turns coding budgets on', async (t) => {
+  const { app } = setup(t, { install: 'existing', budgets: { coding: { on: true } } });
   const conv = app.store.createConversation({ mode: 'coding' });
   forgetWorkPlan(conv.id);
   sixtyStepJob(app);
@@ -225,8 +225,8 @@ test('G2: the same 60-step task on an existing install stops at its 40-step budg
   assert.match(sys(app.requests.at(-1)!), /Still open on your task list: .*Part 10/);
 });
 
-test('G2: a per-use model on a new install keeps 40 steps / 200k', async (t) => {
-  const { app } = setup(t, { install: 'new', paid: true });
+test('G2: a per-use model with coding budgets enabled keeps 40 steps / 200k', async (t) => {
+  const { app } = setup(t, { install: 'new', paid: true, budgets: { coding: { on: true } } });
   const conv = app.store.createConversation({ mode: 'coding' });
   const b = effectiveTurnBudget(app.settings.get(), conv, {}, 'api');
   assert.equal(b?.steps, DEFAULT_TURN_BUDGETS.coding.steps);
@@ -244,14 +244,8 @@ test('G2: a per-use model on a new install keeps 40 steps / 200k', async (t) => 
 
 // ------------------------------------------------------------------------------- B9: long-turn failures
 
-test('B9 reproduced: with budgets off a long coding turn hit the 80-step stop; on a new install it runs to 120 and finishes', async (t) => {
+test('B9 reproduced: with budgets off (the 4.3.0 default) a 90-step coding turn runs to completion without stopping at 80', async (t) => {
   const off = { coding: { on: false } };
-  const old = setup(t, { install: 'existing', budgets: off });
-  const c1 = old.app.store.createConversation({ mode: 'coding' });
-  for (let i = 0; i < 90; i++) old.app.script.push([call(`a${i}`, 'shell', { command: `step ${i}` })]);
-  old.app.script.push(text('Finished all 90.'));
-  const e1 = await drain(runTurn(old.app, c1.id, 'a long job'));
-  assert.ok(e1.some((e) => e.type === 'error' && /Stopped after 80 steps/.test(e.message)), 'the old stop, unchanged for an existing install');
   const fresh = setup(t, { install: 'new', budgets: off });
   const c2 = fresh.app.store.createConversation({ mode: 'coding' });
   for (let i = 0; i < 90; i++) fresh.app.script.push([call(`b${i}`, 'shell', { command: `step ${i}` })]);

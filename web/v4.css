@@ -66,7 +66,7 @@ html.shell:where(:not([data-palette="classic"])) .shell-drag { display: none; }
 :where(:root:not([data-palette="classic"])) :is(#conversations a, .side-go, .side-more) { position: relative; border-radius: 7px; color: var(--text-2); font-size: 13px; }
 :where(:root:not([data-palette="classic"])) :is(#conversations a, .side-go, .side-more):hover { background: var(--surface-3); color: var(--text-1); }
 :where(:root:not([data-palette="classic"])) :is(#conversations a.active, .side-go[aria-current="page"], .side-go.active) { background: var(--accent-soft); color: var(--text-1); box-shadow: none; }
-:where(:root:not([data-palette="classic"])) :is(#conversations a.active, .side-go[aria-current="page"], .side-go.active)::before { content: ""; position: absolute; left: -6px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--accent-solid); box-shadow: 0 0 10px var(--acc-glow); }
+:where(:root:not([data-palette="classic"])) :is(#conversations a.active, .side-go[aria-current="page"], .side-go.active)::before { content: ""; position: absolute; inset-inline-start: 2px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--accent-solid); box-shadow: 0 0 10px var(--acc-glow); }
 :where(:root:not([data-palette="classic"])) :is(.side-go, .side-more) .ic { color: var(--text-3); }
 :where(:root:not([data-palette="classic"])) .side-go:hover .ic { color: var(--text-2); }
 
@@ -498,7 +498,7 @@ img.alive-swap { animation: alive-swap 400ms ease-out; }
 :where(:root:not([data-palette="classic"])) .qm:hover, :where(:root:not([data-palette="classic"])) .qm[aria-expanded="true"] { border-color: color-mix(in srgb, var(--line) 50%, var(--text-3)); background: var(--surface-2); color: var(--text-1); }
 :where(:root:not([data-palette="classic"])) .qm-ring { width: 18px; height: 18px; flex: none; transform: rotate(-90deg); }
 :where(:root:not([data-palette="classic"])) .qm-ring circle { fill: none; stroke-width: 2.5; }
-:where(:root:not([data-palette="classic"])) .qm-track { stroke: var(--surface-3); }
+:where(:root:not([data-palette="classic"])) .qm-track { stroke: color-mix(in srgb, var(--text-3) 26%, transparent); }
 :where(:root:not([data-palette="classic"])) .qm-arc { stroke: var(--accent-solid); stroke-linecap: round; transition: stroke-dasharray var(--dur-2) var(--ease-std); }
 :where(:root:not([data-palette="classic"])) .qm-ring.warn .qm-arc { stroke: var(--warn); }
 :where(:root:not([data-palette="classic"])) .qm-ring.low .qm-arc { stroke: var(--danger); }
@@ -528,7 +528,8 @@ img.alive-swap { animation: alive-swap 400ms ease-out; }
 .sub-quota-pick > label, .sub-quota-list > label { margin: 0; }
 .sub-quota-list { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); }
 @media (max-width: 1100px) {
-  :where(:root:not([data-palette="classic"])) .qm .qm-name { display: none; }
+  :where(:root:not([data-palette="classic"])) .qm:not(.qm-one) { display: none; }
+  :where(:root:not([data-palette="classic"])) .qm-one { display: inline-flex; }
 }
 /* Phones: one ring (the lowest) that opens the details; the strip shows while there is one. */
 @media (max-width: 760px) {

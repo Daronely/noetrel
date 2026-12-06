@@ -3,7 +3,13 @@
 Noetrel (formerly called Sara) was built in phases, each one released, tested and documented before the next began. Every
 version's details are in the [changelog](../CHANGELOG.md).
 
-## Calm, unified UI in 4.2 – 4.5 (in progress)
+## UI Polish, Open Budgets & Uninterrupted Long Jobs in 4.3.0
+
+- **Top bar, popovers & quota meters:** Fixed clipped Day tools and Activity popovers, centered What's next with crisp elevation, gave Activity its own icon, and cleaned up subscription quota pills so active meters stand out while quiet plans collapse into one compact summary.
+- **Sidebar, Settings & Light/Dark polish:** Fixed footer menu overlap and wrapping, kept active indicators visible while scrolling, switched Settings Home to a stable grid so collapsible categories expand in place, and sharpened Light/Dark contrast on workspace switchers and floating menus.
+- **Open budgets & uninterrupted long jobs:** Coding and chat budgets are now wide open by default (enforced only when you choose to turn them on), loop/goal dollar caps default to off, and automatic context compression now runs cleanly across long multi-step sessions without stalling.
+
+## Calm, unified UI in 4.2 – 4.3
 
 - **4.2 (Calm Settings):** Simple mode hides developer and infrastructure Settings pages by default
   while keeping them searchable and one click away in Expert mode, with a task-first Settings home.

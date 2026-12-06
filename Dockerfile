@@ -12,16 +12,6 @@ ARG NODE_VERSION=24.22.1
 ARG NODE_DIGEST=sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205
 FROM node:${NODE_VERSION}-slim@${NODE_DIGEST}
 
-ARG SARA_VERSION=dev
-LABEL org.opencontainers.image.title="Sara" \
-      org.opencontainers.image.description="A self-hosted AI companion and coding partner." \
-      org.opencontainers.image.source="https://github.com/farena-ai/noetrel" \
-      org.opencontainers.image.url="https://sara.backstagecoding.com" \
-      org.opencontainers.image.documentation="https://github.com/farena-ai/noetrel/blob/main/docs/INSTALL.md" \
-      org.opencontainers.image.licenses="MIT" \
-      org.opencontainers.image.vendor="Frank Arena and Backstage Coding" \
-      org.opencontainers.image.version="${SARA_VERSION}"
-
 # git and curl for her coding tools; openssh-client for your other servers over SSH (Phase 73);
 # certificates for HTTPS; tini reaps the processes her tools
 # leave behind and passes stop signals on.
@@ -74,12 +64,9 @@ ENV NODE_ENV=production \
     SARA_PORT=7860 \
     SARA_TOOLS_USER=sara-tools
 
-COPY package.json package-lock.json ./
+# Static assets and bundled plugin candidates come BEFORE package.json/src/web so version bumps
+# and code changes reuse the cached apt-get and 39 plugin layers on every release.
 COPY LICENSE ./LICENSE
-RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
-
-COPY src ./src
-COPY web ./web
 COPY persona ./persona
 COPY templates ./templates
 COPY assets ./assets
@@ -130,6 +117,12 @@ COPY store/plugins/release-readiness ./store/plugins/release-readiness
 COPY store/plugins/repository-onboarding ./store/plugins/repository-onboarding
 # Phase 87: the shared page agent her testing browser reads pages with (also in the desktop apps).
 COPY desktop/shared/page-agent.js ./desktop/shared/page-agent.js
+
+# Frequently changing layers last so release builds hit cache above.
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+COPY src ./src
+COPY web ./web
 # Phase 104: the move-in collector Sara serves (Settings → Data & health → Move in from another agent).
 COPY scripts/sara-movein.py ./scripts/sara-movein.py
 COPY scripts/sara-movein.mjs ./scripts/sara-movein.mjs
@@ -147,6 +140,16 @@ EXPOSE 7860
 # Follows SARA_PORT if you change it (the container listens on every address, so ask loopback).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
   CMD node -e "try{const p=process.env.SARA_PROFILE??'personal',target='http://127.0.0.1:'+(process.env.SARA_PORT||7860)+'/api/health';if(p==='personal'){fetch(target).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))}else{if(p!=='business')throw 0;const port=Number(process.env.SARA_PORT??7860);if(!Number.isInteger(port)||port<1||port>65535)throw 0;const value=process.env.SARA_BUSINESS_ORIGIN,u=new URL(value);if(u.origin!==value||u.username||u.password||(u.protocol!=='https:'&&!(u.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(u.hostname))))throw 0;require('node:http').get({hostname:'127.0.0.1',port,path:'/api/health',headers:{host:u.host},timeout:4000},r=>process.exit(r.statusCode>=200&&r.statusCode<300?0:1)).on('error',()=>process.exit(1)).on('timeout',()=>process.exit(1))}}catch{process.exit(1)}"
+
+ARG SARA_VERSION=dev
+LABEL org.opencontainers.image.title="Sara" \
+      org.opencontainers.image.description="A self-hosted AI companion and coding partner." \
+      org.opencontainers.image.source="https://github.com/farena-ai/noetrel" \
+      org.opencontainers.image.url="https://sara.backstagecoding.com" \
+      org.opencontainers.image.documentation="https://github.com/farena-ai/noetrel/blob/main/docs/INSTALL.md" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.vendor="Frank Arena and Backstage Coding" \
+      org.opencontainers.image.version="${SARA_VERSION}"
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["node", "src/main.ts"]

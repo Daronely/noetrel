@@ -194,6 +194,7 @@ import { initNav, placeRail, relabelNav, setMore, setPlaceSources } from './nav.
 import { initMainNav, relabelMainNav } from './main-nav.js';
 import { applyProfile, initPhase2Nav, relabelPhase2Nav, WORKSPACE_PROFILES } from './profiles.js';
 import { initPhase3Workspaces } from './activity-tray.js';
+import { initPhase4Context } from './context-actions.js';
 import { getLevel as uiLevelNow, initLevel as initUiLevel, setLevel as setUiLevel } from './ui-level.js';
 import { initGetMore, initStore, loadGetMore, loadStorePrivacy } from './store.js';
 import { decorateCompanionRows, initPacks } from './packs.js';
@@ -1865,6 +1866,7 @@ initNav();
 initMainNav({ neverStored: () => void newConversation(null, true, true), closeMenus: () => closeMenus() });
 initPhase2Nav({ closeMenus: () => closeMenus() });
 initPhase3Workspaces({ closeMenus: () => closeMenus() });
+initPhase4Context({ closeMenus: () => closeMenus(), openSettings: (page) => openSettings(page), isMember });
 // T209 D: All places lists the Library's own places too; Projects lists every project (web/nav.js).
 setPlaceSources({
   extras: [

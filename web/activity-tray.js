@@ -37,6 +37,15 @@ export const WORKSPACE_SWITCH_TARGETS = {
   planner: '#open-planner',
 };
 
+function placeActivityPop(pop, anchor) {
+  if (!pop || !anchor || typeof window === 'undefined') return;
+  const r = anchor.getBoundingClientRect();
+  if (!r || (!r.width && !r.height)) return;
+  const w = Math.min(340, window.innerWidth - 16);
+  pop.style.top = `${Math.round(r.bottom + 6)}px`;
+  pop.style.left = `${Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)))}px`;
+}
+
 function setTrayOpen(open, { focus = false } = {}) {
   const pop = $('#activity-pop');
   const btn = $('#activity-btn');
@@ -44,6 +53,7 @@ function setTrayOpen(open, { focus = false } = {}) {
   pop.hidden = !open;
   btn.setAttribute('aria-expanded', String(open));
   if (open) {
+    placeActivityPop(pop, btn);
     void refreshActivityTray();
     if (focus) pop.querySelector('button')?.focus();
   }
@@ -154,5 +164,8 @@ export function initPhase3Workspaces(o = {}) {
         aBtn.focus();
       }
     }, true);
+    window.addEventListener('resize', () => {
+      if (!aPop.hidden) placeActivityPop(aPop, aBtn);
+    });
   }
 }

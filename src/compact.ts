@@ -529,10 +529,13 @@ export function autoFoldDue(app: AppContext, conv: Conversation): boolean {
   const autos = folds.filter((f) => f.trigger === 'auto' || f.trigger === 'goal');
   const lastCmd = folds.find((f) => f.trigger === 'command' || f.trigger === 'button');
   if (autos.length >= 2 && autos[0].safety.failed && autos[1].safety.failed && (!lastCmd || lastCmd.id < autos[0].id)) return false;
-  // No thrash: at least 10 of his messages since the last fold or undo (its notice marks the place).
+  // No thrash: at least 10 of his messages OR 24 foldable step messages since the last fold or undo (long multi-step jobs).
   const msgs = app.store.messages(conv.id);
   const mark = msgs.findLast((m) => m.role === 'notice' && m.content.startsWith('compact:'));
-  if (mark && msgs.filter((m) => m.role === 'user' && m.id > mark.id).length < 10) return false;
+  if (mark) {
+    const after = msgs.filter((m) => m.id > mark.id);
+    if (after.filter((m) => m.role === 'user').length < 10 && after.filter(foldable).length < 24) return false;
+  }
   const fill = contextFill(app, conv);
   return fill.dropped > 0 || (fill.budget > 0 && fill.used / fill.budget >= set.at);
 }

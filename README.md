@@ -24,7 +24,7 @@
 
 **Update:** on a Linux server `sudo noetrel update` (backs up first, rolls back if it doesn't answer) · Docker: `sudo git pull && sudo docker compose up -d --build` · Windows and Mac apps: Settings → Privacy & system → Updates · Android: Google Play. [Upgrading](docs/INSTALL.md#upgrading).
 
-> **Status:** 4.2.1, [Faster, smaller pre-update backups](https://github.com/farena-ai/noetrel/releases/tag/v4.2.1). Excludes rebuildable per-MCP caches (.cache, .npm, node_modules, .venv) from backups, runs fast --no-workspaces pre-update backups with gzip level 1, and automatically prunes abandoned .partial files. [See what changed](#whats-new)
+> **Status:** 4.3.0, [UI polish, open budgets & uninterrupted long jobs](https://github.com/farena-ai/noetrel/releases/tag/v4.3.0). Fixes clipped top-bar popovers, centers What's next, cleans up subscription quota pills, polishes the sidebar, Settings grid, and Light/Dark contrast, makes budgets wide open by default, and enables mid-turn auto-compression for long jobs. [See what changed](#whats-new)
 >
 > Windows installer: unsigned ([SmartScreen guidance](docs/INSTALL.md)). The macOS release process requires signed and notarized downloads; each build is qualified separately. Android: [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone: [home-screen web app](docs/PHONE.md).
 
@@ -164,6 +164,7 @@ Recent releases · 6 November 2026. [Full changelog](CHANGELOG.md) · [All downl
 
 | Release | What changed for you |
 |---|---|
+| **[4.3.0](https://github.com/farena-ai/noetrel/releases/tag/v4.3.0)** | **UI polish, open budgets & uninterrupted long jobs:** Fixed clipped Day tools and Activity popovers, centered What's next, cleaned up quota pills, polished sidebar/Settings/Light & Dark contrast, added contextual workspace shortcuts, made turn budgets wide open by default, and enabled mid-turn auto-compression. |
 | **[4.2.1](https://github.com/farena-ai/noetrel/releases/tag/v4.2.1)** | **Faster, smaller pre-update backups** — Excludes rebuildable per-MCP caches (.cache, .npm, node_modules, .venv) from backups, runs fast --no-workspaces pre-update backups with gzip level 1, and automatically prunes abandoned .partial files. |
 | **[4.2.0](https://github.com/farena-ai/noetrel/releases/tag/v4.2.0)** | **A calmer, easier place to navigate** — Calm Settings in Simple view with collapsible categories, one-click Workspace Layout profiles, a compact Day tools popover, phone Jump search, Studio/Work workspace switchers and a top-bar Activity and approvals tray. |
 | **[4.1.0](https://github.com/farena-ai/noetrel/releases/tag/v4.1.0)** | **A clearer place to work** — Full workspaces for images, audio and video, projects, work and approvals. Chat and Today bring active work into view. |

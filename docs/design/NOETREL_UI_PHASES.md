@@ -21,9 +21,10 @@ Make the shared web UI (browser, Windows WebView2, Android WebView, iOS web) cal
    - Group Studio (`Images`, `Audio & Video`, `Create`) and Work (`Desk`, `Runs & Approvals`, `Planner/Board/Calendar`) under shared workspace shells with browser Back support.
    - Promote `Today`, `Planner`, and `Library/Memory` from `<dialog>` overlays to workspace pages.
    - Unify live runs, approvals, and team status into one Live Activity popover with inline Allow / Deny.
-5. **Phase 4 (4.5.0) — Contextual Capabilities & CSS Layer Cleanup:**
+5. **Phase 4 (4.3.0) — Contextual Capabilities, Holistic UI Polish & Uninterrupted Long Jobs:**
    - Inline GPU connect/test in Studio, model/thinking/budget popover in Chat, project defaults shortcut in Projects, and smart empty states (e.g., Model Checkup nudge when 2+ models are configured).
-   - Consolidate the 65 stylesheets in `web/index.html` into ordered layers without changing theme tokens.
+   - Holistic UI polish across Light & Dark modes: viewport-clamped fixed positioning for `#day-tools-pop`, `#activity-pop`, and `#next-pop` (avoiding `#v4-strip` `overflow: hidden` clipping), dedicated Activity bell icon, active/collapsed quota summary pills, single-row sidebar footer with anchored `#profile-menu`, unclipped active sidebar bar, CSS Grid for Settings Home `.sh-grid`, and high-contrast Light/Dark `.ws-switcher` and popovers.
+   - Open budgets by default (`DEFAULT_TURN_BUDGETS.coding.on = false`, `DEFAULT_PERSIST.loops.dailyUsd = 0`), higher open step ceilings, and mid-turn / multi-step automatic context compression (`autoFoldDue` triggers on message volume as well as user turns, plus in-turn auto-compaction).
 
 ## Risks & Guards
 

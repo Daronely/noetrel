@@ -148,17 +148,17 @@ export interface TurnBudgetSettings {
   onLimit: 'wrap' | 'ask';
 }
 export const TOKEN_CHOICES = [20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000, 2_000_000] as const;
-export const STEP_CHOICES = [5, 10, 20, 25, 40, 60, 80, 120] as const;
+export const STEP_CHOICES = [5, 10, 20, 25, 40, 60, 80, 120, 250] as const;
 export const USD_CHOICES = [0, 0.1, 0.25, 0.5, 1, 2, 5, 10] as const;
 export const MINUTE_CHOICES = [0, 5, 10, 20, 30, 60] as const;
 export const DEFAULT_TURN_BUDGETS: TurnBudgetSettings = {
-  coding: { on: true, tokens: 200_000, steps: 40, usd: 0, minutes: 0 },
+  coding: { on: false, tokens: 200_000, steps: 40, usd: 0, minutes: 0 },
   chat: { on: false, tokens: 100_000, steps: 20, usd: 0, minutes: 0 },
   quick: true,
   onLimit: 'wrap',
 };
 /** A turn never runs more model steps than this, whatever the budget says. */
-export const HARD_STEP_CAP = 200;
+export const HARD_STEP_CAP = 500;
 
 const pick = <T extends number>(v: unknown, choices: readonly T[], d: T, allowOther = true): T => {
   const n = Number(v);

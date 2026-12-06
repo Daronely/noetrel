@@ -71,21 +71,22 @@ html[data-level="simple"] [data-expert] { display: none !important; }
 #open-projects[aria-expanded="true"] { background: var(--panel-2); color: var(--text); }
 
 /* ---------- Simple or Expert & Workspace Profiles in the footer ---------- */
-.side-level-row { display: flex; flex-wrap: wrap; gap: var(--s-15); padding: var(--s-1) var(--s-2) 0; }
+.side-level-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-15); padding: var(--s-1) var(--s-2) 0; }
 .side-level {
-  flex: none; display: inline-flex; align-items: center; gap: var(--s-1); height: 30px; padding: 0 var(--s-2);
-  background: transparent; border: 1px solid var(--border); border-radius: var(--r-pill, 999px); color: var(--muted); font-size: 12px; font-weight: 600;
+  min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-1); height: 30px; padding: 0 var(--s-2);
+  background: var(--surface-2, transparent); border: 1px solid var(--border); border-radius: var(--r-pill, 999px); color: var(--muted); font-size: 12px; font-weight: 600;
 }
-.side-level svg { width: 15px; height: 15px; }
-.side-level:hover, .side-level:focus-visible { background: var(--panel-2); color: var(--text); }
-.side-level[aria-pressed="true"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.side-level svg { flex: none; width: 14px; height: 14px; }
+.side-level span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-level:hover, .side-level:focus-visible { background: var(--surface-3, var(--panel-2)); color: var(--text); }
+.side-level[aria-pressed="true"] { color: var(--accent-text, var(--accent)); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
 .profile-menu {
-  position: absolute; bottom: 88px; left: var(--s-2); right: var(--s-2); z-index: 45; display: grid; gap: 1px; padding: var(--s-1);
-  background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-2);
+  position: absolute; bottom: calc(100% + 6px); left: var(--s-2); right: var(--s-2); z-index: 45; display: grid; gap: 1px; padding: var(--s-1);
+  background: var(--surface-1, var(--panel)); border: 1px solid var(--line, var(--border)); border-radius: 12px; box-shadow: var(--shadow-2);
 }
 .profile-menu .pop-item { display: flex; align-items: center; gap: var(--s-25); min-height: 44px; text-align: left; }
 .profile-menu .pop-item svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
-.profile-menu .pop-item[aria-checked="true"] { background: var(--panel-2); color: var(--accent); }
+.profile-menu .pop-item[aria-checked="true"] { background: var(--accent-soft, var(--panel-2)); color: var(--accent-text, var(--accent)); }
 .profile-menu .nm-text { display: grid; min-width: 0; line-height: 1.3; }
 .profile-menu .nm-text .muted { white-space: normal; }
 
@@ -97,31 +98,31 @@ html[data-level="simple"] [data-expert] { display: none !important; }
   background: var(--accent); pointer-events: none;
 }
 .day-tools-pop {
-  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; min-width: 220px; display: grid; gap: 2px;
-  padding: var(--s-15); background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-2);
+  position: fixed; top: calc(var(--safe-t, 0px) + var(--titlebar, 0px) + var(--v4-strip-h, 42px) + 6px); right: var(--s-3); z-index: 65; min-width: 224px; display: grid; gap: 2px;
+  padding: var(--s-15); background: var(--surface-1, var(--panel)); border: 1px solid var(--line, var(--border)); border-radius: 12px; box-shadow: var(--shadow-2);
 }
 .day-tools-pop .v4-icon {
   width: 100%; height: auto; min-height: 36px; justify-content: flex-start; gap: var(--s-2); padding: var(--s-15) var(--s-25);
   border-radius: 8px; font-size: 13px; color: var(--text);
 }
-.day-tools-pop .v4-icon:hover, .day-tools-pop .v4-icon:focus-visible { background: var(--panel-2); }
+.day-tools-pop .v4-icon:hover, .day-tools-pop .v4-icon:focus-visible { background: var(--surface-2, var(--panel-2)); }
 .day-tools-pop .day-count { margin-left: auto; position: static; }
 
 /* ---------- UI Overhaul Phase 3: Workspace hub switcher & Live Activity tray ---------- */
 .ws-switcher {
-  display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border);
-  border-radius: var(--r-pill, 999px); background: var(--panel); margin-inline: auto var(--s-2);
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line, var(--border));
+  border-radius: var(--r-pill, 999px); background: var(--surface-2, var(--panel-2)); margin-inline: auto var(--s-2);
 }
 .ws-sw-btn {
-  border: 0; background: transparent; color: var(--muted); border-radius: var(--r-pill, 999px);
+  border: 0; background: transparent; color: var(--text-2, var(--muted)); border-radius: var(--r-pill, 999px);
   padding: var(--s-1) var(--s-25); font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
 }
-.ws-sw-btn:hover, .ws-sw-btn:focus-visible { color: var(--text); background: var(--panel-2); }
-.ws-sw-btn[aria-current="page"] { background: var(--panel-2); color: var(--text); font-weight: 600; }
+.ws-sw-btn:hover, .ws-sw-btn:focus-visible { color: var(--text-1, var(--text)); background: var(--surface-3, var(--panel)); }
+.ws-sw-btn[aria-current="page"] { background: var(--surface-1, var(--panel)); color: var(--text-1, var(--text)); font-weight: 600; box-shadow: var(--elev-1); }
 .activity-wrap { position: relative; display: inline-flex; align-items: center; }
 .activity-pop {
-  position: absolute; top: calc(100% + 6px); right: 0; z-index: 65; width: min(340px, calc(100vw - 24px));
-  padding: var(--s-25); background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  position: fixed; top: calc(var(--safe-t, 0px) + var(--titlebar, 0px) + var(--v4-strip-h, 42px) + 6px); right: var(--s-3); z-index: 65; width: min(340px, calc(100vw - 16px));
+  padding: var(--s-25); background: var(--surface-1, var(--panel)); border: 1px solid var(--line, var(--border)); border-radius: 12px;
   box-shadow: var(--shadow-2); display: grid; gap: var(--s-2);
 }
 .act-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
@@ -136,6 +137,13 @@ html[data-level="simple"] [data-expert] { display: none !important; }
 .act-row-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 720px) {
   .ws-switcher { max-width: 100%; overflow-x: auto; margin-inline: 0; }
+}
+
+/* ---------- UI Overhaul Phase 4: Contextual inline actions & smart nudges ---------- */
+.ws-ctx-btn { white-space: nowrap; }
+.ctx-nudge {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-15);
+  margin-top: var(--s-2); padding-top: var(--s-2); border-top: 1px solid var(--border);
 }
 
 @media (pointer: coarse) {

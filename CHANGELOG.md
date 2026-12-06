@@ -5,6 +5,16 @@ Format: newest first. Semantic versions since 1.0.0 (before that `0.<phase>.<pat
 
 ## Unreleased
 
+## 4.3.0 (2026-12-06): UI polish, open budgets & uninterrupted long jobs
+- New: Contextual workspace shortcuts put Project defaults in the Projects header, GPU host in Audio & Video, Model & thinking in Chat, and a 1-click Run model checkup nudge in the Chat context sheet when 2+ models are configured.
+- Improved: Coding and chat turn budgets are now wide open by default (`coding.on: false`, `chat.on: false`) and only enforced when you turn them on in Settings; raised open step ceilings (`MAX_STEPS` 60, `MAX_STEPS_CODING` 250, `HARD_STEP_CAP` 500) and removed default dollar caps on Keep-Going goals and loops (`usd: 0`, `dailyUsd: 0`).
+- Improved: Automatic context compression now runs mid-turn during long multi-step sessions and triggers on step message volume (`>= 24` messages) as well as user turns, keeping long autonomous jobs running smoothly without stalling.
+- Fixed: Top bar Day tools (`#day-tools-pop`) and Activity (`#activity-pop`) popovers are now fixed viewport-clamped popovers outside `#v4-strip` so they are never clipped by `overflow: hidden`; Activity now has its own bell icon.
+- Fixed: "What's next" (`#next-pop`) is now centered cleanly beneath the top bar with proper elevation in both Light and Dark modes.
+- Improved: Top bar subscription quota meters now show active meters clearly while collapsing quiet / 0-used plans into one compact summary pill, with sharper Light/Dark ring track contrast and a clean single-pill view below 1100px.
+- Fixed: Left sidebar footer now stays on one tidy row with `#profile-menu` anchored above `.side-level-row`, active sidebar accent bars stay visible while scrolling, Settings Home uses CSS Grid so collapsible categories expand in place, and workspace hub switchers (`.ws-switcher`) have crisp Light/Dark contrast.
+- Improved: Reordered Dockerfile layers so `ARG SARA_VERSION` / `LABEL`, `package.json`, `src/` and `web/` come after `apt-get` and the 39 static `store/plugins/*` layers, preserving container build cache across releases.
+
 ## 4.2.1 (2026-12-06): Faster, smaller pre-update backups
 - Fixed: `sara update` now runs a fast pre-update backup (`--no-workspaces` + fast gzip level 1), skips walking `workspaces/` when excluded, skips rebuildable per-MCP caches (`mcp/<name>/.cache`, `.npm`, `node_modules`, `.venv`), and cleans up abandoned `.tar.gz.partial` files older than an hour so updates no longer time out.
 

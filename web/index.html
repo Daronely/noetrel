@@ -256,27 +256,27 @@
       <button id="day-focus-chip" class="v4-chip day-focus-chip" type="button" hidden title="Your focus block: add time, stop it, or say what got done"><i class="ic" data-icon="target"></i><span id="day-focus-left" class="day-focus-left"></span></button>
       <div class="day-tools-wrap">
         <button id="day-tools-btn" class="v4-icon day-tools-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="day-tools-pop" title="Day tools: quick capture, focus, do not disturb and what’s next" aria-label="Day tools"><i class="ic" data-icon="compass"></i><i id="day-tools-dot" class="day-tools-dot" hidden></i></button>
-        <div id="day-tools-pop" class="day-tools-pop" role="menu" aria-label="Day tools" hidden>
-          <button id="day-capture-btn" class="v4-icon day-capture-btn" type="button" role="menuitem" title="Capture a thought (Alt+Q)" aria-label="Capture a thought"><i class="ic" data-icon="note"></i><span>Capture a thought</span><span id="day-capture-count" class="day-count" hidden></span></button>
-          <button id="day-focus-btn" class="v4-icon" type="button" role="menuitem" title="Start a focus block" aria-label="Start a focus block"><i class="ic" data-icon="target"></i><span>Start a focus block</span></button>
-          <button id="day-dnd-btn" class="v4-icon day-dnd-btn" type="button" role="menuitem" aria-pressed="false" title="Do not disturb" aria-label="Do not disturb"><i class="ic" data-icon="moon"></i><span>Do not disturb</span></button>
-          <button id="next-btn" class="v4-icon next-btn" type="button" role="menuitem" aria-controls="next-pop" aria-expanded="false" title="What’s next: the one most useful thing to do now" aria-label="What’s next"><i class="ic" data-icon="compass"></i><span>What’s next</span></button>
-        </div>
       </div>
       <!-- T131 (web/quota.js): what is left of each signed-in subscription; empty and hidden when none reports. -->
       <div id="quota-meters" class="qm-strip" role="group" aria-label="What is left of your subscriptions" hidden></div>
       <!-- UI Overhaul Phase 3: Live Activity & Approvals tray (web/activity-tray.js). -->
       <div class="activity-wrap" data-owner-only>
-        <button id="activity-btn" class="v4-icon activity-btn" type="button" data-owner-only aria-haspopup="dialog" aria-expanded="false" aria-controls="activity-pop" title="Activity and approvals: waiting cards and running jobs" aria-label="Activity and approvals"><i class="ic" data-icon="moon"></i><span id="activity-count" class="day-count" hidden></span></button>
-        <div id="activity-pop" class="activity-pop" role="dialog" aria-label="Activity and approvals" hidden>
-          <div class="act-head"><strong>Activity and approvals</strong><button id="activity-open-runs" type="button" class="linkish small">Open Runs and approvals</button></div>
-          <div id="activity-body" class="act-body"></div>
-        </div>
+        <button id="activity-btn" class="v4-icon activity-btn" type="button" data-owner-only aria-haspopup="dialog" aria-expanded="false" aria-controls="activity-pop" title="Activity and approvals: waiting cards and running jobs" aria-label="Activity and approvals"><i class="ic" data-icon="bell"></i><span id="activity-count" class="day-count" hidden></span></button>
       </div>
       <button id="v4-cmd" class="v4-cmd" type="button" title="Jump to any page, setting, chat or project, or ask her (Ctrl+K)"><i class="ic" data-icon="search"></i><span class="v4-cmd-text">Ask or do anything…</span><kbd>Ctrl K</kbd></button>
       <button id="v4-glance-btn" class="v4-icon" type="button" aria-controls="v4-glance" aria-pressed="false" title="At a glance: spend, workers, memory and today" aria-label="At a glance"><i class="ic" data-icon="panel"></i></button>
       <button id="v4-settings" class="v4-icon" type="button" title="Settings (Ctrl+,)" aria-label="Settings"><i class="ic" data-icon="settings"></i></button>
     </header>
+    <div id="day-tools-pop" class="day-tools-pop" role="menu" aria-label="Day tools" hidden>
+      <button id="day-capture-btn" class="v4-icon day-capture-btn" type="button" role="menuitem" title="Capture a thought (Alt+Q)" aria-label="Capture a thought"><i class="ic" data-icon="note"></i><span>Capture a thought</span><span id="day-capture-count" class="day-count" hidden></span></button>
+      <button id="day-focus-btn" class="v4-icon" type="button" role="menuitem" title="Start a focus block" aria-label="Start a focus block"><i class="ic" data-icon="target"></i><span>Start a focus block</span></button>
+      <button id="day-dnd-btn" class="v4-icon day-dnd-btn" type="button" role="menuitem" aria-pressed="false" title="Do not disturb" aria-label="Do not disturb"><i class="ic" data-icon="moon"></i><span>Do not disturb</span></button>
+      <button id="next-btn" class="v4-icon next-btn" type="button" role="menuitem" aria-controls="next-pop" aria-expanded="false" title="What’s next: the one most useful thing to do now" aria-label="What’s next"><i class="ic" data-icon="compass"></i><span>What’s next</span></button>
+    </div>
+    <div id="activity-pop" class="activity-pop" role="dialog" aria-label="Activity and approvals" hidden>
+      <div class="act-head"><strong>Activity and approvals</strong><button id="activity-open-runs" type="button" class="linkish small">Open Runs and approvals</button></div>
+      <div id="activity-body" class="act-body"></div>
+    </div>
     <div id="quota-pop" class="qm-pop" role="dialog" aria-label="What is left of your subscriptions" hidden></div>
     <div id="next-pop" class="next-pop" role="dialog" aria-label="What’s next" hidden></div>
     <div id="other-note" class="other-note" role="status" hidden><span id="other-note-text"></span> <button id="other-note-go" type="button" class="small"></button> <button id="other-note-x" type="button" class="ghost small" aria-label="Dismiss"><i class="ic" data-icon="close"></i></button></div>
@@ -365,12 +365,12 @@
         <div class="side-level-row">
           <button id="level-btn" type="button" class="side-level" aria-pressed="false" title="Simple shows the everyday places; Expert shows everything, with the developer places. Click to switch."><i class="ic" data-icon="sliders"></i><span id="level-word">Simple view</span></button>
           <button id="profile-btn" type="button" class="side-level profile-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu" aria-pressed="false" title="Workspace layout: switch between Personal, Creator Studio, Builder or Everything"><i class="ic" data-icon="sparkle"></i><span id="profile-word">Layout</span></button>
-        </div>
-        <div id="profile-menu" class="profile-menu" role="menu" aria-label="Workspace layout" hidden>
-          <button type="button" role="menuitemradio" class="pop-item" data-profile="personal" aria-checked="false"><i class="ic" data-icon="heart"></i><span class="nm-text"><strong>Personal</strong><span class="muted small">Everyday chat, Today, calendar, memory and moments</span></span></button>
-          <button type="button" role="menuitemradio" class="pop-item" data-profile="creator" aria-checked="false"><i class="ic" data-icon="image"></i><span class="nm-text"><strong>Creator Studio</strong><span class="muted small">Image studio, audio and video, create, library and projects</span></span></button>
-          <button type="button" role="menuitemradio" class="pop-item" data-profile="builder" aria-checked="false"><i class="ic" data-icon="project"></i><span class="nm-text"><strong>Builder</strong><span class="muted small">Projects, board, work desk, runs, library and add-ons</span></span></button>
-          <button type="button" role="menuitemradio" class="pop-item" data-profile="all" aria-checked="false"><i class="ic" data-icon="more"></i><span class="nm-text"><strong>Everything</strong><span class="muted small">Full navigation with studios, work desk and developer tools</span></span></button>
+          <div id="profile-menu" class="profile-menu" role="menu" aria-label="Workspace layout" hidden>
+            <button type="button" role="menuitemradio" class="pop-item" data-profile="personal" aria-checked="false"><i class="ic" data-icon="heart"></i><span class="nm-text"><strong>Personal</strong><span class="muted small">Everyday chat, Today, calendar, memory and moments</span></span></button>
+            <button type="button" role="menuitemradio" class="pop-item" data-profile="creator" aria-checked="false"><i class="ic" data-icon="image"></i><span class="nm-text"><strong>Creator Studio</strong><span class="muted small">Image studio, audio and video, create, library and projects</span></span></button>
+            <button type="button" role="menuitemradio" class="pop-item" data-profile="builder" aria-checked="false"><i class="ic" data-icon="project"></i><span class="nm-text"><strong>Builder</strong><span class="muted small">Projects, board, work desk, runs, library and add-ons</span></span></button>
+            <button type="button" role="menuitemradio" class="pop-item" data-profile="all" aria-checked="false"><i class="ic" data-icon="more"></i><span class="nm-text"><strong>Everything</strong><span class="muted small">Full navigation with studios, work desk and developer tools</span></span></button>
+          </div>
         </div>
         <div class="side-foot-row">
           <button id="open-sara" type="button" title="Her page: her day, mood, character (Alt+H)"><img class="side-face avatar" src="/sara-avatar.jpg" alt=""><span class="v4-orb side-orb" data-orb-size="28"></span><span class="side-her">Sara</span></button>
@@ -407,12 +407,17 @@
               <button id="ctx-tidy" class="ghost small" type="button">Tidy this chat</button>
               <button id="ctx-new" class="ghost small" type="button">New session</button>
             </div>
+            <div id="ctx-checkup-nudge" class="ctx-nudge" data-owner-only hidden>
+              <span class="muted small">Compare how your models answer your real tasks.</span>
+              <button id="ctx-checkup-go" class="linkish small" type="button" data-ctx-settings="models-mytests">Run model checkup</button>
+            </div>
             <p id="ctx-tidy-note" class="muted small" role="status"></p>
           </div>
         </div>
         <button id="head-more" class="ghost icon head-more" type="button" aria-label="This conversation: settings, voice and server" aria-expanded="false" aria-controls="head-chips">⋯</button>
         <div id="head-chips" class="head-chips">
           <button id="conv-settings-btn" class="ghost small" type="button" title="Settings for this chat: mode, workspace, privacy, thinking and project"><i class="ic" data-icon="settings"></i><span id="conv-summary">…</span></button>
+          <button id="chat-model-btn" class="ghost small ws-ctx-btn" type="button" data-ctx-settings="models-default" title="Default model and thinking level"><i class="ic" data-icon="sliders"></i><span>Model</span></button>
           <button id="speak-toggle" class="ghost small icon" type="button" title="Read her replies aloud" aria-pressed="false" hidden><i class="ic" data-icon="speaker"></i></button>
           <button id="cnt-phone" class="ghost small icon" type="button" title="Continue on my phone" aria-label="Continue on my phone" hidden><i class="ic" data-icon="handoff"></i></button>
           <button id="server-btn" class="server-btn" type="button" title="Which server this app shows. Switch to another one" hidden><i class="ic" data-icon="switch"></i><span id="server-btn-name">Sara</span><span id="server-btn-count" class="srv-count" hidden></span></button>
@@ -2315,7 +2320,7 @@
   </main>
   <!-- T212 E (docs/AUDIO_VIDEO.md): Audio and video (web/av-studio.js). Short videos, tutorials, music, voice, two voices. -->
   <main id="av" class="workspace-page" aria-labelledby="av-title" hidden>
-    <header class="is-header"><button id="av-back" class="ghost small" type="button">Back</button><span class="is-brand" data-raw translate="no">Noetrel</span><nav class="ws-switcher" aria-label="Studio switcher"><button type="button" class="ws-sw-btn" data-ws-switch="images">Images</button><button type="button" class="ws-sw-btn" data-ws-switch="av" aria-current="page">Audio and video</button><button type="button" class="ws-sw-btn" data-ws-switch="create">Create</button></nav><button id="av-preview-jump" class="ghost small" type="button" hidden>Preview</button></header>
+    <header class="is-header"><button id="av-back" class="ghost small" type="button">Back</button><span class="is-brand" data-raw translate="no">Noetrel</span><nav class="ws-switcher" aria-label="Studio switcher"><button type="button" class="ws-sw-btn" data-ws-switch="images">Images</button><button type="button" class="ws-sw-btn" data-ws-switch="av" aria-current="page">Audio and video</button><button type="button" class="ws-sw-btn" data-ws-switch="create">Create</button></nav><button id="av-gpu-btn" class="ghost small ws-ctx-btn" type="button" data-owner-only data-ctx-settings="models-gpu">GPU host</button><button id="av-preview-jump" class="ghost small" type="button" hidden>Preview</button></header>
     <div class="workspace-content av">
       <h1 id="av-title" tabindex="-1">Audio and video</h1>
       <div id="av-tabs" class="cr-tabs" role="tablist" aria-label="Audio and video">
@@ -3457,7 +3462,7 @@
   </dialog>
 
   <main id="project-page" class="workspace-page" aria-labelledby="pp-title" hidden>
-    <header class="is-header"><button id="pp-back" type="button" class="ghost small">Back</button></header>
+    <header class="is-header"><button id="pp-back" type="button" class="ghost small">Back</button><button id="pp-defaults-btn" type="button" class="ghost small ws-ctx-btn" data-owner-only data-ctx-settings="pj-defaults">Project defaults</button></header>
     <div class="settings-body project-page">
       <!-- T209 E: a compact header (web/project-tabs.js): name, kind, health, the main action and Share. -->
       <div class="pp-head">

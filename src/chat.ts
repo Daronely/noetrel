@@ -548,8 +548,8 @@ export type ChatEvent =
   | { type: 'slow'; trouble: import('./trouble.ts').Trouble };
 
 export const HISTORY_LIMIT = 60;
-export const MAX_STEPS = 25;
-export const MAX_STEPS_CODING = 80;
+export const MAX_STEPS = 60;
+export const MAX_STEPS_CODING = 250;
 export const TOOL_RESULT_LIMIT = 40_000;
 export const UI_OUTPUT_LIMIT = 4_000;
 /** 3.0.3: a step whose approval card nobody answered in time (the broker's wait ran out). */
@@ -3126,6 +3126,15 @@ async function* runTurnInner(app: AppContext, conversationId: string, userText: 
     ({ tools, toolsBeforePause, crisisSteer, innerState } = steerState);
     const bySkill = yield* skillModelStep(app, conv, skillTurn, turnSkills, { provider, model, chain, ci });
     if (bySkill) ({ provider, model, chain, ci } = bySkill);
+    // 4.3.0: mid-turn automatic compression for long multi-step sessions so context compacts seamlessly without stopping.
+    if (step > 0 && !opts.group && !opts.outside && !external && !opts.externalApp && !opts.replay && !opts.recorder && !opts.clientHistory && !conv.partner) {
+      const f = await autoFold(app, conv, opts.persist?.kind === 'goal' ? 'goal' : 'auto');
+      if (f) {
+        cx.activeFold = foldFor(app, conv);
+        cx.foldStamp = store.changeStamp();
+        yield { type: 'notice', kind: 'compact', text: `✂ ${f.folded} earlier messages tidied`, key: '✂ {n} earlier messages tidied', params: { n: f.folded } };
+      }
+    }
     // C1: her instructions for this step (stepSystem in src/turn-context.ts); T174: sized to a small context.
     const sysIn: StepSystemInput = { s, now, safetyNotes, tools, turnTools, workNow, projectText, recipesText, skillsCatalog, injection: cx.injection, peopleText, memCfg, lastTime, recalled, libraryText, innerState, gapHours, peopleGate, appSafe, nudge, adultOn, pickupNote, mentionText, text, replaySystem, model };
     const system = promptFit && ci === 0 ? fitSmallPrompt((offered) => stepSystem(app, conv, opts, { ...sysIn, tools: offered }), turnTools, tools, promptFit, text, conv.mode === 'coding' || isWorkChannel(conv.channel)).system : stepSystem(app, conv, opts, sysIn);

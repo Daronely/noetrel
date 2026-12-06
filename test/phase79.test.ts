@@ -250,7 +250,7 @@ test('Continue with N more: explicit, exactly that amount, recorded on the reply
   assert.equal(got.chat.on, false);
   await api('/api/budgets', 'PUT', { coding: { steps: 9999, usd: 0.5 }, onLimit: 'ask', quick: false });
   const put = await (await api('/api/budgets')).json();
-  assert.equal(put.coding.steps, 200, 'clamped to the hard cap');
+  assert.equal(put.coding.steps, 500, 'clamped to the hard cap');
   assert.equal(put.coding.usd, 0.5);
   assert.equal(put.onLimit, 'ask');
   assert.equal(put.quick, false);
@@ -276,7 +276,7 @@ test('jobs and team tasks keep their limits through the one Budget (same words, 
   // cleanMore: only positive amounts; nothing = no override.
   assert.equal(cleanMore({}), undefined);
   assert.equal(cleanMore({ tokens: -5, steps: 'x' }), undefined);
-  assert.deepEqual(cleanMore({ tokens: '50000', steps: 9999 }), { tokens: 50_000, steps: 200 });
+  assert.deepEqual(cleanMore({ tokens: '50000', steps: 9999 }), { tokens: 50_000, steps: 500 });
 });
 
 test('subscriptions: the $ line is not counted (and says so), tokens still are', async (t) => {
@@ -405,12 +405,13 @@ test('the budget never skips an approval or a safety check', async (t) => {
   assert.equal(lastReply(app, c4.id).content, 'Both parts done.');
 });
 
-test('off switch: coding budgets switched off → the old 80-step stop, no budget on the reply; everyday chats are off by default', async (t) => {
+test('off switch: coding budgets are wide open by default; everyday chats are off by default', async (t) => {
   const { app } = setup(t);
-  assert.equal(DEFAULT_TURN_BUDGETS.coding.on, true);
+  assert.equal(DEFAULT_TURN_BUDGETS.coding.on, false, '4.3.0: wide open by default until the user turns budgets on');
   assert.equal(DEFAULT_TURN_BUDGETS.coding.tokens, 200_000);
   assert.equal(DEFAULT_TURN_BUDGETS.coding.steps, 40);
   assert.equal(DEFAULT_TURN_BUDGETS.coding.usd, 0, 'no $ default (§7 #3)');
+  assert.equal(turnBudgetFor(turnBudgetSettings({}), 'coding'), undefined, 'coding: wide open by default');
   assert.equal(turnBudgetFor(turnBudgetSettings({}), 'chat'), undefined, 'everyday chats: off');
   app.settings.update({ turnBudgets: { coding: { on: false, tokens: 200_000, steps: 40, usd: 0, minutes: 0 } } });
   const conv = app.store.createConversation({ mode: 'coding' });

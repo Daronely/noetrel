@@ -57,7 +57,7 @@ export interface PersistSettings {
 export const GOAL_CHOICES = {
   rounds: [3, 5, 10, 20],
   minutes: [15, 30, 60, 120, 240],
-  tokens: TOKEN_CHOICES as readonly number[],
+  tokens: [0, ...TOKEN_CHOICES] as readonly number[],
   usd: USD_CHOICES as readonly number[],
   stuckAfter: [2, 3],
   checkMinutes: [2, 5, 10, 20, 30],
@@ -77,13 +77,13 @@ export const LOOP_CHOICES = {
 } as const;
 
 export const DEFAULT_PERSIST: PersistSettings = {
-  goals: { on: true, rounds: 5, minutes: 60, tokens: 1_000_000, usd: 0, stuckAfter: 2, checkMinutes: 10, reviewer: 'reviewing' },
-  loops: { on: true, minEvery: 5, defaultFor: 4, maxFor: 24, maxTicks: 48, tick: { tokens: 50_000, steps: 10 }, dailyTokens: 300_000, dailyUsd: 0.5, quiet: 'pause', stuckAfter: 6, failAfter: 2, maxActive: 3 },
+  goals: { on: true, rounds: 10, minutes: 120, tokens: 1_000_000, usd: 0, stuckAfter: 3, checkMinutes: 10, reviewer: 'reviewing' },
+  loops: { on: true, minEvery: 5, defaultFor: 4, maxFor: 24, maxTicks: 48, tick: { tokens: 100_000, steps: 20 }, dailyTokens: 1_000_000, dailyUsd: 0, quiet: 'pause', stuckAfter: 6, failAfter: 2, maxActive: 3 },
 };
 
 // Phase 128 PL2c (POLISH2.md N17, Q4): three presets instead of 16 raw numbers. *Normal* is exactly
-// DEFAULT_PERSIST, so nobody's limits change; every number is one of the offered choices. The on/off
-// switches, the reviewer model and At night are not part of a preset. Anything else shows as Custom.
+// DEFAULT_PERSIST; every number is one of the offered choices. The on/off switches, the reviewer
+// model and At night are not part of a preset. Anything else shows as Custom.
 type PresetNumbers = { goals: Omit<GoalSettings, 'on' | 'reviewer'>; loops: Omit<LoopSettings, 'on' | 'quiet'> };
 const numbersOf = (s: PersistSettings): PresetNumbers => {
   const { on: _g, reviewer: _r, ...goals } = s.goals;
@@ -100,7 +100,7 @@ export const PERSIST_PRESETS: Record<PresetId, PresetNumbers> = {
   normal: numbersOf(DEFAULT_PERSIST),
   long: {
     goals: { rounds: 20, minutes: 240, tokens: 2_000_000, usd: 0, stuckAfter: 3, checkMinutes: 30 },
-    loops: { minEvery: 5, defaultFor: 8, maxFor: 72, maxTicks: 96, tick: { tokens: 100_000, steps: 20 }, dailyTokens: 1_000_000, dailyUsd: 2, stuckAfter: 12, failAfter: 3, maxActive: 5 },
+    loops: { minEvery: 5, defaultFor: 8, maxFor: 72, maxTicks: 96, tick: { tokens: 100_000, steps: 20 }, dailyTokens: 3_000_000, dailyUsd: 0, stuckAfter: 12, failAfter: 3, maxActive: 5 },
   },
 };
 

@@ -24,7 +24,7 @@
 
 **Aggiornare:** su un server Linux `sudo noetrel update` (prima fa un backup e torna indietro se il server non risponde) · Docker: `sudo git pull && sudo docker compose up -d --build` · app per Windows e Mac: Impostazioni → Dati e salute → Aggiornamenti · Android: Google Play. [Come aggiornare](docs/INSTALL.md#upgrading).
 
-> **Stato:** 4.2.1, [Backup prima degli aggiornamenti più veloci e leggeri](https://github.com/farena-ai/noetrel/releases/tag/v4.2.1). Esclude le cache MCP ricreabili (.cache, .npm, node_modules, .venv) dai backup, esegue backup rapidi --no-workspaces con gzip livello 1 prima dell’aggiornamento e ripulisce i file .partial obsoleti. [Scopri le novità](#novità)
+> **Stato:** 4.3.0, [Rifinitura UI, budget aperti e lavori lunghi senza interruzioni](https://github.com/farena-ai/noetrel/releases/tag/v4.3.0). Corregge i popover tagliati nella barra superiore, centra Cosa c'è dopo, ripulisce gli indicatori di quota, rifinisce barra laterale, Impostazioni e contrasto chiaro/scuro, apre i budget per impostazione predefinita e attiva la compressione automatica durante le sessioni lunghe. [Vedi cosa è cambiato](#novita)
 >
 > Installer Windows: non firmato ([guida SmartScreen](docs/INSTALL.md)). Il processo di rilascio macOS richiede download firmati e autenticati da Apple; ogni build viene verificata separatamente. Android: [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone: [app web nella schermata Home](docs/PHONE.md).
 
@@ -167,6 +167,7 @@ Versioni recenti · 6 novembre 2026. [Registro completo](CHANGELOG.md) · [Tutti
 
 | Versione | Cosa cambia per te |
 |---|---|
+| **[4.3.0](https://github.com/farena-ai/noetrel/releases/tag/v4.3.0)** | **Rifinitura UI, budget aperti e lavori lunghi:** Popover della barra superiore corretti, Cosa c'è dopo centrato, indicatori di quota puliti, contrasto chiaro/scuro migliorato, budget aperti di default e compressione automatica a metà turno. |
 | **[4.2.1](https://github.com/farena-ai/noetrel/releases/tag/v4.2.1)** | **Backup prima degli aggiornamenti più veloci e leggeri** — Esclude le cache MCP ricreabili (.cache, .npm, node_modules, .venv) dai backup, esegue backup rapidi --no-workspaces con gzip livello 1 prima dell’aggiornamento e ripulisce i file .partial obsoleti. |
 | **[4.2.0](https://github.com/farena-ai/noetrel/releases/tag/v4.2.0)** | **Uno spazio più calmo e facile da navigare** — Impostazioni più pulite in vista Semplice con categorie comprimibili, profili di layout in un clic, menu compatto Strumenti del giorno, ricerca rapida su telefono, selettori tra spazi Studio/Lavoro e pannello Attività e approvazioni. |
 | **[4.1.0](https://github.com/farena-ai/noetrel/releases/tag/v4.1.0)** | **Spazi di lavoro più chiari** — Spazi dedicati a immagini, audio e video, progetti, lavoro e approvazioni. La chat e Oggi mostrano le attività in corso. |

@@ -69,10 +69,10 @@ const numbersOf = (s: Any) => ({ goals: { rounds: s.goals.rounds, minutes: s.goa
 test('128c.1 N17/Q4: Normal is exactly today’s defaults; every preset number is an offered choice', () => {
   assert.equal(V.startsWith('2.61') || satisfies(V, '>=2.61.2'), true);
   assert.deepEqual(PRESET_IDS, ['careful', 'normal', 'long']);
-  // The numbers 2.60 used (DEFAULT_PERSIST, PERSIST.md §3.3), written out so a change can't slip by.
+  // The numbers 4.3.0 uses (DEFAULT_PERSIST), written out so a change can't slip by.
   assert.deepEqual(PERSIST_PRESETS.normal, {
-    goals: { rounds: 5, minutes: 60, tokens: 1_000_000, usd: 0, stuckAfter: 2, checkMinutes: 10 },
-    loops: { minEvery: 5, defaultFor: 4, maxFor: 24, maxTicks: 48, tick: { tokens: 50_000, steps: 10 }, dailyTokens: 300_000, dailyUsd: 0.5, stuckAfter: 6, failAfter: 2, maxActive: 3 },
+    goals: { rounds: 10, minutes: 120, tokens: 1_000_000, usd: 0, stuckAfter: 3, checkMinutes: 10 },
+    loops: { minEvery: 5, defaultFor: 4, maxFor: 24, maxTicks: 48, tick: { tokens: 100_000, steps: 20 }, dailyTokens: 1_000_000, dailyUsd: 0, stuckAfter: 6, failAfter: 2, maxActive: 3 },
   });
   assert.deepEqual(PERSIST_PRESETS.normal, numbersOf(DEFAULT_PERSIST));
   for (const id of PRESET_IDS) {
@@ -92,8 +92,8 @@ test('128c.2 N17: each preset card says its exact numbers in words (rounds, minu
   const n = (v: number) => v.toLocaleString();
   const want: Record<string, { goal: string[]; repeats: string[] }> = {
     careful: { goal: ['3 rounds', '30 minutes', `${n(200_000)} tokens`, 'at most $0.25'], repeats: ['every 15 min', '1 at once', `${n(100_000)} tokens a day`, 'at most $0.1'] },
-    normal: { goal: ['5 rounds', 'an hour', `${n(1_000_000)} tokens`, 'no dollar cap'], repeats: ['every 5 min', '3 at once', `${n(300_000)} tokens a day`, 'at most $0.5'] },
-    long: { goal: ['20 rounds', '4 hours', `${n(2_000_000)} tokens`, 'no dollar cap'], repeats: ['every 5 min', '5 at once', `${n(1_000_000)} tokens a day`, 'at most $2'] },
+    normal: { goal: ['10 rounds', '2 hours', `${n(1_000_000)} tokens`, 'no dollar cap'], repeats: ['every 5 min', '3 at once', `${n(1_000_000)} tokens a day`, 'no dollar cap'] },
+    long: { goal: ['20 rounds', '4 hours', `${n(2_000_000)} tokens`, 'no dollar cap'], repeats: ['every 5 min', '5 at once', `${n(3_000_000)} tokens a day`, 'no dollar cap'] },
   };
   for (const [id, w] of Object.entries(want)) {
     const s = words(id);
@@ -105,7 +105,7 @@ test('128c.2 N17: each preset card says its exact numbers in words (rounds, minu
   assert.equal(presetsJs.timeWords(15), '15 minutes');
   // The page's own helper agrees with the server on which preset a set of numbers is.
   for (const id of PRESET_IDS) assert.equal(presetsJs.whichPreset(PERSIST_PRESETS, { ...(PERSIST_PRESETS as Any)[id], goals: { ...(PERSIST_PRESETS as Any)[id].goals, on: true, reviewer: 'quick' } }), id);
-  assert.equal(presetsJs.whichPreset(PERSIST_PRESETS, { ...PERSIST_PRESETS.normal, goals: { ...PERSIST_PRESETS.normal.goals, rounds: 10 } }), 'custom');
+  assert.equal(presetsJs.whichPreset(PERSIST_PRESETS, { ...PERSIST_PRESETS.normal, goals: { ...PERSIST_PRESETS.normal.goals, rounds: 5 } }), 'custom');
   for (const id of ['careful', 'normal', 'long', 'custom']) assert.ok(icons.ICONS[presetsJs.PRESET_ICON[id]], `${id} has a line icon`);
 });
 

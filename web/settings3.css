@@ -322,7 +322,11 @@
 :root:not([data-palette="classic"]) #settings .settings-nav-level .sng-icon { flex: none; width: 15px; height: 15px; color: var(--text-3); }
 :root:not([data-palette="classic"]) #settings .settings-nav-level .sng-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root:not([data-palette="classic"]) #settings .settings-nav-level .sng-count { color: var(--text-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
-:root:not([data-palette="classic"]) #settings details.sh-group { border: 1px solid var(--line); border-radius: var(--s3-radius); background: var(--surface-1); padding: 0; overflow: hidden; }
+:root:not([data-palette="classic"]) #settings .sh-grid { columns: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: var(--s-3); align-items: start; }
+:root:not([data-palette="classic"]) #settings .sh-quick { display: flex; flex-wrap: wrap; gap: var(--s-15); margin: 0 0 var(--s-4); }
+:root:not([data-palette="classic"]) #settings .sh-quick > button { background: var(--surface-1); border-color: var(--line); color: var(--text-1); box-shadow: var(--elev-1); border-radius: var(--r-pill, 999px); }
+:root:not([data-palette="classic"]) #settings .sh-quick > button:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--line) 45%, var(--text-3)); }
+:root:not([data-palette="classic"]) #settings details.sh-group { display: block; margin: 0; border: 1px solid var(--line); border-radius: var(--s3-radius); background: var(--surface-1); padding: 0; overflow: hidden; box-shadow: var(--elev-1); }
 :root:not([data-palette="classic"]) #settings details.sh-group > summary.sh-head { display: flex; align-items: center; gap: var(--s-25); padding: var(--s-35) var(--s-4); list-style: none; cursor: pointer; color: var(--text-1); font: 600 14px/1.3 var(--font-ui); }
 :root:not([data-palette="classic"]) #settings details.sh-group > summary.sh-head::-webkit-details-marker { display: none; }
 :root:not([data-palette="classic"]) #settings details.sh-group > summary.sh-head:hover { background: var(--surface-2); }
