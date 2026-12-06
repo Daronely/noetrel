@@ -24,7 +24,7 @@
 
 **Update:** on a Linux server `sudo noetrel update` (backs up first, rolls back if it doesn't answer) · Docker: `sudo git pull && sudo docker compose up -d --build` · Windows and Mac apps: Settings → Privacy & system → Updates · Android: Google Play. [Upgrading](docs/INSTALL.md#upgrading).
 
-> **Status:** 4.1.0, [A clearer place to work](https://github.com/farena-ai/noetrel/releases/tag/v4.1.0). Full workspaces for images, audio and video, projects, work and approvals. Chat and Today bring active work into view. [See what changed](#whats-new)
+> **Status:** 4.2.0, [A calmer, easier place to navigate](https://github.com/farena-ai/noetrel/releases/tag/v4.2.0). Calm Settings in Simple view with collapsible categories, one-click Workspace Layout profiles, a compact Day tools popover, phone Jump search, Studio/Work workspace switchers and a top-bar Activity and approvals tray. [See what changed](#whats-new)
 >
 > Windows installer: unsigned ([SmartScreen guidance](docs/INSTALL.md)). The macOS release process requires signed and notarized downloads; each build is qualified separately. Android: [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone: [home-screen web app](docs/PHONE.md).
 
@@ -164,6 +164,7 @@ Recent releases · 6 November 2026. [Full changelog](CHANGELOG.md) · [All downl
 
 | Release | What changed for you |
 |---|---|
+| **[4.2.0](https://github.com/farena-ai/noetrel/releases/tag/v4.2.0)** | **A calmer, easier place to navigate** — Calm Settings in Simple view with collapsible categories, one-click Workspace Layout profiles, a compact Day tools popover, phone Jump search, Studio/Work workspace switchers and a top-bar Activity and approvals tray. |
 | **[4.1.0](https://github.com/farena-ai/noetrel/releases/tag/v4.1.0)** | **A clearer place to work** — Full workspaces for images, audio and video, projects, work and approvals. Chat and Today bring active work into view. |
 | **[4.0.0](https://github.com/farena-ai/noetrel/releases/tag/v4.0.0)** | **Build, create and get things done** — Test-first loop, debugger, repo map, PR reviews, CI doctor, dependency care, databases, API workbench, profiling, deploys, security pass, language packs; image studio, characters, style training, video, music and voice on a connected GPU host (remote ComfyUI); inbox, meetings, social posts, websites, PDF forms, read-only money, learning, trips, Home Assistant; model chooser, overnight runs, project memory, phone approvals, offline fallback. No Mac app this release. |
 | **[3.80.0](https://github.com/farena-ai/noetrel/releases/tag/v3.80.0)** | **Developer tools that install** — Rust installs where /tmp cannot run programs, Tauri packages on AlmaLinux/Rocky/RHEL 8 (WebKitGTK 4.0 for Tauri 1), missing packages named, a stopped run says so, one retry after a partial install. |

@@ -6,8 +6,9 @@ import { foldText, rankElsewhere, rankPages, SETTINGS_KEYWORDS } from './setting
 import { howtoFor, showMe } from './howto.js';
 import { controlRecords, rankControls, rowOf } from './settings-find.js';
 import { slashCommands } from './slash.js';
-import { crumbsFor, homeModel } from './settings-home.js';
+import { crumbsFor, filterSettingsForLevel, homeModel, isExpertSetting } from './settings-home.js';
 import { cardify, paintToc } from './settings-look.js';
+import { getLevel, onLevel, setLevel } from './ui-level.js';
 
 const $ = (sel) => document.querySelector(sel);
 /** What app.js lends this module (el, isMember, openSearchPlace, pageLead, showSettingsTab). */
@@ -139,8 +140,10 @@ export function buildSettingsNav() {
   const nav = $('#settings-nav-list');
   const groups = new Map();
   const seen = new Set();
+  const level = typeof getLevel === 'function' ? getLevel() : 'expert';
   // One entry per page (a page listed twice once showed up twice at the end of the list).
-  const pages = settingsPages().sort((x, y) => order(x) - order(y));
+  const allPages = settingsPages().sort((x, y) => order(x) - order(y));
+  const pages = typeof filterSettingsForLevel === 'function' ? filterSettingsForLevel(allPages, level) : allPages;
   for (const sec of pages) {
     if (seen.has(sec.dataset.page)) continue;
     seen.add(sec.dataset.page);
@@ -148,7 +151,7 @@ export function buildSettingsNav() {
     if (ownEntry(sec)) groups.get(sec.dataset.group).push(sec);
   }
   // SETTINGS3: Apps and services leads Connections when any of its tiles is there for this person.
-  const tiles = pages.filter((p) => p.dataset.tile);
+  const tiles = allPages.filter((p) => p.dataset.tile);
   if (tiles.length) {
     const hub = { dataset: { page: SERVICES, title: 'Apps and services', group: tiles[0].dataset.group } };
     if (!groups.has(hub.dataset.group)) groups.set(hub.dataset.group, []);
@@ -164,6 +167,23 @@ export function buildSettingsNav() {
   home.dataset.page = 'home';
   home.append(lineIcon('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 'sng-icon'), el('span', '', t('Overview')));
   home.addEventListener('click', () => showSettingsTab('home', { focus: true }));
+  // UI Overhaul Phase 1: inline Simple / Expert toggle in the Settings rail when expert pages exist for this user.
+  const hiddenCount = allPages.filter((p) => ownEntry(p) && isExpertSetting(p.dataset.page)).length;
+  const levelBtn = hiddenCount
+    ? (() => {
+        const b = el('button', 'settings-nav-level');
+        b.id = 'settings-level-toggle';
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(level === 'expert'));
+        b.append(
+          lineIcon('M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6', 'sng-icon'),
+          el('span', 'sng-name', level === 'simple' ? t('Show all settings (Expert)') : t('Show everyday settings (Simple)')),
+          ...(level === 'simple' ? [el('span', 'sng-count', `+${hiddenCount}`)] : []),
+        );
+        b.addEventListener('click', () => void setLevel(getLevel() === 'expert' ? 'simple' : 'expert'));
+        return b;
+      })()
+    : null;
   nav.replaceChildren(
     home,
     ...[...groups].filter(([, secs]) => secs.length).sort(([x], [y]) => rank(x) - rank(y)).map(([g, secs], gi) => {
@@ -203,23 +223,32 @@ export function buildSettingsNav() {
       setGroupOpen(box, false, false);
       return box;
     }),
+    ...(levelBtn ? [levelBtn] : []),
   );
 }
 /**
  * V3 §2: the Settings home: every page under its group's name and one-line purpose. Drawn each time it
  * opens (the language, the member's pages and the demo's pages can change).
+ * UI Overhaul Phase 1: collapsible category cards + Simple/Expert filtering + common setup tasks.
  */
 export function buildSettingsHome() {
   const box = $('#settings-home');
   if (!box) return;
   const grid = el('div', 'sh-grid');
-  const visible = settingsPages();
+  const level = getLevel();
+  const allVisible = settingsPages();
+  const visible = filterSettingsForLevel(allVisible, level);
   for (const { group, desc, pages } of homeModel(visible, order)) {
-    const sec = el('section', 'sh-group');
+    const sec = el('details', 'sh-group');
     sec.dataset.group = group;
     const info = SETTINGS_GROUPS.find((x) => x.name === group);
-    const h = el('h3', 'sh-head');
-    h.append(lineIcon(info?.icon ?? 'M4 6h16M4 12h16M4 18h16', 'sh-icon'), el('span', '', t(group)));
+    const h = el('summary', 'sh-head');
+    h.append(
+      lineIcon(info?.icon ?? 'M4 6h16M4 12h16M4 18h16', 'sh-icon'),
+      el('span', 'sh-group-name', t(group)),
+      el('span', 'sh-count', String(pages.length)),
+      lineIcon('M9 6l6 6-6 6', 'sh-chev'),
+    );
     const list = el('ul', 'sh-list');
     for (const p of pages) {
       const b = el('button', 'sh-link');
@@ -237,15 +266,31 @@ export function buildSettingsHome() {
   }
   const quick = el('nav', 'sh-quick');
   quick.setAttribute('aria-label', t('Quick setup'));
-  for (const id of ['ab-mail', 'models-default', 'models-gpu', 'you-appearance']) {
-    const page = visible.find((item) => item.dataset.page === id);
+  for (const id of ['models-default', 'models-gpu', 'ab-mail', 'dh-devices', 'you-appearance', 'dh-safety']) {
+    const page = allVisible.find((item) => item.dataset.page === id);
     if (!page) continue;
     const button = el('button', 'ghost small', t(page.dataset.title));
     button.type = 'button';
     button.addEventListener('click', () => showSettingsTab(id, { focus: true }));
     quick.append(button);
   }
-  box.replaceChildren(el('p', 'sh-intro', t('Every page, by topic. Search finds any setting by its name, its tip or a word you would use.')), ...(quick.childElementCount ? [quick] : []), grid);
+  const hiddenCount = allVisible.filter((p) => ownEntry(p) && isExpertSetting(p.dataset.page)).length;
+  const hint = level === 'simple' && hiddenCount
+    ? (() => {
+        const p = el('p', 'sh-expert-hint muted small');
+        const btn = el('button', 'linkish small', t('Switch to Expert view'));
+        btn.type = 'button';
+        btn.addEventListener('click', () => void setLevel('expert'));
+        p.append(el('span', '', t('Looking for developer or admin settings?')), ' ', btn);
+        return p;
+      })()
+    : null;
+  box.replaceChildren(
+    el('p', 'sh-intro', t('Every page, by topic. Search finds any setting by its name, its tip or a word you would use.')),
+    ...(quick.childElementCount ? [quick] : []),
+    grid,
+    ...(hint ? [hint] : []),
+  );
 }
 /** The sections of a host page on screen (its merged pages), in SETTINGS_ORDER. */
 export const partsOf = (page) => (page ? [...document.querySelectorAll(`#settings .settings-page[data-host="${page.dataset.page}"]`)].filter((p) => !p.hidden).sort((x, y) => order(x) - order(y)) : []);
@@ -389,6 +434,16 @@ export function initSettingsNav(c) {
     if (parts.length) host.after(...parts);
   }
   SETTINGS_DOM_ORDER = [...document.querySelectorAll('#settings .settings-pages > .settings-page')];
+  // UI Overhaul Phase 1: keep the Settings rail and Home synced when Simple / Expert changes anywhere.
+  if (typeof onLevel === 'function') {
+    onLevel(() => {
+      if (!ctx) return;
+      buildSettingsNav();
+      if ($('#settings-home') && !$('#settings-home').hidden) buildSettingsHome();
+      const cur = localStorage.getItem('sara.settingsPage');
+      if (cur) openGroupOf(cur);
+    });
+  }
 }
 
 /**
@@ -448,12 +503,15 @@ export function paintSettingsResults(raw, { focus = false } = {}) {
   if ($('#settings-overview')) $('#settings-overview').hidden = true;
   if ($('#settings-services')) $('#settings-services').hidden = true;
   paintCrumbs(null);
+  const simple = typeof getLevel === 'function' && getLevel() === 'simple';
   const box = $('#settings-results');
   box.replaceChildren(...ranked.map((p) => {
     const a = el('a', 'settings-result');
     a.href = '/' + '#' + `view=settings:${p.dataset.page}`;
     a.dataset.result = p.dataset.page;
-    a.append(el('span', 'muted small', `${t(p.dataset.group)} › ${t(p.dataset.title)}`), el('strong', '', t(p.dataset.title)), el('span', 'muted small', t(ctx.help()[p.dataset.page]?.[0] ?? p.dataset.title)));
+    const title = el('strong', '', t(p.dataset.title));
+    if (simple && typeof isExpertSetting === 'function' && isExpertSetting(p.dataset.page)) title.append(' ', el('span', 's3-expert-badge', t('Expert')));
+    a.append(el('span', 'muted small', `${t(p.dataset.group)} › ${t(p.dataset.title)}`), title, el('span', 'muted small', t(ctx.help()[p.dataset.page]?.[0] ?? p.dataset.title)));
     a.addEventListener('click', (e) => {
       if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();

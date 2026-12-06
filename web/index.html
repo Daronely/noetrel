@@ -252,15 +252,27 @@
       <button id="v4-word" class="v4-word" type="button" title="Her page: her day, mood, character (Alt+H)"><span class="v4-orb" data-orb-size="18"></span><span class="v4-word-name">Sara</span></button>
       <div id="v4-chips" class="v4-chips" role="list" aria-label="Running now"></div>
       <span class="v4-grow"></span>
-      <!-- T207 C: Your day in the header (web/day-flow.js): the focus timer while one runs, quick capture (Alt+Q), focus, do not disturb. -->
+      <!-- T207 C / UI Overhaul Phase 2: focus timer stays visible when active; Capture, Focus, DND and What's next group inside Day tools. -->
       <button id="day-focus-chip" class="v4-chip day-focus-chip" type="button" hidden title="Your focus block: add time, stop it, or say what got done"><i class="ic" data-icon="target"></i><span id="day-focus-left" class="day-focus-left"></span></button>
-      <button id="day-capture-btn" class="v4-icon day-capture-btn" type="button" title="Capture a thought (Alt+Q)" aria-label="Capture a thought"><i class="ic" data-icon="note"></i><span id="day-capture-count" class="day-count" hidden></span></button>
-      <button id="day-focus-btn" class="v4-icon" type="button" title="Start a focus block" aria-label="Start a focus block"><i class="ic" data-icon="target"></i></button>
-      <button id="day-dnd-btn" class="v4-icon day-dnd-btn" type="button" aria-pressed="false" title="Do not disturb" aria-label="Do not disturb"><i class="ic" data-icon="moon"></i></button>
+      <div class="day-tools-wrap">
+        <button id="day-tools-btn" class="v4-icon day-tools-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="day-tools-pop" title="Day tools: quick capture, focus, do not disturb and what’s next" aria-label="Day tools"><i class="ic" data-icon="compass"></i><i id="day-tools-dot" class="day-tools-dot" hidden></i></button>
+        <div id="day-tools-pop" class="day-tools-pop" role="menu" aria-label="Day tools" hidden>
+          <button id="day-capture-btn" class="v4-icon day-capture-btn" type="button" role="menuitem" title="Capture a thought (Alt+Q)" aria-label="Capture a thought"><i class="ic" data-icon="note"></i><span>Capture a thought</span><span id="day-capture-count" class="day-count" hidden></span></button>
+          <button id="day-focus-btn" class="v4-icon" type="button" role="menuitem" title="Start a focus block" aria-label="Start a focus block"><i class="ic" data-icon="target"></i><span>Start a focus block</span></button>
+          <button id="day-dnd-btn" class="v4-icon day-dnd-btn" type="button" role="menuitem" aria-pressed="false" title="Do not disturb" aria-label="Do not disturb"><i class="ic" data-icon="moon"></i><span>Do not disturb</span></button>
+          <button id="next-btn" class="v4-icon next-btn" type="button" role="menuitem" aria-controls="next-pop" aria-expanded="false" title="What’s next: the one most useful thing to do now" aria-label="What’s next"><i class="ic" data-icon="compass"></i><span>What’s next</span></button>
+        </div>
+      </div>
       <!-- T131 (web/quota.js): what is left of each signed-in subscription; empty and hidden when none reports. -->
       <div id="quota-meters" class="qm-strip" role="group" aria-label="What is left of your subscriptions" hidden></div>
-      <!-- T207 (19): the one "what's next" button (web/whats-next.js) and its card. -->
-      <button id="next-btn" class="v4-icon next-btn" type="button" aria-controls="next-pop" aria-expanded="false" title="What’s next: the one most useful thing to do now" aria-label="What’s next"><i class="ic" data-icon="compass"></i></button>
+      <!-- UI Overhaul Phase 3: Live Activity & Approvals tray (web/activity-tray.js). -->
+      <div class="activity-wrap" data-owner-only>
+        <button id="activity-btn" class="v4-icon activity-btn" type="button" data-owner-only aria-haspopup="dialog" aria-expanded="false" aria-controls="activity-pop" title="Activity and approvals: waiting cards and running jobs" aria-label="Activity and approvals"><i class="ic" data-icon="moon"></i><span id="activity-count" class="day-count" hidden></span></button>
+        <div id="activity-pop" class="activity-pop" role="dialog" aria-label="Activity and approvals" hidden>
+          <div class="act-head"><strong>Activity and approvals</strong><button id="activity-open-runs" type="button" class="linkish small">Open Runs and approvals</button></div>
+          <div id="activity-body" class="act-body"></div>
+        </div>
+      </div>
       <button id="v4-cmd" class="v4-cmd" type="button" title="Jump to any page, setting, chat or project, or ask her (Ctrl+K)"><i class="ic" data-icon="search"></i><span class="v4-cmd-text">Ask or do anything…</span><kbd>Ctrl K</kbd></button>
       <button id="v4-glance-btn" class="v4-icon" type="button" aria-controls="v4-glance" aria-pressed="false" title="At a glance: spend, workers, memory and today" aria-label="At a glance"><i class="ic" data-icon="panel"></i></button>
       <button id="v4-settings" class="v4-icon" type="button" title="Settings (Ctrl+,)" aria-label="Settings"><i class="ic" data-icon="settings"></i></button>
@@ -349,9 +361,16 @@
           <p id="side-more-empty" class="muted small side-more-note" hidden>Everything is pinned to your sidebar.</p>
           <p class="muted small side-more-note">Use the pin to keep a place in your sidebar. Pins are saved on this device.</p>
         </div>
-        <!-- T209 D: Simple or Expert for the whole app (web/main-nav.js); its own row so her face keeps its room. -->
+        <!-- T209 D / UI Overhaul Phase 2: Simple or Expert + one-click Workspace Profiles (web/profiles.js). -->
         <div class="side-level-row">
           <button id="level-btn" type="button" class="side-level" aria-pressed="false" title="Simple shows the everyday places; Expert shows everything, with the developer places. Click to switch."><i class="ic" data-icon="sliders"></i><span id="level-word">Simple view</span></button>
+          <button id="profile-btn" type="button" class="side-level profile-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu" aria-pressed="false" title="Workspace layout: switch between Personal, Creator Studio, Builder or Everything"><i class="ic" data-icon="sparkle"></i><span id="profile-word">Layout</span></button>
+        </div>
+        <div id="profile-menu" class="profile-menu" role="menu" aria-label="Workspace layout" hidden>
+          <button type="button" role="menuitemradio" class="pop-item" data-profile="personal" aria-checked="false"><i class="ic" data-icon="heart"></i><span class="nm-text"><strong>Personal</strong><span class="muted small">Everyday chat, Today, calendar, memory and moments</span></span></button>
+          <button type="button" role="menuitemradio" class="pop-item" data-profile="creator" aria-checked="false"><i class="ic" data-icon="image"></i><span class="nm-text"><strong>Creator Studio</strong><span class="muted small">Image studio, audio and video, create, library and projects</span></span></button>
+          <button type="button" role="menuitemradio" class="pop-item" data-profile="builder" aria-checked="false"><i class="ic" data-icon="project"></i><span class="nm-text"><strong>Builder</strong><span class="muted small">Projects, board, work desk, runs, library and add-ons</span></span></button>
+          <button type="button" role="menuitemradio" class="pop-item" data-profile="all" aria-checked="false"><i class="ic" data-icon="more"></i><span class="nm-text"><strong>Everything</strong><span class="muted small">Full navigation with studios, work desk and developer tools</span></span></button>
         </div>
         <div class="side-foot-row">
           <button id="open-sara" type="button" title="Her page: her day, mood, character (Alt+H)"><img class="side-face avatar" src="/sara-avatar.jpg" alt=""><span class="v4-orb side-orb" data-orb-size="28"></span><span class="side-her">Sara</span></button>
@@ -838,6 +857,7 @@
       <button id="bb-chat" class="bb-btn" type="button" data-bb="chat"><i class="ic" data-icon="chat"></i><span>Chat</span></button>
       <button id="bb-today" class="bb-btn" type="button" data-bb="today"><i class="ic" data-icon="today"></i><span>Today</span></button>
       <button id="bb-planner" class="bb-btn" type="button" data-bb="planner"><i class="ic" data-icon="planner"></i><span>Planner</span></button>
+      <button id="bb-jump" class="bb-btn" type="button" data-bb="jump"><i class="ic" data-icon="search"></i><span>Jump</span></button>
       <button id="bb-more" class="bb-btn" type="button" data-bb="more" aria-controls="sidebar" aria-expanded="false"><i class="ic" data-icon="more"></i><span>More</span><i id="bb-dot" class="side-dot" hidden></i></button>
     </nav>
     <!-- Phase 75 (stage 2): her presence. A fold-away panel on the right on wide screens, an overlay
@@ -2081,6 +2101,11 @@
     <header class="is-header">
       <button id="is-back" type="button" class="ghost small">Back</button>
       <span class="is-brand" data-raw translate="no">Noetrel</span>
+      <nav class="ws-switcher" aria-label="Studio switcher">
+        <button type="button" class="ws-sw-btn" data-ws-switch="images" aria-current="page">Images</button>
+        <button type="button" class="ws-sw-btn" data-ws-switch="av">Audio and video</button>
+        <button type="button" class="ws-sw-btn" data-ws-switch="create">Create</button>
+      </nav>
       <button id="is-gpu-toggle" type="button" class="ghost small" aria-expanded="false" aria-controls="is-gpu" hidden>GPU host</button>
     </header>
     <div class="imgstudio">
@@ -2290,7 +2315,7 @@
   </main>
   <!-- T212 E (docs/AUDIO_VIDEO.md): Audio and video (web/av-studio.js). Short videos, tutorials, music, voice, two voices. -->
   <main id="av" class="workspace-page" aria-labelledby="av-title" hidden>
-    <header class="is-header"><button id="av-back" class="ghost small" type="button">Back</button><span class="is-brand" data-raw translate="no">Noetrel</span><button id="av-preview-jump" class="ghost small" type="button" hidden>Preview</button></header>
+    <header class="is-header"><button id="av-back" class="ghost small" type="button">Back</button><span class="is-brand" data-raw translate="no">Noetrel</span><nav class="ws-switcher" aria-label="Studio switcher"><button type="button" class="ws-sw-btn" data-ws-switch="images">Images</button><button type="button" class="ws-sw-btn" data-ws-switch="av" aria-current="page">Audio and video</button><button type="button" class="ws-sw-btn" data-ws-switch="create">Create</button></nav><button id="av-preview-jump" class="ghost small" type="button" hidden>Preview</button></header>
     <div class="workspace-content av">
       <h1 id="av-title" tabindex="-1">Audio and video</h1>
       <div id="av-tabs" class="cr-tabs" role="tablist" aria-label="Audio and video">
@@ -2471,7 +2496,7 @@
   </dialog>
   <!-- T212 F (docs/WORK_DESK.md): the Work desk (web/desk.js) -->
   <main id="desk" class="workspace-page" aria-labelledby="desk-title" hidden>
-    <header class="is-header"><button id="desk-back" type="button" class="ghost small">Back</button></header>
+    <header class="is-header"><button id="desk-back" type="button" class="ghost small">Back</button><nav class="ws-switcher" aria-label="Work switcher"><button type="button" class="ws-sw-btn" data-ws-switch="desk" aria-current="page">Work desk</button><button type="button" class="ws-sw-btn" data-ws-switch="runs">Runs and approvals</button><button type="button" class="ws-sw-btn" data-ws-switch="planner">Planner</button></nav></header>
     <div class="settings-body desk workspace-content">
       <h1 id="desk-title" tabindex="-1">Work desk</h1>
       <p class="muted small">Help with the everyday work: replies drafted in your voice, comparisons, spreadsheets, meeting agendas, social posts and support answers. Anything that goes out as you waits for your OK. Buying always stays your step.</p>
@@ -2488,7 +2513,7 @@
   </main>
   <!-- T212 K (docs/OVERNIGHT.md, docs/PHONE.md "Runs and approvals", web/runhub.js): cards to approve, builds, overnight runs and the morning report. Made for a phone too. -->
   <main id="runs" class="workspace-page" aria-labelledby="runs-title" hidden>
-    <header class="is-header"><button id="runs-back" type="button" class="ghost small">Back</button></header>
+    <header class="is-header"><button id="runs-back" type="button" class="ghost small">Back</button><nav class="ws-switcher" aria-label="Work switcher"><button type="button" class="ws-sw-btn" data-ws-switch="desk">Work desk</button><button type="button" class="ws-sw-btn" data-ws-switch="runs" aria-current="page">Runs and approvals</button><button type="button" class="ws-sw-btn" data-ws-switch="planner">Planner</button></nav></header>
     <div class="settings-body runs workspace-content">
       <h1 id="runs-title" tabindex="-1">Runs and approvals</h1>
       <p class="muted small">What waits for your OK, what is building, the overnight runs and the morning report. Open it on your phone, signed in, to approve a plain card from anywhere. Cards with a choice to make, computer use or spending are answered on your computer.</p>

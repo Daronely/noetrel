@@ -5,6 +5,15 @@ Format: newest first. Semantic versions since 1.0.0 (before that `0.<phase>.<pat
 
 ## Unreleased
 
+## 4.2.0 (2026-12-05): A calmer, easier place to navigate
+- New: Studio workspaces (Image Studio, Audio & Video) and Work workspaces (Work Desk, Runs & Approvals) now include header switchers to jump directly between related workspaces in one click.
+- New: Top bar Activity and approvals tray shows waiting approvals (with inline Allow / Don't buttons for safe approvals) and active jobs/GPU/overnight runs from one popover.
+- New: One-click Workspace Layout profiles (Personal, Creator Studio, Builder, Everything) in the sidebar footer and Ctrl K set sidebar pins and Simple/Expert view together without removing any feature.
+- Improved: Top bar Day tools (Quick capture, Focus, Do not disturb, What's next) now group into a compact Day tools popover with an active indicator dot, keeping the header calm.
+- Improved: The phone bottom bar now includes a Jump button for universal search (Ctrl K) and recognizes full-page workspaces (Image Studio, Audio & Video, Work Desk, Runs, Projects).
+- Improved: Simple view now hides developer, infrastructure and enterprise Settings pages from the Settings rail and Overview (cutting everyday rail entries by over half and hiding Projects & building until needed), while keeping every page searchable (with an Expert badge) and directly linkable.
+- Improved: Settings now includes an inline Simple / Expert toggle at the bottom of its rail and collapsible category cards on Settings Home alongside six quick setup links.
+
 ## 4.1.0 (2026-12-05): A clearer place to work
 - New: Image Studio has a large preview, recent pictures, shareable tabs and direct GPU setup on desktop and phones.
 - New: Audio and video opens as a workspace with shareable tabs, a preview of the latest finished media and GPU setup under the clip prompt.

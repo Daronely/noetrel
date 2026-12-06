@@ -3,6 +3,17 @@
 Noetrel (formerly called Sara) was built in phases, each one released, tested and documented before the next began. Every
 version's details are in the [changelog](../CHANGELOG.md).
 
+## Calm, unified UI in 4.2 – 4.5 (in progress)
+
+- **4.2 (Calm Settings):** Simple mode hides developer and infrastructure Settings pages by default
+  while keeping them searchable and one click away in Expert mode, with a task-first Settings home.
+- **4.3 (Focused navigation & mobile):** Hub-based left rail, quieter top bar, phone bottom
+  navigation bar across browser and mobile apps, and 1-click Workspace Profiles.
+- **4.4 (Unified workspaces & live activity):** Tabbed Studio and Work workspaces, full-page Today
+  and Library workspaces, and one Live Activity & Approvals tray.
+- **4.5 (Contextual controls & CSS cleanup):** In-place GPU, model, and project controls, smart
+  empty states, and consolidated stylesheet layers.
+
 ## A clearer place to work in 4.1
 
 Image Studio, Audio and video, Projects, Work Desk, and Runs have dedicated workspaces with

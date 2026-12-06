@@ -1,10 +1,12 @@
 # Settings
 
 Open Settings from the bottom of the sidebar. It starts on an overview: how Noetrel is doing, anything that needs
-you, a few quick switches, and every page under its group. Type in the search box (or press Ctrl K) to find
-a single setting by its name, its tip or a plain word ("dark mode", "dev log", "red team").
-The overview links directly to email and calendar, the default model, the GPU host and appearance
-when those pages are available to you.
+you, a few quick switches, quick setup links (default model, GPU host, email and calendar, devices, appearance,
+safety check-up), and collapsible category cards. In Simple view, developer, infrastructure and enterprise pages
+stay out of the rail until you switch to Expert view from the bottom of the Settings rail (or search for them
+directly — Settings search always finds every page, tagging Expert pages with an **Expert** badge). Type in the
+search box (or press Ctrl K) to find a single setting by its name, its tip or a plain word ("dark mode",
+"dev log", "red team").
 
 ## The groups
 

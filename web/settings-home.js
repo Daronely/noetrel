@@ -19,6 +19,31 @@ export const SETTINGS_GROUP_INFO = [
 ];
 
 /**
+ * UI Overhaul Phase 1 (docs/design/NOETREL_UI_PHASES.md): developer, infrastructure and enterprise
+ * Settings pages hidden from the rail and Overview in Simple view. They stay searchable (with an
+ * Expert badge) and directly openable via links, shortcuts and tours.
+ */
+export const EXPERT_SETTINGS_PAGES = new Set([
+  'her-work', 'her-companions',
+  'you-tickers', 'you-automations', 'you-details', 'you-upkeep', 'you-business',
+  'models-routes', 'models-local', 'models-offline', 'models-mytests', 'ab-budgets',
+  'co-computer',
+  'ab-plugins', 'ab-mcp', 'ab-tools',
+  'pj-defaults', 'ab-projects', 'ab-precise', 'pj-safety', 'ab-persist', 'ab-shipping', 'pj-devloop', 'ab-ssh',
+  'dh-data', 'her-import', 'dh-movein', 'dh-health', 'dh-quality', 'dh-recovery', 'dh-operations', 'dh-reports', 'dh-timeline',
+  'dh-policy', 'dh-audit', 'dh-retention', 'dh-trust', 'dh-usage-report', 'dh-shares',
+]);
+
+/** True when a Settings page is hidden in Simple view. */
+export const isExpertSetting = (pageId) => EXPERT_SETTINGS_PAGES.has(pageId);
+
+/** Filters a list of Settings page elements for the active UI level ('simple' | 'expert'). */
+export function filterSettingsForLevel(pages, level = 'expert') {
+  if (level !== 'simple') return pages;
+  return pages.filter((p) => !isExpertSetting(p.dataset.page));
+}
+
+/**
  * The home's sections: [{ group, desc, pages }] in group order; inside a group the pages keep
  * `orderOf` (the nav's order). `pages` are the Settings page elements (dataset.page/group/title).
  */

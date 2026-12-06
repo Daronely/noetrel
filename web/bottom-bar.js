@@ -33,9 +33,10 @@ let ctx = null;
 
 function place() {
   const open = [...document.querySelectorAll('dialog[open]')].filter((d) => d.id !== 'today');
+  const workspaceOpen = Boolean(document.querySelector('.workspace-page:not([hidden])'));
   return currentPlace({
     planner: open.some((d) => d.id === 'planner'),
-    otherWindow: open.some((d) => !d.matches('.ring, .lightbox, .cmdbar')),
+    otherWindow: workspaceOpen || open.some((d) => !d.matches('.ring, .lightbox, .cmdbar')),
     today: ctx.todayOpen(),
     drawer: $('#main')?.classList.contains('show-sidebar'),
   });
@@ -59,6 +60,11 @@ function sync() {
 
 /** Goes to a place from the bar (the action of one button). */
 async function go(where) {
+  if (where === 'jump') {
+    ctx.closeSidebar();
+    ctx.openCommandBar?.();
+    return sync();
+  }
   if (where === 'more') {
     if ($('#main').classList.contains('show-sidebar')) ctx.closeSidebar();
     // After this tap is done: the More list closes on any click outside it, this one included.
@@ -66,6 +72,7 @@ async function go(where) {
     return sync();
   }
   ctx.closeSidebar();
+  ctx.closeWorkspace?.();
   if (where === 'chat') ctx.closeToday();
   if (where === 'today') await ctx.openToday();
   if (where === 'planner') ctx.openPlanner();
@@ -115,8 +122,8 @@ export function initBottomBar(c) {
     },
     true,
   );
-  // Lit place: windows opening and closing, Today, the drawer.
-  new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+  // Lit place: windows and workspaces opening and closing, Today, the drawer.
+  new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open', 'hidden'] });
   new MutationObserver(sync).observe($('#main'), { attributes: true, attributeFilter: ['class'] });
   // The team's "working" dot shows on More too.
   const dot = $('#more-dot');

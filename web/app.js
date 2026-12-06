@@ -192,6 +192,8 @@ import { askAside, guardLine, initBusy, refreshPending, renderPending, sayingFol
 import { initNav, placeRail, relabelNav, setMore, setPlaceSources } from './nav.js';
 // T209 D: + New's menu and the Simple or Expert switch (web/main-nav.js, web/ui-level.js).
 import { initMainNav, relabelMainNav } from './main-nav.js';
+import { applyProfile, initPhase2Nav, relabelPhase2Nav, WORKSPACE_PROFILES } from './profiles.js';
+import { initPhase3Workspaces } from './activity-tray.js';
 import { getLevel as uiLevelNow, initLevel as initUiLevel, setLevel as setUiLevel } from './ui-level.js';
 import { initGetMore, initStore, loadGetMore, loadStorePrivacy } from './store.js';
 import { decorateCompanionRows, initPacks } from './packs.js';
@@ -1861,6 +1863,8 @@ const sidebarUI = initSidebar({ main: $('#main'), sidebar: $('#sidebar'), toggle
 initNav();
 // T209 D: + New's menu (Chat, Project, Group chat, Off the record, Never stored) and the Simple or Expert switch.
 initMainNav({ neverStored: () => void newConversation(null, true, true), closeMenus: () => closeMenus() });
+initPhase2Nav({ closeMenus: () => closeMenus() });
+initPhase3Workspaces({ closeMenus: () => closeMenus() });
 // T209 D: All places lists the Library's own places too; Projects lists every project (web/nav.js).
 setPlaceSources({
   extras: [
@@ -2041,6 +2045,9 @@ initCommandBar({
     // T209 D: Simple or Expert for the whole app.
     const expertNow = uiLevelNow() === 'expert';
     add('level', 'sliders', expertNow ? t('Switch to Simple') : t('Switch to Expert'), () => void setUiLevel(expertNow ? 'simple' : 'expert').catch(() => {}), '', t('simple expert beginner advanced developer places show everything'), () => ({ change: { from: expertNow ? t('Expert view') : t('Simple view'), to: expertNow ? t('Simple view') : t('Expert view') }, lines: [t('Simple shows the everyday places; Expert shows everything.')] }));
+    for (const pr of WORKSPACE_PROFILES) {
+      add(`profile:${pr.id}`, 'sparkle', t('Layout: {name}', { name: t(pr.name) }), () => void applyProfile(pr.id).catch(() => {}), '', t('workspace profile layout preset pins sidebar'), () => ({ lines: [t(pr.desc)] }));
+    }
     const light = document.documentElement.dataset.theme === 'light';
     add('theme', light ? 'moon' : 'sun', light ? t('Switch to Night') : t('Switch to Day'), () => {
       const sel = $('#ap-theme');
@@ -2272,6 +2279,8 @@ initBottomBar({
   },
   todayOpen,
   openPlanner: () => $('#open-planner').click(),
+  openCommandBar: () => openCommandBar(),
+  closeWorkspace: () => closeWorkspace(false),
   openMore: () => {
     sidebarUI.open();
     setMore(true);
@@ -10506,7 +10515,13 @@ function showSettingsHome(group = '', opts = {}) {
   $('.settings-actions').toggleAttribute('data-quiet', true);
   $('#settings').classList.add('page-open');
   $('.settings-pages').scrollTop = 0;
-  if (group) document.querySelector(`#settings-home .sh-group[data-group="${CSS.escape(group)}"]`)?.scrollIntoView({ block: 'start' });
+  if (group) {
+    const gEl = document.querySelector(`#settings-home .sh-group[data-group="${CSS.escape(group)}"]`);
+    if (gEl) {
+      if ('open' in gEl) gEl.open = true;
+      gEl.scrollIntoView({ block: 'start' });
+    }
+  }
   if (opts.focus) $('#settings-page-title').focus({ preventScroll: true });
 }
 
@@ -10753,6 +10768,7 @@ async function rerenderAfterLanguage() {
   renderConvSummary(); // UX 21: the chat header chip ("main folder")
   relabelNav();
   relabelMainNav();
+  relabelPhase2Nav();
   if ($('#today').open) await Promise.all([loadToday(), loadChecklist()]).catch(() => {});
   await loadConversations().catch(() => {}); // the list's group headings
   await initVoice().catch(() => {}); // call buttons and the live-call notes

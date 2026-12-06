@@ -314,3 +314,23 @@
   :root:not([data-palette="classic"]) #settings .wdt-pick .s3-tile-mark { width: 26px; height: 26px; font-size: 11px; }
   :root:not([data-palette="classic"]) #settings .wdt-pick-name { font-size: 13px; }
 }
+
+/* ---------- UI Overhaul Phase 1: Calm Settings rail toggle, collapsible home groups, Expert badge ---------- */
+:root:not([data-palette="classic"]) #settings .settings-nav-level { display: flex; align-items: center; gap: var(--s-25); width: 100%; min-height: 34px; margin: var(--s-3) 0 0; padding: var(--s-15) var(--s-25); border: 1px solid var(--line); border-radius: 8px; background: var(--surface-0); box-shadow: none; color: var(--text-2); font: 500 12.5px/1.2 var(--font-ui); text-align: left; cursor: pointer; }
+:root:not([data-palette="classic"]) #settings .settings-nav-level:hover { background: var(--surface-2); color: var(--text-1); }
+:root:not([data-palette="classic"]) #settings .settings-nav-level[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent-solid) 45%, var(--line)); color: var(--accent-text); }
+:root:not([data-palette="classic"]) #settings .settings-nav-level .sng-icon { flex: none; width: 15px; height: 15px; color: var(--text-3); }
+:root:not([data-palette="classic"]) #settings .settings-nav-level .sng-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:not([data-palette="classic"]) #settings .settings-nav-level .sng-count { color: var(--text-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+:root:not([data-palette="classic"]) #settings details.sh-group { border: 1px solid var(--line); border-radius: var(--s3-radius); background: var(--surface-1); padding: 0; overflow: hidden; }
+:root:not([data-palette="classic"]) #settings details.sh-group > summary.sh-head { display: flex; align-items: center; gap: var(--s-25); padding: var(--s-35) var(--s-4); list-style: none; cursor: pointer; color: var(--text-1); font: 600 14px/1.3 var(--font-ui); }
+:root:not([data-palette="classic"]) #settings details.sh-group > summary.sh-head::-webkit-details-marker { display: none; }
+:root:not([data-palette="classic"]) #settings details.sh-group > summary.sh-head:hover { background: var(--surface-2); }
+:root:not([data-palette="classic"]) #settings details.sh-group > summary.sh-head .sh-group-name { flex: 1; min-width: 0; }
+:root:not([data-palette="classic"]) #settings details.sh-group > summary.sh-head .sh-count { color: var(--text-3); font: 500 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+:root:not([data-palette="classic"]) #settings details.sh-group > summary.sh-head .sh-chev { width: 15px; height: 15px; color: var(--text-3); transition: transform var(--dur-1, 120ms) ease; }
+:root:not([data-palette="classic"]) #settings details.sh-group[open] > summary.sh-head .sh-chev { transform: rotate(90deg); }
+:root:not([data-palette="classic"]) #settings details.sh-group > .sh-desc { margin: 0; padding: 0 var(--s-4) var(--s-25); color: var(--text-3); font-size: 12.5px; }
+:root:not([data-palette="classic"]) #settings details.sh-group > .sh-list { padding: 0 var(--s-2) var(--s-25); border-top: 1px solid var(--hairline); }
+:root:not([data-palette="classic"]) #settings .sh-expert-hint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-15); margin: var(--s-4) 0 0; padding: var(--s-3) var(--s-4); border: 1px dashed var(--line); border-radius: var(--s3-radius); }
+:root:not([data-palette="classic"]) #settings .s3-expert-badge { display: inline-block; margin-left: var(--s-15); padding: 1px var(--s-15); border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--text-2); font: 500 11px/1.4 var(--font-ui); vertical-align: middle; }

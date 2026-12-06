@@ -24,7 +24,7 @@
 
 **Aggiornare:** su un server Linux `sudo noetrel update` (prima fa un backup e torna indietro se il server non risponde) · Docker: `sudo git pull && sudo docker compose up -d --build` · app per Windows e Mac: Impostazioni → Dati e salute → Aggiornamenti · Android: Google Play. [Come aggiornare](docs/INSTALL.md#upgrading).
 
-> **Stato:** 4.1.0, [Spazi di lavoro più chiari](https://github.com/farena-ai/noetrel/releases/tag/v4.1.0). Spazi dedicati a immagini, audio e video, progetti, lavoro e approvazioni. La chat e Oggi mostrano le attività in corso. [Scopri le novità](#novità)
+> **Stato:** 4.2.0, [Uno spazio più calmo e facile da navigare](https://github.com/farena-ai/noetrel/releases/tag/v4.2.0). Impostazioni più pulite in vista Semplice con categorie comprimibili, profili di layout in un clic, menu compatto Strumenti del giorno, ricerca rapida su telefono, selettori tra spazi Studio/Lavoro e pannello Attività e approvazioni. [Scopri le novità](#novità)
 >
 > Installer Windows: non firmato ([guida SmartScreen](docs/INSTALL.md)). Il processo di rilascio macOS richiede download firmati e autenticati da Apple; ogni build viene verificata separatamente. Android: [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone: [app web nella schermata Home](docs/PHONE.md).
 
@@ -167,6 +167,7 @@ Versioni recenti · 6 novembre 2026. [Registro completo](CHANGELOG.md) · [Tutti
 
 | Versione | Cosa cambia per te |
 |---|---|
+| **[4.2.0](https://github.com/farena-ai/noetrel/releases/tag/v4.2.0)** | **Uno spazio più calmo e facile da navigare** — Impostazioni più pulite in vista Semplice con categorie comprimibili, profili di layout in un clic, menu compatto Strumenti del giorno, ricerca rapida su telefono, selettori tra spazi Studio/Lavoro e pannello Attività e approvazioni. |
 | **[4.1.0](https://github.com/farena-ai/noetrel/releases/tag/v4.1.0)** | **Spazi di lavoro più chiari** — Spazi dedicati a immagini, audio e video, progetti, lavoro e approvazioni. La chat e Oggi mostrano le attività in corso. |
 | **[4.0.0](https://github.com/farena-ai/noetrel/releases/tag/v4.0.0)** | **Costruire, creare e portare a termine** — Ciclo con il test prima, debugger, mappa del repository, revisioni delle PR, dottore della CI, cura delle dipendenze, database, banco per le API, profilazione, deploy, controllo di sicurezza, pacchetti di linguaggi; studio di immagini, personaggi, addestramento di stile, video, musica e voce su un host GPU collegato (ComfyUI remoto); posta, riunioni, post, siti web, moduli PDF, denaro in sola lettura, apprendimento, viaggi, Home Assistant; scelta del modello, esecuzioni notturne, memoria per progetto, approvazioni dal telefono, riserva offline. Nessuna app per Mac in questa versione. |
 | **[3.80.0](https://github.com/farena-ai/noetrel/releases/tag/v3.80.0)** | **Strumenti di sviluppo che si installano** — Rust si installa dove /tmp non può eseguire programmi, pacchetti Tauri su AlmaLinux/Rocky/RHEL 8 (WebKitGTK 4.0 per Tauri 1), i pacchetti mancanti vengono nominati, un’esecuzione fermata lo dice, un nuovo tentativo dopo un’installazione parziale. |
