@@ -157,11 +157,12 @@ const FEATURE_BACKUP_SKIP = featureBackupSkip();
  * also holds overlay work folders that even their owner can't read, which made every backup fail.
  */
 // T209: her own Rust (rustup) and the .NET caches (deploy/install-devtools.sh) are reinstalled, never backed up.
-const HOME_REBUILDABLE = /^(\.local\/share\/containers|\.cache|\.npm|\.config\/containers|\.rustup|\.cargo|\.dotnet|\.nuget)$/;
+// Each MCP server also runs with its own HOME under mcp/<name> (holding rebuildable .npm, .cache, node_modules, etc.).
+const HOME_REBUILDABLE = /^(?:mcp\/[^/]+\/)?(\.local\/share\/containers|\.cache|\.npm|\.config\/containers|\.rustup|\.cargo|\.dotnet|\.nuget|node_modules|\.venv|venv|__pycache__)$/;
 /** Folders and files the service itself can't read were skipped (not hers: she could never read them either). */
 export const backupSkipped = { unreadable: [] as string[] };
 const cantRead = (err: unknown) => ['EACCES', 'EPERM'].includes((err as NodeJS.ErrnoException)?.code ?? '');
-function walk(root: string, dir: string, out: FileRef[], sideDbs?: Set<string>): void {
+function walk(root: string, dir: string, out: FileRef[], sideDbs?: Set<string>, includeWorkspaces = true): void {
   let names: string[];
   try {
     names = readdirSync(dir);
@@ -174,6 +175,7 @@ function walk(root: string, dir: string, out: FileRef[], sideDbs?: Set<string>):
     const full = join(dir, name);
     const rel = relative(root, full).split(sep).join('/');
     if (dir === root && (SKIP_TOP.has(name) || isRestoreLeftover(name))) continue;
+    if (!includeWorkspaces && (rel === 'workspaces' || rel.endsWith('/workspaces'))) continue;
     // Phase 31: other companions' databases are snapshotted safely below, like the main one.
     if (dir !== root && /^companions\/[^/]+\/sara\.db(-wal|-shm)?$/.test(rel)) continue;
     // T62: another companion's code snapshots (her own projects' undo copies) stay out, like the first's.
@@ -187,7 +189,7 @@ function walk(root: string, dir: string, out: FileRef[], sideDbs?: Set<string>):
     if (st.isDirectory()) {
       if (REBUILDABLE.has(name) && /(^|\/)workspaces\//.test(rel)) continue;
       if (HOME_REBUILDABLE.test(rel)) continue;
-      walk(root, full, out, sideDbs);
+      walk(root, full, out, sideDbs, includeWorkspaces);
     } else if (st.isFile()) {
       try {
         accessSync(full, fsConstants.R_OK);
@@ -211,13 +213,31 @@ function rawCopy(dbFile: string, rel: string, files: FileRef[]): void {
   }
 }
 
+/** Removes abandoned .tar.gz.partial files older than maxAgeMs in the backup folder. */
+export function pruneStalePartials(dir: string, maxAgeMs = 3_600_000, nowMs = Date.now()): number {
+  if (!existsSync(dir)) return 0;
+  let removed = 0;
+  for (const name of readdirSync(dir)) {
+    if (!name.endsWith('.tar.gz.partial')) continue;
+    const full = join(dir, name);
+    const st = statSync(full, { throwIfNoEntry: false });
+    if (st?.isFile() && nowMs - st.mtimeMs >= maxAgeMs) {
+      rmSync(full, { force: true });
+      removed++;
+    }
+  }
+  return removed;
+}
+
+const GZIP_OPTS = { level: 1 } as const;
+
 /** Creates a backup file; returns its manifest. The file holds keys: it is written mode 0600. */
 export function createBackup(dataDir: string, outFile: string, opts: { saraVersion?: string; includeWorkspaces?: boolean; now?: Date } = {}): BackupManifest {
   const includeWorkspaces = opts.includeWorkspaces ?? true;
   const refs: FileRef[] = [];
   const sideDbs = new Set<string>();
   backupSkipped.unreadable = [];
-  walk(dataDir, dataDir, refs, sideDbs);
+  walk(dataDir, dataDir, refs, sideDbs, includeWorkspaces);
   // Only how many and in which top folder (file names stay out of the log, like the worker's errors).
   if (backupSkipped.unreadable.length) console.warn(`Backup: skipped ${backupSkipped.unreadable.length} item(s) this service can't read (in ${[...new Set(backupSkipped.unreadable.map((p) => p.split('/')[0]))].join(', ')}).`);
   const files = refs.filter((e) => includeWorkspaces || !/(^|\/)workspaces\//.test(e.path));
@@ -286,6 +306,7 @@ export function createBackup(dataDir: string, outFile: string, opts: { saraVersi
   // Written one file at a time (each its own gzip member; a .tar.gz may hold several), so a big
   // data folder never has to fit in memory at once.
   mkdirSync(dirname(outFile), { recursive: true });
+  pruneStalePartials(dirname(outFile));
   // `sara backup <file>` makes an empty file for her to fill, in a folder she may not write to
   // (no temporary file there): write straight into it. Otherwise a temporary file, renamed at the end.
   const direct = existsSync(outFile) && statSync(outFile).isFile() && statSync(outFile).size === 0;
@@ -294,7 +315,7 @@ export function createBackup(dataDir: string, outFile: string, opts: { saraVersi
   const fd = openSync(tmp, 'w', 0o600);
   const sums: Record<string, string> = {};
   try {
-    writeSync(fd, gzipSync(tarEntry({ path: 'sara-backup.json', data: Buffer.from(JSON.stringify(manifest, null, 2)), mode: 0o600 }, mtime)));
+    writeSync(fd, gzipSync(tarEntry({ path: 'sara-backup.json', data: Buffer.from(JSON.stringify(manifest, null, 2)), mode: 0o600 }, mtime), GZIP_OPTS));
     for (const f of files) {
       let data: Buffer;
       try {
@@ -302,11 +323,11 @@ export function createBackup(dataDir: string, outFile: string, opts: { saraVersi
       } catch {
         continue; // removed while the backup ran
       }
-      writeSync(fd, gzipSync(tarEntry({ path: f.path, data, mode: f.mode }, mtime)));
+      writeSync(fd, gzipSync(tarEntry({ path: f.path, data, mode: f.mode }, mtime), GZIP_OPTS));
       sums[f.path] = createHash('sha256').update(data).digest('hex');
     }
-    writeSync(fd, gzipSync(tarEntry({ path: BACKUP_SUMS, data: Buffer.from(JSON.stringify(sums)), mode: 0o600 }, mtime)));
-    writeSync(fd, gzipSync(Buffer.alloc(1024)));
+    writeSync(fd, gzipSync(tarEntry({ path: BACKUP_SUMS, data: Buffer.from(JSON.stringify(sums)), mode: 0o600 }, mtime), GZIP_OPTS));
+    writeSync(fd, gzipSync(Buffer.alloc(1024), GZIP_OPTS));
   } catch (err) {
     closeSync(fd);
     if (!direct) rmSync(tmp, { force: true });

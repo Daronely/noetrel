@@ -332,7 +332,7 @@ do_update() {
   lock_src "$SRC_DIR"
   write_status updating "Backing up first…"
   log "Backing up first..."
-  if ! as_sara --backup; then write_status failed "The backup failed, so nothing was changed."; die "Backup failed; not updating."; fi
+  if ! as_sara --backup --no-workspaces; then write_status failed "The backup failed, so nothing was changed."; die "Backup failed; not updating."; fi
   before="$(installed_rev "$SRC_DIR")"
   write_status updating "Getting the new version…"
   log "Pulling the latest code in $SRC_DIR..."

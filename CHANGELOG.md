@@ -5,6 +5,9 @@ Format: newest first. Semantic versions since 1.0.0 (before that `0.<phase>.<pat
 
 ## Unreleased
 
+## 4.2.1 (2026-12-06): Faster, smaller pre-update backups
+- Fixed: `sara update` now runs a fast pre-update backup (`--no-workspaces` + fast gzip level 1), skips walking `workspaces/` when excluded, skips rebuildable per-MCP caches (`mcp/<name>/.cache`, `.npm`, `node_modules`, `.venv`), and cleans up abandoned `.tar.gz.partial` files older than an hour so updates no longer time out.
+
 ## 4.2.0 (2026-12-05): A calmer, easier place to navigate
 - New: Studio workspaces (Image Studio, Audio & Video) and Work workspaces (Work Desk, Runs & Approvals) now include header switchers to jump directly between related workspaces in one click.
 - New: Top bar Activity and approvals tray shows waiting approvals (with inline Allow / Don't buttons for safe approvals) and active jobs/GPU/overnight runs from one popover.

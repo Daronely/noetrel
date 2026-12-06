@@ -24,7 +24,7 @@
 
 **Atualizar:** num servidor Linux, `sudo noetrel update` (faz backup antes e volta atrás se o servidor não responder) · Docker: `sudo git pull && sudo docker compose up -d --build` · apps de Windows e Mac: Configurações → Dados e saúde → Atualizações · Android: Google Play. [Como atualizar](docs/INSTALL.md#upgrading).
 
-> **Status:** 4.2.0, [Um lugar mais calmo e fácil de navegar](https://github.com/farena-ai/noetrel/releases/tag/v4.2.0). Configurações mais limpas no modo Simples com categorias recolhíveis, perfis de layout em um clique, menu compacto Ferramentas do dia, busca rápida no celular, seletores de Estúdio/Trabalho e bandeja de Atividade e aprovações. [Veja as novidades](#novidades)
+> **Status:** 4.2.1, [Backups antes de atualizações mais rápidos e menores](https://github.com/farena-ai/noetrel/releases/tag/v4.2.1). Exclui caches reconstruíveis de MCP (.cache, .npm, node_modules, .venv) dos backups, executa backups rápidos --no-workspaces com gzip nível 1 antes de atualizar e remove arquivos .partial antigos. [Veja as novidades](#novidades)
 >
 > Instalador Windows: sem assinatura ([guia do SmartScreen](docs/INSTALL.md)). O processo de publicação do macOS exige downloads assinados e notarizados; cada compilação é verificada separadamente. Android: [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone: [app web na tela inicial](docs/PHONE.md).
 
@@ -167,6 +167,7 @@ Versões recentes · 6 de novembro de 2026. [Histórico completo](CHANGELOG.md) 
 
 | Versão | O que muda para você |
 |---|---|
+| **[4.2.1](https://github.com/farena-ai/noetrel/releases/tag/v4.2.1)** | **Backups antes de atualizações mais rápidos e menores** — Exclui caches reconstruíveis de MCP (.cache, .npm, node_modules, .venv) dos backups, executa backups rápidos --no-workspaces com gzip nível 1 antes de atualizar e remove arquivos .partial antigos. |
 | **[4.2.0](https://github.com/farena-ai/noetrel/releases/tag/v4.2.0)** | **Um lugar mais calmo e fácil de navegar** — Configurações mais limpas no modo Simples com categorias recolhíveis, perfis de layout em um clique, menu compacto Ferramentas do dia, busca rápida no celular, seletores de Estúdio/Trabalho e bandeja de Atividade e aprovações. |
 | **[4.1.0](https://github.com/farena-ai/noetrel/releases/tag/v4.1.0)** | **Espaços de trabalho mais claros** — Espaços dedicados a imagens, áudio e vídeo, projetos, trabalho e aprovações. O chat e Hoje mostram o trabalho em andamento. |
 | **[4.0.0](https://github.com/farena-ai/noetrel/releases/tag/v4.0.0)** | **Construir, criar e resolver** — Ciclo com o teste primeiro, depurador, mapa do repositório, revisão de PR, médico de CI, cuidado com dependências, bancos de dados, bancada de API, perfis, implantações, revisão de segurança, pacotes de linguagens; estúdio de imagem, personagens, treino de estilo, vídeo, música e voz num host com GPU conectado (ComfyUI remoto); e-mail, reuniões, posts, sites, formulários PDF, dinheiro só leitura, aprendizado, viagens, Home Assistant; escolha de modelo, execuções noturnas, memória por projeto, aprovações no celular, reserva offline. Sem app para Mac nesta versão. |
