@@ -24,7 +24,7 @@
 
 **Mettre à jour :** sur un serveur Linux, `sudo noetrel update` (sauvegarde d’abord, revient en arrière s’il ne répond pas) · Docker : `sudo git pull && sudo docker compose up -d --build` · apps Windows et Mac : Réglages → Données et santé → Mises à jour · Android : Google Play. [Mettre à niveau](docs/INSTALL.md#upgrading).
 
-> **État :** 4.3.1, [Alignement Aujourd'hui, sports fiables et bandeaux enrichis, pastilles de quota, fond ambiant et barre Windows](https://github.com/farena-ai/noetrel/releases/tag/v4.3.1). Centre la carte Et ensuite sur Aujourd'hui, corrige les scores ESPN sur serveurs VPS, enrichit sports/marchés/actualités, remplace les anneaux vides par des pastilles actives, corrige l'avatar vidéo, ajoute un fond ambiant et affiche Noetrel + version dans la barre Windows. [Voir les nouveautés](#nouveautes)
+> **État :** 4.5.0, [Panneau d’aperçu d’artefacts, thème en 1 clic, Demander depuis les bandeaux, points de contrôle et CLI flotte](https://github.com/farena-ai/noetrel/releases/tag/v4.5.0). Ajoute un panneau d’aperçu HTML/SVG/code dans le chat, le bouton clair/sombre dans la barre supérieure, Demander dans les bandeaux, les points de contrôle de tour, le tableau des modèles, le statut git et `noetrel fleet`. [Voir les nouveautés](#nouveautes)
 >
 > Installateur Windows : non signé ([aide SmartScreen](docs/INSTALL.md)). Le processus de publication macOS exige des téléchargements signés et notariés ; chaque compilation est vérifiée séparément. Android : [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone : [app web sur l’écran d’accueil](docs/PHONE.md).
 
@@ -167,6 +167,7 @@ Versions récentes · 6 novembre 2026. [Journal complet](CHANGELOG.md) · [Tous 
 
 | Version | Ce qui change pour vous |
 |---|---|
+| **[4.5.0](https://github.com/farena-ai/noetrel/releases/tag/v4.5.0)** | **Poste de travail et flotte :** Panneau d’aperçu interactif (HTML/SVG/code), thème en 1 clic, Demander depuis les bandeaux, points de contrôle durables, scorecard modèles, suivi git et CLI `noetrel fleet`. |
 | **[4.3.1](https://github.com/farena-ai/noetrel/releases/tag/v4.3.1)** | **Finition visuelle et bandeaux :** Carte Et ensuite centrée sur Aujourd'hui, scores ESPN corrigés sur serveur avec plus de ligues/crypto/actus, pastilles de quota propres, avatar vidéo circulaire, fond ambiant et barre de titre Windows. |
 | **[4.3.0](https://github.com/farena-ai/noetrel/releases/tag/v4.3.0)** | **Interface soignée, budgets ouverts et tâches longues :** Menus de la barre supérieure corrigés, Et ensuite centré, indicateurs de quota clarifiés, contraste clair/sombre affiné, budgets ouverts par défaut et compression automatique en cours de tour. |
 | **[4.2.1](https://github.com/farena-ai/noetrel/releases/tag/v4.2.1)** | **Sauvegardes avant mise à jour plus rapides et plus légères** — Exclut les caches MCP reconstructibles (.cache, .npm, node_modules, .venv), effectue des sauvegardes rapides --no-workspaces en gzip niveau 1 avant mise à jour et nettoie les fichiers .partial obsolètes. |

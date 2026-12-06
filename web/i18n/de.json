@@ -29609,5 +29609,11 @@
 "Compare how your models answer your real tasks.": "Vergleiche, wie deine Modelle auf echte Aufgaben antworten.",
 "Run model checkup": "Modellprüfung starten",
 "Default model and thinking level": "Standardmodell und Denktiefe",
-"{n} plans": "{n} Tarife"
+"{n} plans": "{n} Tarife",
+"CODE": "CODE",
+"Switch light or dark theme": "Zwischen hellem und dunklem Design wechseln",
+"Artifact preview": "Artefakt-Vorschau",
+"View mode": "Ansichtsmodus",
+"Switch to dark theme": "Zum dunklen Design wechseln",
+"Switch to light theme": "Zum hellen Design wechseln"
 }

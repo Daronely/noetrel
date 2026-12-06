@@ -29609,5 +29609,11 @@
 "Compare how your models answer your real tasks.": "Comparez comment vos modèles répondent à vos tâches réelles.",
 "Run model checkup": "Lancer le bilan des modèles",
 "Default model and thinking level": "Modèle par défaut et niveau de réflexion",
-"{n} plans": "{n} forfaits"
+"{n} plans": "{n} forfaits",
+"CODE": "CODE",
+"Switch light or dark theme": "Basculer entre thème clair et sombre",
+"Artifact preview": "Aperçu de l’artefact",
+"View mode": "Mode d’affichage",
+"Switch to dark theme": "Passer au thème sombre",
+"Switch to light theme": "Passer au thème clair"
 }

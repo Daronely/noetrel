@@ -414,6 +414,10 @@ function openPop(from, kind, it) {
     if (note) body.append(h('p', `tk-pop-meta tk-mkt${it.market.open ? ' tk-mkt-open' : ''}`, note));
     body.append(h('p', 'tk-pop-meta', `${GROUP_NAME[it.group]?.() ?? ''} · ${t('Prices can be delayed up to 15 minutes.')}`));
     body.append(link(it.link, t('Open on Yahoo Finance')));
+    const ask = h('button', 'ghost small tk-ask', t('Ask about this'));
+    ask.type = 'button';
+    ask.addEventListener('click', () => askAboutTicker(`Give me a quick update on ${it.group === 'index' ? it.name : `${it.symbol} (${it.name})`} today.`));
+    body.append(ask);
   } else {
     body.append(h('p', 'tk-pop-h', LEAGUE_NAMES[it.league]?.() ?? it.league));
     for (const [s, won] of [[it.away, it.winner === 'away'], [it.home, it.winner === 'home']]) {
@@ -426,6 +430,10 @@ function openPop(from, kind, it) {
     body.append(h('p', 'tk-pop-meta', it.state === 'pre' ? day(it.start) : it.detail));
     if (it.fav) body.append(h('p', 'tk-pop-fav', t('A favorite team')));
     body.append(link(it.link, t('Open on ESPN')));
+    const ask = h('button', 'ghost small tk-ask', t('Ask about this'));
+    ask.type = 'button';
+    ask.addEventListener('click', () => askAboutTicker(`Tell me about the ${it.away.name || it.away.abbr} vs ${it.home.name || it.home.abbr} game.`));
+    body.append(ask);
   }
   const close = h('button', 'ghost small tk-pop-x', '×');
   close.type = 'button';
@@ -450,6 +458,20 @@ function marketText(m) {
   if (kind === 'early') return t('Open · closes early, {time}', { time });
   if (kind === 'holiday') return t('Closed for a holiday · opens {time}', { time });
   return t('Closed · opens {time}', { time });
+}
+
+function askAboutTicker(prompt) {
+  closePop(false);
+  const td = $('#today');
+  if (td?.open) td.close?.();
+  const cal = $('#calendar');
+  if (cal?.open) cal.close?.();
+  const input = $('#input');
+  if (input) {
+    input.value = prompt;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+  }
 }
 
 function link(href, text) {

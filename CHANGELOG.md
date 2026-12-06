@@ -5,6 +5,13 @@ Format: newest first. Semantic versions since 1.0.0 (before that `0.<phase>.<pat
 
 ## Unreleased
 
+## 4.5.0 (2026-12-06): Artifact preview pane, 1-click theme toggle, Ticker Ask-Sara, durable checkpoints, model scorecard & fleet CLI
+- New: Interactive right-hand Artifact & Code Preview Pane (`web/artifact-pane.js`) opens from any code block's Preview button with live sandboxed HTML/SVG rendering, Source view, Copy, and Download.
+- New: 1-click Light/Dark theme toggle (`#v4-theme`) right in the top bar, synced with Settings → Appearance and native desktop shells.
+- New: 1-click "Ask about this" button inside every stock and sports ticker detail popover to immediately brief Sara on any ticker or game.
+- New: Durable step-level turn checkpoints (`src/turn-checkpoints.ts`), per-model performance scorecard aggregator (`src/model-scorecard.ts`), and live workspace git status awareness (`src/workspace-git.ts`).
+- New: Optional soft targets (`softTargetPercent`) for count-only subscription meters, visual routine builder templates (`web/routine-builder.js`), and multi-instance `sara fleet status` / `sara fleet update` CLI commands in `deploy/sara`.
+
 ## 4.3.1 (2026-12-06): Today alignment, solid sports & expanded tickers, clean quota dots, ambient canvas & Windows title bar
 - Fixed: Centered Today's "What's next" card (`#td-whatsnext`) to align cleanly with the hero and Now cards.
 - Fixed: Sports ticker now automatically falls back from `site.api.espn.com` to `site.web.api.espn.com` when VPS/cloud server IPs receive HTTP 403, restoring live scores across all leagues.

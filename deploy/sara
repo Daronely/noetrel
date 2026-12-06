@@ -540,6 +540,34 @@ case "${1:-help}" in
     # T128: the noetrel link to this command (only our own link, never someone else's file).
     if [[ "$NAME" == sara && -L /usr/local/bin/noetrel && "$(readlink /usr/local/bin/noetrel)" == sara ]]; then rm -f /usr/local/bin/noetrel; fi
     ;;
+  # 4.5.0: multi-instance fleet status & rolling update (e.g. sara, shelton, phillips).
+  fleet)
+    sub="${2:-status}"
+    case "$sub" in
+      status)
+        printf "%-14s %-10s %-10s %s\n" "INSTANCE" "STATE" "VERSION" "BACKUPS"
+        for d in /opt/*; do
+          [[ -f "$d/package.json" && -f "$d/src/main.ts" ]] || continue
+          inst="$(basename "$d")"
+          st="$(systemctl is-active "$inst" 2>/dev/null || echo inactive)"
+          ver="$(sed -n 's/.*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$d/package.json" | head -1)"
+          bsize="$(du -sh "/var/lib/$inst/backups" 2>/dev/null | cut -f1 || echo '-')"
+          printf "%-14s %-10s %-10s %s\n" "$inst" "$st" "${ver:-?}" "${bsize:-0}"
+        done
+        ;;
+      update)
+        need_root
+        for d in /opt/*; do
+          [[ -f "$d/package.json" && -f "$d/src/main.ts" ]] || continue
+          inst="$(basename "$d")"
+          [[ -x "/usr/local/bin/$inst" ]] || continue
+          log "Updating fleet instance: $inst"
+          "/usr/local/bin/$inst" update || warn "Update failed for $inst; continuing fleet."
+        done
+        ;;
+      *) die "Usage: $NAME fleet [status|update]" ;;
+    esac
+    ;;
   # T128: the default instance's command is called noetrel now (sara is the same command and keeps working).
   #   (the three spaces "noetrel" adds come out of the gap after the command, so the columns stay)
   help|-h|--help) CMD="$NAME"; [[ "$NAME" == sara ]] && CMD=noetrel; sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' | sed "s/^  sara /  $CMD /; s|(default: /var/lib/sara/|(default: /var/lib/$NAME/|" | { if [[ "$CMD" == noetrel ]]; then sed -E 's/^(  noetrel [^ ]+( [^ ]+)*)   (  +)/\1\3/'; else cat; fi; }; [[ "$NAME" != sara ]] || echo "(sara still works: it is the same command)" ;;

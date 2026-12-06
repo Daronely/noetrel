@@ -264,6 +264,7 @@
         <button id="activity-btn" class="v4-icon activity-btn" type="button" data-owner-only aria-haspopup="dialog" aria-expanded="false" aria-controls="activity-pop" title="Activity and approvals: waiting cards and running jobs" aria-label="Activity and approvals"><i class="ic" data-icon="bell"></i><span id="activity-count" class="day-count" hidden></span></button>
       </div>
       <button id="v4-cmd" class="v4-cmd" type="button" title="Jump to any page, setting, chat or project, or ask her (Ctrl+K)"><i class="ic" data-icon="search"></i><span class="v4-cmd-text">Ask or do anything…</span><kbd>Ctrl K</kbd></button>
+      <button id="v4-theme" class="v4-icon" type="button" title="Switch light or dark theme" aria-label="Switch light or dark theme"><i class="ic" data-icon="sun"></i></button>
       <button id="v4-glance-btn" class="v4-icon" type="button" aria-controls="v4-glance" aria-pressed="false" title="At a glance: spend, workers, memory and today" aria-label="At a glance"><i class="ic" data-icon="panel"></i></button>
       <button id="v4-settings" class="v4-icon" type="button" title="Settings (Ctrl+,)" aria-label="Settings"><i class="ic" data-icon="settings"></i></button>
     </header>
@@ -277,6 +278,23 @@
       <div class="act-head"><strong>Activity and approvals</strong><button id="activity-open-runs" type="button" class="linkish small">Open Runs and approvals</button></div>
       <div id="activity-body" class="act-body"></div>
     </div>
+    <!-- 4.5.0: Interactive Artifact & Code Preview Pane (web/artifact-pane.js). -->
+    <aside id="artifact-pane" class="artifact-pane" aria-label="Artifact preview" hidden>
+      <div class="art-head">
+        <span id="art-title" class="art-title">CODE</span>
+        <div class="art-tabs" role="group" aria-label="View mode">
+          <button id="art-tab-preview" type="button" class="art-tab" aria-pressed="false" hidden>Preview</button>
+          <button id="art-tab-source" type="button" class="art-tab" aria-pressed="true">Source</button>
+        </div>
+        <button id="art-copy" type="button" class="ghost small">Copy</button>
+        <button id="art-download" type="button" class="ghost small">Download</button>
+        <button id="art-close" type="button" class="ghost small" aria-label="Close"><i class="ic" data-icon="close"></i></button>
+      </div>
+      <div class="art-body">
+        <iframe id="art-frame" class="art-frame" sandbox="allow-scripts" title="Artifact preview" hidden></iframe>
+        <pre id="art-code" class="art-code"></pre>
+      </div>
+    </aside>
     <div id="quota-pop" class="qm-pop" role="dialog" aria-label="What is left of your subscriptions" hidden></div>
     <div id="next-pop" class="next-pop" role="dialog" aria-label="What’s next" hidden></div>
     <div id="other-note" class="other-note" role="status" hidden><span id="other-note-text"></span> <button id="other-note-go" type="button" class="small"></button> <button id="other-note-x" type="button" class="ghost small" aria-label="Dismiss"><i class="ic" data-icon="close"></i></button></div>

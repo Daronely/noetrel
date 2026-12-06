@@ -66,6 +66,14 @@ export function resetWords(at, now = Date.now(), locale = undefined) {
 /** How worrying a percent left is: ok (accent), warn, low (danger). */
 export const levelOf = (left) => (left <= 10 ? 'low' : left <= 25 ? 'warn' : 'ok');
 
+/** 4.5.0: optional user-defined soft target for count-only subscriptions (returns 0..100 left or null). */
+export function softTargetPercent(usedCount, target) {
+  const tNum = Number(target);
+  const uNum = Number(usedCount);
+  if (!Number.isFinite(tNum) || tNum <= 0 || !Number.isFinite(uNum) || uNum < 0) return null;
+  return Math.max(0, Math.min(100, Math.round(((tNum - uNum) / tNum) * 100)));
+}
+
 function ago(ms) {
   const min = Math.floor(Math.max(0, ms) / 60_000);
   if (min < 1) return t('just now');

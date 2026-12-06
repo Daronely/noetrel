@@ -24,7 +24,7 @@
 
 **Update:** on a Linux server `sudo noetrel update` (backs up first, rolls back if it doesn't answer) · Docker: `sudo git pull && sudo docker compose up -d --build` · Windows and Mac apps: Settings → Privacy & system → Updates · Android: Google Play. [Upgrading](docs/INSTALL.md#upgrading).
 
-> **Status:** 4.3.1, [Today alignment, solid sports & expanded tickers, clean quota dots, ambient canvas & Windows title bar](https://github.com/farena-ai/noetrel/releases/tag/v4.3.1). Centers Today's What's next card, fixes ESPN sports on cloud servers, expands sports/markets/news tickers, replaces empty quota rings with live status dots, fixes video avatar overlap, adds a refined ambient backdrop on Today and Chat, and shows Noetrel + version in the Windows title bar. [See what changed](#whats-new)
+> **Status:** 4.5.0, [Artifact preview pane, 1-click theme toggle, Ticker Ask-Sara, durable checkpoints, model scorecard & fleet CLI](https://github.com/farena-ai/noetrel/releases/tag/v4.5.0). Adds an interactive HTML/SVG/code preview pane in chat, 1-click Light/Dark toggle in the top bar, "Ask about this" in stock/sports tickers, durable turn checkpoints, model performance scorecard, workspace git awareness, visual routine templates, and `noetrel fleet` CLI commands. [See what changed](#whats-new)
 >
 > Windows installer: unsigned ([SmartScreen guidance](docs/INSTALL.md)). The macOS release process requires signed and notarized downloads; each build is qualified separately. Android: [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone: [home-screen web app](docs/PHONE.md).
 
@@ -164,6 +164,7 @@ Recent releases · 6 November 2026. [Full changelog](CHANGELOG.md) · [All downl
 
 | Release | What changed for you |
 |---|---|
+| **[4.5.0](https://github.com/farena-ai/noetrel/releases/tag/v4.5.0)** | **Workstation upgrade & fleet ops:** Interactive Artifact Preview pane (HTML/SVG/code), 1-click top-bar theme toggle, Ticker Ask-Sara, durable turn checkpoints, model scorecard, workspace git awareness, quota soft targets, routine builder templates, and `noetrel fleet` CLI. |
 | **[4.3.1](https://github.com/farena-ai/noetrel/releases/tag/v4.3.1)** | **Visual & ticker polish:** Centered Today's What's next card, fixed ESPN sports on VPS servers with expanded sports/crypto/commodities/news tickers, replaced empty quota rings with live dots, fixed video avatar overlap, added ambient Today/Chat canvas, and added Noetrel + version to the Windows title bar. |
 | **[4.3.0](https://github.com/farena-ai/noetrel/releases/tag/v4.3.0)** | **UI polish, open budgets & uninterrupted long jobs:** Fixed clipped Day tools and Activity popovers, centered What's next, cleaned up quota pills, polished sidebar/Settings/Light & Dark contrast, added contextual workspace shortcuts, made turn budgets wide open by default, and enabled mid-turn auto-compression. |
 | **[4.2.1](https://github.com/farena-ai/noetrel/releases/tag/v4.2.1)** | **Faster, smaller pre-update backups** — Excludes rebuildable per-MCP caches (.cache, .npm, node_modules, .venv) from backups, runs fast --no-workspaces pre-update backups with gzip level 1, and automatically prunes abandoned .partial files. |

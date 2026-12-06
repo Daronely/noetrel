@@ -380,12 +380,19 @@ function node(n, doc, opts) {
       lang.textContent = n.lang || 'code';
       head.append(lang);
       if (!n.open) {
+        const prev = doc.createElement('button');
+        prev.type = 'button';
+        prev.className = 'ghost small preview-code';
+        prev.textContent = opts.previewLabel ?? 'Preview';
+        prev.addEventListener?.('click', () => {
+          doc.dispatchEvent?.(new CustomEvent('sara:preview-artifact', { detail: { lang: n.lang || 'code', text: n.text } }));
+        });
         const btn = doc.createElement('button');
         btn.type = 'button';
         btn.className = 'ghost small copy-code';
         btn.textContent = opts.copyLabel ?? 'Copy';
         btn.addEventListener?.('click', () => opts.onCopy?.(n.text, btn));
-        head.append(btn);
+        head.append(prev, btn);
       }
       const pre = doc.createElement('pre');
       const code = doc.createElement('code');

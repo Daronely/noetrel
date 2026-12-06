@@ -195,6 +195,7 @@ import { initMainNav, relabelMainNav } from './main-nav.js';
 import { applyProfile, initPhase2Nav, relabelPhase2Nav, WORKSPACE_PROFILES } from './profiles.js';
 import { initPhase3Workspaces } from './activity-tray.js';
 import { initPhase4Context } from './context-actions.js';
+import { initArtifactPane } from './artifact-pane.js';
 import { getLevel as uiLevelNow, initLevel as initUiLevel, setLevel as setUiLevel } from './ui-level.js';
 import { initGetMore, initStore, loadGetMore, loadStorePrivacy } from './store.js';
 import { decorateCompanionRows, initPacks } from './packs.js';
@@ -1868,6 +1869,7 @@ initMainNav({ neverStored: () => void newConversation(null, true, true), closeMe
 initPhase2Nav({ closeMenus: () => closeMenus() });
 initPhase3Workspaces({ closeMenus: () => closeMenus() });
 initPhase4Context({ closeMenus: () => closeMenus(), openSettings: (page) => openSettings(page), isMember });
+initArtifactPane();
 // T209 D: All places lists the Library's own places too; Projects lists every project (web/nav.js).
 setPlaceSources({
   extras: [
@@ -11899,7 +11901,24 @@ $('#ap-enter').addEventListener('change', () => setEnterSends($('#ap-enter').val
 $('#ap-theme').addEventListener('change', () => {
   look.set('sara.theme', $('#ap-theme').value);
   applyAppearance();
+  syncThemeToggle();
 });
+function syncThemeToggle() {
+  const btn = $('#v4-theme');
+  if (!btn) return;
+  const isLight = document.documentElement.dataset.theme === 'light';
+  setIcon(btn, isLight ? 'moon' : 'sun');
+  btn.title = isLight ? t('Switch to dark theme') : t('Switch to light theme');
+  btn.setAttribute('aria-label', btn.title);
+}
+$('#v4-theme')?.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  look.set('sara.theme', next);
+  if ($('#ap-theme')) $('#ap-theme').value = next;
+  applyAppearance();
+  syncThemeToggle();
+});
+syncThemeToggle();
 $('#ap-size').addEventListener('change', () => {
   look.set('sara.textSize', $('#ap-size').value);
   applyAppearance();

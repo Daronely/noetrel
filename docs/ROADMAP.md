@@ -3,6 +3,11 @@
 Noetrel (formerly called Sara) was built in phases, each one released, tested and documented before the next began. Every
 version's details are in the [changelog](../CHANGELOG.md).
 
+## Workstation Upgrade, Telemetry & Fleet Ops in 4.5.0
+
+- **Interactive Artifact Preview & 1-Click Theme Toggle:** Preview HTML, SVG, and code blocks in a sleek right-hand split pane with Copy & Download, and switch Light/Dark theme in one click from the top bar.
+- **Ticker Ask-Sara, Checkpoints & Scorecard:** Ask Sara about any stock or game straight from the ticker dock, persist step-level turn checkpoints for long runs, inspect per-model reliability/latency, and manage multi-instance servers with `noetrel fleet status` / `update`.
+
 ## UI Polish, Open Budgets & Uninterrupted Long Jobs in 4.3.0
 
 - **Top bar, popovers & quota meters:** Fixed clipped Day tools and Activity popovers, centered What's next with crisp elevation, gave Activity its own icon, and cleaned up subscription quota pills so active meters stand out while quiet plans collapse into one compact summary.
