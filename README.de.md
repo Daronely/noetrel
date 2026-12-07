@@ -1,30 +1,30 @@
 <p align="center"><a href="README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <b>Deutsch</b> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.it.md">Italiano</a></p>
 
 <p align="center">
-  <img src="docs/images/brand/sara-hero.webp" alt="Noetrel: das lavendelfarbene N-Zeichen auf Dunkelblau neben dem Schriftzug Noetrel und den Worten Your companion. Your coding partner. Your server. Self-hosted AI companion and agent harness" width="100%">
+  <img src="docs/images/brand/noetrel-hero-4.5.jpg" alt="Noetrel: das lavendelfarbene N-Zeichen auf Dunkelblau neben dem Schriftzug Noetrel und den Worten Your companion. Your coding partner. Your server. Self-hosted AI companion and agent harness" width="100%">
 </p>
 
 <p align="center"><b>Noetrel ist ein selbst gehostetes Zuhause für deine KI-Begleiterin (standardmäßig Sara, oder jeder Name, den du ihr gibst), mit einer Persönlichkeit, die du formst, und Erinnerungen, die du kontrollierst, dazu eine echte Programmierumgebung, die vor riskanten Schritten fragt und zeigt, was wirklich ausgeführt wurde.</b></p>
 
 <p align="center">
-  <a href="https://github.com/farena-ai/sara/releases/latest"><img src="https://img.shields.io/badge/Herunterladen-B4436C?style=for-the-badge" alt="Herunterladen"></a>
+  <a href="https://github.com/farena-ai/noetrel/releases/latest"><img src="https://img.shields.io/badge/Herunterladen-B4436C?style=for-the-badge" alt="Herunterladen"></a>
   <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/Installationsanleitung-315C66?style=for-the-badge" alt="Installationsanleitung"></a>
-  <a href="https://github.com/farena-ai/sara"><img src="https://img.shields.io/badge/%E2%98%85%20Stern%20auf%20GitHub-8A6422?style=for-the-badge" alt="★ Stern auf GitHub"></a>
+  <a href="https://github.com/farena-ai/noetrel"><img src="https://img.shields.io/badge/%E2%98%85%20Stern%20auf%20GitHub-8A6422?style=for-the-badge" alt="★ Stern auf GitHub"></a>
 </p>
 
 <p align="center">
   <a href="docs/INSTALL.md">Windows · macOS · Linux · Docker</a> ·
   <a href="LICENSE">MIT</a> ·
-  <a href="https://github.com/farena-ai/sara/releases/latest"><img src="https://img.shields.io/github/v/release/farena-ai/sara?label=release" alt="Latest release"></a>
+  <a href="https://github.com/farena-ai/noetrel/releases/latest"><img src="https://img.shields.io/github/v/release/farena-ai/noetrel?label=release" alt="Latest release"></a>
   <br>
   <sub>Kostenlos und quelloffen · Selbst gehostet · Mit deinen eigenen Modellen. Noetrel ist kostenlos; Hardware, Hosting und optionale Modellanbieter können Geld kosten. <a href="docs/COSTS.md">Was es kostet</a>.</sub>
 </p>
 
-**Gleich ausprobieren:** Docker `git clone https://github.com/farena-ai/noetrel && cd noetrel && sudo docker compose up -d` (Image `ghcr.io/farena-ai/noetrel`, amd64 und ARM) · ein Linux-Server mit einem Befehl, Windows, macOS und Handys: [Installationsanleitung](docs/INSTALL.md) · Installer: [neueste Version](https://github.com/farena-ai/sara/releases/latest).
+**Gleich ausprobieren:** Docker `git clone https://github.com/farena-ai/noetrel && cd noetrel && sudo docker compose up -d` (Image `ghcr.io/farena-ai/noetrel`, amd64 und ARM) · ein Linux-Server mit einem Befehl, Windows, macOS und Handys: [Installationsanleitung](docs/INSTALL.md) · Installer: [neueste Version](https://github.com/farena-ai/noetrel/releases/latest).
 
 **Aktualisieren:** auf einem Linux-Server `sudo noetrel update` (sichert zuerst und rollt zurück, wenn der Server nicht antwortet) · Docker: `sudo git pull && sudo docker compose up -d --build` · Apps für Windows und Mac: Einstellungen → Daten und Zustand → Updates · Android: Google Play. [Upgrade](docs/INSTALL.md#upgrading).
 
-> **Status:** 4.5.0, [Artefakt-Vorschau, 1-Klick-Theme-Umschalter, Ticker-Nachfrage, Checkpoints, Modell-Scorecard & Fleet-CLI](https://github.com/farena-ai/noetrel/releases/tag/v4.5.0). Ergänzt eine interaktive HTML/SVG/Code-Vorschau im Chat, 1-Klick Hell/Dunkel-Schalter oben, Nachfragen aus Tickern, dauerhafte Turn-Checkpoints, Modell-Scorecard, Git-Status und `noetrel fleet`. [Was neu ist](#neuigkeiten)
+> **Status:** 4.5.0, [Artefakt-Vorschau, 1-Klick-Theme-Umschalter, Ticker-Nachfrage, Checkpoints, Modell-Scorecard & Fleet-CLI](https://github.com/farena-ai/noetrel/releases/tag/v4.5.0). Ergänzt eine interaktive HTML/SVG/Code-Vorschau im Chat, 1-Klick Hell/Dunkel-Schalter oben, Nachfragen aus Tickern, dauerhafte Turn-Checkpoints, Modell-Scorecard, Git-Status und `noetrel fleet`. [Was neu ist](#was-ist-neu)
 >
 > Windows-Installer: unsigniert ([SmartScreen-Hilfe](docs/INSTALL.md)). Der macOS-Release-Prozess verlangt signierte und notarisierte Downloads; jeder Build wird gesondert geprüft. Android: [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone: [Web-App auf dem Home-Bildschirm](docs/PHONE.md).
 

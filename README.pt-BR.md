@@ -1,26 +1,26 @@
 <p align="center"><a href="README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <b>Português (Brasil)</b> · <a href="README.it.md">Italiano</a></p>
 
 <p align="center">
-  <img src="docs/images/brand/sara-hero.webp" alt="Noetrel: a marca N lavanda sobre azul-marinho escuro ao lado do nome Noetrel e das palavras Your companion. Your coding partner. Your server. Self-hosted AI companion and agent harness" width="100%">
+  <img src="docs/images/brand/noetrel-hero-4.5.jpg" alt="Noetrel: a marca N lavanda sobre azul-marinho escuro ao lado do nome Noetrel e das palavras Your companion. Your coding partner. Your server. Self-hosted AI companion and agent harness" width="100%">
 </p>
 
 <p align="center"><b>O Noetrel é uma casa auto-hospedada para a sua companheira de IA (Sara por padrão, ou qualquer nome que você der a ela), com uma personalidade que você molda e uma memória que você controla, e um ambiente de programação de verdade que pede permissão antes de passos arriscados e mostra o que realmente rodou.</b></p>
 
 <p align="center">
-  <a href="https://github.com/farena-ai/sara/releases/latest"><img src="https://img.shields.io/badge/Baixar-B4436C?style=for-the-badge" alt="Baixar"></a>
+  <a href="https://github.com/farena-ai/noetrel/releases/latest"><img src="https://img.shields.io/badge/Baixar-B4436C?style=for-the-badge" alt="Baixar"></a>
   <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/Guia%20de%20instala%C3%A7%C3%A3o-315C66?style=for-the-badge" alt="Guia de instalação"></a>
-  <a href="https://github.com/farena-ai/sara"><img src="https://img.shields.io/badge/%E2%98%85%20Estrela%20no%20GitHub-8A6422?style=for-the-badge" alt="★ Estrela no GitHub"></a>
+  <a href="https://github.com/farena-ai/noetrel"><img src="https://img.shields.io/badge/%E2%98%85%20Estrela%20no%20GitHub-8A6422?style=for-the-badge" alt="★ Estrela no GitHub"></a>
 </p>
 
 <p align="center">
   <a href="docs/INSTALL.md">Windows · macOS · Linux · Docker</a> ·
   <a href="LICENSE">MIT</a> ·
-  <a href="https://github.com/farena-ai/sara/releases/latest"><img src="https://img.shields.io/github/v/release/farena-ai/sara?label=release" alt="Latest release"></a>
+  <a href="https://github.com/farena-ai/noetrel/releases/latest"><img src="https://img.shields.io/github/v/release/farena-ai/noetrel?label=release" alt="Latest release"></a>
   <br>
   <sub>Grátis e de código aberto · No seu servidor · Use seus próprios modelos. O Noetrel é grátis; seu hardware, hospedagem e provedores opcionais de modelos podem ter custos. <a href="docs/COSTS.md">Quanto custa</a>.</sub>
 </p>
 
-**Rode agora:** Docker `git clone https://github.com/farena-ai/noetrel && cd noetrel && sudo docker compose up -d` (imagem `ghcr.io/farena-ai/noetrel`, amd64 e ARM) · um servidor Linux com um só comando, Windows, macOS e celulares: [guia de instalação](docs/INSTALL.md) · instaladores: [versão mais recente](https://github.com/farena-ai/sara/releases/latest).
+**Rode agora:** Docker `git clone https://github.com/farena-ai/noetrel && cd noetrel && sudo docker compose up -d` (imagem `ghcr.io/farena-ai/noetrel`, amd64 e ARM) · um servidor Linux com um só comando, Windows, macOS e celulares: [guia de instalação](docs/INSTALL.md) · instaladores: [versão mais recente](https://github.com/farena-ai/noetrel/releases/latest).
 
 **Atualizar:** num servidor Linux, `sudo noetrel update` (faz backup antes e volta atrás se o servidor não responder) · Docker: `sudo git pull && sudo docker compose up -d --build` · apps de Windows e Mac: Configurações → Dados e saúde → Atualizações · Android: Google Play. [Como atualizar](docs/INSTALL.md#upgrading).
 
