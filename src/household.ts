@@ -649,7 +649,7 @@ export const MEMBER_ROUTES: ReadonlySet<string> = new Set([
   // Phase 99 (ST4): their own boards, and shared boards they are a member of (src/routes/board.ts)
   'boards', 'columns',
   // library
-  'library',
+  'library', 'view-ticket',
   // C25 (T191): bringing their own chat history (ChatGPT/Claude exports, other companion apps) into their own space only;
   // restoring a whole data file and looking for coding sessions on this computer stay the owner's (memberRouteCheck, src/routes/library.ts).
   'history-import', 'import',

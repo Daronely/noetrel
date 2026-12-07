@@ -24,7 +24,7 @@
 
 **Aktualisieren:** auf einem Linux-Server `sudo noetrel update` (sichert zuerst und rollt zurück, wenn der Server nicht antwortet) · Docker: `sudo git pull && sudo docker compose up -d --build` · Apps für Windows und Mac: Einstellungen → Daten und Zustand → Updates · Android: Google Play. [Upgrade](docs/INSTALL.md#upgrading).
 
-> **Status:** 4.5.0, [Artefakt-Vorschau, 1-Klick-Theme-Umschalter, Ticker-Nachfrage, Checkpoints, Modell-Scorecard & Fleet-CLI](https://github.com/farena-ai/noetrel/releases/tag/v4.5.0). Ergänzt eine interaktive HTML/SVG/Code-Vorschau im Chat, 1-Klick Hell/Dunkel-Schalter oben, Nachfragen aus Tickern, dauerhafte Turn-Checkpoints, Modell-Scorecard, Git-Status und `noetrel fleet`. [Was neu ist](#was-ist-neu)
+> **Status:** 4.5.1, [Authentifiziertes Öffnen von PDFs/Dokumenten im neuen Tab, Kontingent-Wochenziele & Docker-Guide](https://github.com/farena-ai/noetrel/releases/tag/v4.5.1). [Was sich geändert hat](#was-ist-neu)
 >
 > Windows-Installer: unsigniert ([SmartScreen-Hilfe](docs/INSTALL.md)). Der macOS-Release-Prozess verlangt signierte und notarisierte Downloads; jeder Build wird gesondert geprüft. Android: [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone: [Web-App auf dem Home-Bildschirm](docs/PHONE.md).
 
@@ -167,6 +167,7 @@ Aktuelle Releases · 6. November 2026. [Vollständiges Änderungsprotokoll](CHAN
 
 | Version | Was sich für dich ändert |
 |---|---|
+| **[4.5.1](https://github.com/farena-ai/noetrel/releases/tag/v4.5.1)** | **Authentifizierte Dokument-Tabs, Kontingent-Ziele & Docker:** Behebt „Zuerst anmelden“ beim Öffnen von PDFs/Dokumenten im neuen Tab, ergänzt Wochenziele & Standard-Rate-Limit-Header für Kontingente, Scorecard/Checkpoints/Git-APIs und Docker/Podman-Doku. |
 | **[4.5.0](https://github.com/farena-ai/noetrel/releases/tag/v4.5.0)** | **Workstation-Upgrade & Fleet-Ops:** Interaktive Artefakt-Vorschau (HTML/SVG/Code), 1-Klick-Theme-Schalter, Ticker-Nachfrage, dauerhafte Checkpoints, Modell-Scorecard, Git-Bewusstsein und `noetrel fleet`-CLI. |
 | **[4.3.1](https://github.com/farena-ai/noetrel/releases/tag/v4.3.1)** | **Optik- & Ticker-Feinschliff:** Was als Nächstes auf Heute zentriert, ESPN-Sport auf Servern behoben + mehr Ligen/Krypto/News, klare Statuspunkte bei Kontingenten, runder Video-Avatar ohne Überlappung, dezenter Hintergrund und Windows-Titelleiste mit Version. |
 | **[4.3.0](https://github.com/farena-ai/noetrel/releases/tag/v4.3.0)** | **Oberflächen-Feinschliff, offene Budgets & Langläufe:** Popover in der oberen Leiste korrigiert, Was als Nächstes zentriert, Kontingent-Anzeigen aufgeräumt, Hell/Dunkel-Kontrast geschärft, Budgets standardmäßig offen und automatische Komprimierung während langer Durchläufe. |

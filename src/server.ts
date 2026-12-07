@@ -1,5 +1,9 @@
 // HTTP API + static web UI. No framework; node:http only.
 import { mcpOAuthCallback } from './routes/mcp-signin.ts';
+import { ViewTicketStore } from './view-ticket.ts';
+import { buildModelScorecard } from './model-scorecard.ts';
+import { listTurnCheckpoints } from './turn-checkpoints.ts';
+import { formatWorkspaceGitNote, readWorkspaceGit } from './workspace-git.ts';
 import { isHomeChat } from './home-chat.ts';
 import { nextModelViewChecked } from './conv-model.ts';
 import { compressedFile, compressible, encodedEtag, etagMatches, pickEncoding } from './static-compress.ts';
@@ -548,7 +552,7 @@ export function createSaraServer(opts: ServerOptions): Server {
   }
   /** What a demo visitor may change: their own conversations, signing out. Everything else is read-only. */
   // Phase 99: 'boards' (the demo's sample board, per visitor, in memory) and its card actions below.
-  const DEMO_WRITES = new Set(['conversations', 'disclosure', 'logout', 'demo', 'reports', 'boards']);
+  const DEMO_WRITES = new Set(['conversations', 'disclosure', 'logout', 'demo', 'reports', 'boards', 'view-ticket']);
   /** Security review: routes an app signed in with a device code may not use (sign-in settings, devices, approving apps). */
   // Phase 100: 'agents' (A2A keys and peers) too. EC4/EC5: the audit trail and the policy.
   const DEVICE_TOKEN_DENIED = new Set(['devices', 'device', 'security', 'passkey', 'two-step', 'owner-token', 'pair', 'other-apps', 'hands', 'agents', 'hooks', 'deliveries', 'operations', 'audit', 'policy', 'prereqs', 'isolation', 'crews', 'team-runs', 'workers', 'triggers', 'secrets', 'data-rights', 'readiness', 'phone-helper', 'app-updates', 'member-tools', 'sso', 'recovery']);
@@ -1459,6 +1463,7 @@ export function createSaraServer(opts: ServerOptions): Server {
   const packRoutes = createPackRoutes(ctx);
   // T70 (F11): "Lost your token?" (src/routes/recovery.ts, src/recovery.ts).
   const recoveryRoutes = createRecoveryRoutes({ app, auth, opts, spaceId, limiter, gate, prunePush, confirmIdentity: confirmIdentityFor });
+  const viewTickets = new ViewTicketStore();
   app.hands?.onStop((conversationId) => active.get(conversationId)?.controller.abort());
 
   async function api(req: IncomingMessage, res: ServerResponse, method: string, parts: string[]): Promise<void> {
@@ -1842,14 +1847,21 @@ export function createSaraServer(opts: ServerOptions): Server {
     if (a === 'wsview' && !opts.demo && !opts.member) return serveWsView(req, res, method, parts);
     // C15: the asking device checks its own request before (and after) it is signed in.
     if (await gate.publicRoutes(req, res, method, parts)) return;
-    if (!isAuthed(req)) {
+    // Short-lived, path-scoped ticket for opening documents/PDFs in a new tab or external browser.
+    const reqUrlObj = method === 'GET' && req.url?.includes('vt=') ? new URL(req.url, 'http://local.invalid') : null;
+    const viewTicketOk = Boolean(reqUrlObj && viewTickets.verify(reqUrlObj.searchParams.get('vt'), req.url ?? '', spaceId));
+    if (viewTicketOk) {
+      res.setHeader('referrer-policy', 'no-referrer');
+      res.setHeader('cache-control', 'private, no-store');
+    }
+    if (!isAuthed(req) && !viewTicketOk) {
       // 3.49.1: say why when a sign-in this server made has ended (the apps show the message).
       const why = opts.demo ? undefined : signedOutWhy(req);
       throw new HttpError(401, why === 'idle' ? SIGNED_OUT_IDLE : why === 'removed' ? SIGNED_OUT_REMOVED : 'Sign in first.', why ? { signedOut: why } : undefined);
     }
     // 3.49.1: a sign-in in use stays signed in: its cookie gets a fresh 30 days (once a day). A route
     // that sets its own cookie later (signing out) replaces this one.
-    if (!opts.demo && !req.headers.authorization) {
+    if (!opts.demo && !req.headers.authorization && !viewTicketOk) {
       const renewed = auth.renewSession(cookies(req)[SESSION_COOKIE]);
       if (renewed) res.setHeader('set-cookie', cookie(renewed.value, renewed.maxAgeSeconds));
     }
@@ -1901,6 +1913,28 @@ export function createSaraServer(opts: ServerOptions): Server {
     if (method !== 'GET' && !isSameOrigin(req) && !(a === 'phone' && b === 'share' && req.headers.origin === 'null') && !((a === 'ext' || a === 'device') && extOrigin(req.headers.origin) && !cookie)) throw new HttpError(403, 'Cross-origin request refused.');
     // T70: recovery codes, the recovery address and "This wasn't me" (the web app only; not on the demo).
     if (a === 'recovery' && (await recoveryRoutes.routes(req, res, method, parts))) return;
+
+    // Short-lived, path-scoped ticket so "Open in a new tab" works in external browsers and desktop WebViews.
+    if (a === 'view-ticket' && !b && method === 'POST') {
+      const body = await readJson(req);
+      const issued = viewTickets.issue(String(body.url ?? ''), spaceId);
+      if (!issued) throw new HttpError(400, 'Invalid document address.');
+      return send(res, 200, { url: issued.url, expiresAt: issued.expiresAt });
+    }
+    // 4.5.1: Per-model performance scorecard, durable turn checkpoints, and live workspace git status.
+    if (a === 'models' && b === 'scorecard' && !c && method === 'GET') {
+      const days = Math.max(1, Math.min(365, Number(new URL(req.url ?? '/', 'http://local.invalid').searchParams.get('days') || 30) || 30));
+      return send(res, 200, { days, models: buildModelScorecard(app.store.db, days) });
+    }
+    if (a === 'checkpoints' && !b && method === 'GET') {
+      return send(res, 200, { checkpoints: listTurnCheckpoints(app.store.db) });
+    }
+    if (a === 'workspaces' && b && c === 'git' && method === 'GET' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const wsDir = join(app.dataDir, 'workspaces', b);
+      const git = readWorkspaceGit(wsDir);
+      return send(res, 200, { workspace: b, git: git ?? null, note: formatWorkspaceGitNote(git) });
+    }
 
     // Demo (app review): the reviewer code unlocks live calls for this demo session.
     if (a === 'demo' && b === 'call-code' && method === 'POST' && opts.demo) {

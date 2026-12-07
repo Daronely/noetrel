@@ -5,6 +5,13 @@ Format: newest first. Semantic versions since 1.0.0 (before that `0.<phase>.<pat
 
 ## Unreleased
 
+## 4.5.1 — 2026-12-07
+
+### Highlights
+- **Authenticated "Open in a new tab" for PDFs & documents:** Short-lived, path-scoped view tickets (`POST /api/view-ticket`) let document and PDF links open cleanly in external OS browsers (desktop app) and new tabs without hitting `Sign in first.`
+- **Quota meters with personal weekly targets & standard rate-limit headers:** Count-only subscriptions (Grok, Claude, ChatGPT) now accept an optional weekly reply target inside the quota popover to render a live `% left` ring, and `parseStandardRateLimitHeaders` reads standard `anthropic-ratelimit-*` / `x-ratelimit-*` headers when present.
+- **4.5 API endpoints & Docker workspace guide:** Exposed `GET /api/models/scorecard`, `GET /api/checkpoints`, and `GET /api/workspaces/:ws/git`, and added a Docker & Podman workspace guide in `docs/FOR_CODERS.md`.
+
 ## 4.5.0 (2026-12-06): Artifact preview pane, 1-click theme toggle, Ticker Ask-Sara, durable checkpoints, model scorecard & fleet CLI
 - New: Interactive right-hand Artifact & Code Preview Pane (`web/artifact-pane.js`) opens from any code block's Preview button with live sandboxed HTML/SVG rendering, Source view, Copy, and Download.
 - New: 1-click Light/Dark theme toggle (`#v4-theme`) right in the top bar, synced with Settings → Appearance and native desktop shells.

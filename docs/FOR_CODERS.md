@@ -225,6 +225,20 @@ other chat apps ([CHATS.md](CHATS.md)). The table is generated from the app's ow
 | `/idea` | Suggest something to the people who make Noetrel | You and household members |
 <!-- appmenu:end -->
 
+## Using Docker & Podman in a project
+
+Noetrel can build images and spin up containers (`docker build`, `docker compose up -d`, `podman`) inside any coding project workspace using its built-in shell tool — every container command pauses on an inline **Allow / Always allow / Deny** approval card first.
+
+- **Linux server install (`systemd`):** If Docker is installed on the host and you want your companion to build and run containers, add the `sara` service user to the `docker` group and restart:
+  ```sh
+  sudo usermod -aG docker sara && sudo systemctl restart sara
+  ```
+  (Note: membership in the `docker` group grants container-level control on the host, so keep shell approvals enabled.)
+- **Windows & macOS desktop installs:** Install Docker Desktop (or Podman Desktop) and make sure `docker` is on your `PATH`; workspace shell commands pick it up automatically.
+- **When running Noetrel itself inside Docker:** The default `docker-compose.yml` intentionally does **not** mount the host Docker socket for safety. If you want a containerized Noetrel to manage host containers, either:
+  1. Connect to your host (or a build server) over SSH via **Settings → Servers over SSH** ([SSH guide](SSH.md)) — the safest option, or
+  2. Explicitly mount `/var/run/docker.sock:/var/run/docker.sock` in a `docker-compose.override.yml` and install the `docker-cli` binary if you understand the host-level privilege trade-off.
+
 ## The harness, in one list
 
 | | Where | More |

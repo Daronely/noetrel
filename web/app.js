@@ -123,6 +123,7 @@ import { docCard, madeItem } from './doc-card.js';
 // T90: pictures and videos in the message itself; documents in the viewer beside the chat.
 import { downloadUrl, inlineUrl, mediaKind, mediaRow } from './media-inline.js';
 import { autoOpenOn, canView, canViewWs, initDocViewer, openViewer, viewerSwitched } from './doc-viewer.js';
+import { initAuthedTabLinks } from './open-tab.js';
 import { initDrop } from './drop.js';
 import { addSaveButtons, autoSaveMade, fillSaveSettings } from './save-to-pc.js';
 import { initImport, loadImport } from './import.js';
@@ -12413,6 +12414,7 @@ initRoutines({ api, el, openConversation: (id) => { $('#planner').close(); void 
 // E5: Read together (web/read-together.js): the Library's Read together opens beside this chat.
 initReadTogether({ api, current: () => state.currentId });
 initDocViewer({ current: () => state.currentId });
+initAuthedTabLinks();
 // T121: a web page, SVG, PDF or picture she wrote (T145: and .md/.txt) opens beside the chat from its row in "Files changed".
 setWorkspaceOpener({ can: (path) => Boolean($('#dv-panel')) && !document.body.classList.contains('demo') && canViewWs(path), open: (path) => openViewer({ type: 'ws', ws: state.conv?.workspace || 'main', path, name: String(path).split('/').pop() }) });
 // E4: Watch a file (web/watches.js): Ask about this puts his own question in the message box of the watch's chat.

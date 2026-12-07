@@ -29615,5 +29615,8 @@
 "Artifact preview": "Aperçu de l’artefact",
 "View mode": "Mode d’affichage",
 "Switch to dark theme": "Passer au thème sombre",
-"Switch to light theme": "Passer au thème clair"
+"Switch to light theme": "Passer au thème clair",
+"Weekly target": "Objectif hebdomadaire",
+"Invalid document address.": "Adresse de document invalide.",
+"Invalid workspace name.": "Nom d’espace de travail invalide."
 }

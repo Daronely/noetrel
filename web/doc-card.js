@@ -8,6 +8,7 @@ import { t } from './naming.js';
 import { addSaveButtons, dragOut } from './save-to-pc.js';
 import { humanizeButton } from './humanize.js';
 import { docThumb, openViewer, viewerConv, viewTarget } from './doc-viewer.js';
+import { openAuthedTab } from './open-tab.js';
 
 const ICON = { docx: '📘', pdf: '📕', xlsx: '📗', pptx: '📙', md: '📝', csv: '📊', html: '🌐' };
 const KIND = () => ({ docx: t('Word document'), pdf: t('PDF'), xlsx: t('Excel spreadsheet'), pptx: t('PowerPoint presentation'), md: t('Markdown file'), csv: t('CSV file'), html: t('Web page') });
@@ -27,7 +28,7 @@ export const madeItem = (f) => ({ type: 'made', id: f.made.id, name: f.name ?? f
 /** Opens the document: a PDF in a new tab; everything else as its preview in a dialog (where there is no viewer panel). */
 export function openMade(made, name) {
   if (made.format === 'pdf') {
-    window.open(`${base(made.id)}/file?inline=1`, '_blank', 'noopener');
+    void openAuthedTab(`${base(made.id)}/file?inline=1`);
     return;
   }
   let dlg = document.getElementById('doc-preview');

@@ -105,7 +105,7 @@ export function quotaView(data, now = Date.now(), locale = undefined) {
               : m.kind === 'ollama-cloud'
                 ? t('Waiting for Ollama to report usage')
                 : t('Waiting for the first reply to report usage');
-        const base = { key: m.providerId, kind: m.kind, name, left: null, level: 'muted', label: '', big: '', lines: [], note, updated: '', manage: usage, manageLabel: t('See usage at {provider}', { provider: name }), used5: 0, limit: '' };
+        const base = { key: m.providerId, kind: m.kind, name, left: null, level: 'muted', label: '', big: '', lines: [], note, updated: '', manage: usage, manageLabel: t('See usage at {provider}', { provider: name }), used5: 0, usedWeek: 0, limit: '' };
         if (!m.used && !m.limit) return base;
         // T202: what went through Noetrel, and a limit the provider said is reached.
         const lines = [];
@@ -136,6 +136,7 @@ export function quotaView(data, now = Date.now(), locale = undefined) {
           // OpenAI's guidelines name the ChatGPT link "Manage usage".
           manageLabel: m.kind === 'chatgpt' ? t('Manage usage') : base.manageLabel,
           used5: h5.replies,
+          usedWeek: wk.replies,
           limit: m.limit?.state ?? '',
         };
       }
@@ -222,6 +223,43 @@ function statusDot(level) {
   return d;
 }
 
+const SOFT_TARGET_KEY = 'sara.quotaTargets';
+function readSoftTargets() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SOFT_TARGET_KEY) || '{}');
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    return {};
+  }
+}
+function writeSoftTarget(providerId, value) {
+  const map = readSoftTargets();
+  const n = Math.floor(Number(value));
+  if (Number.isFinite(n) && n > 0) map[providerId] = n;
+  else delete map[providerId];
+  try {
+    localStorage.setItem(SOFT_TARGET_KEY, JSON.stringify(map));
+  } catch {
+    // Private browsing or full storage.
+  }
+}
+
+function applySoftTarget(v, targets) {
+  if (v.left !== null || v.limit === 'reached') return v;
+  const target = Number(targets?.[v.key] || 0);
+  if (!(target > 0)) return v;
+  const pct = softTargetPercent(v.usedWeek ?? 0, target);
+  if (pct === null) return v;
+  return {
+    ...v,
+    softTarget: target,
+    displayLeft: pct,
+    displayLevel: levelOf(pct),
+    displayLabel: `${pct}%`,
+    displayBig: t('{n}% left', { n: pct }),
+  };
+}
+
 const ui = { ctx: null, data: null, view: [], timer: 0, open: false, anchor: null, last: 0, answered: false };
 
 function render() {
@@ -229,7 +267,8 @@ function render() {
   if (!host) return;
   // T170: worked out again at each paint, so the words and times follow the app language even when the
   // first answer came before the language was loaded.
-  ui.view = quotaView(ui.data, Date.now(), document.documentElement.lang || undefined);
+  const targets = readSoftTargets();
+  ui.view = quotaView(ui.data, Date.now(), document.documentElement.lang || undefined).map((v) => applySoftTarget(v, targets));
   const view = ui.view;
   host.replaceChildren();
   host.hidden = !view.length;
@@ -238,20 +277,23 @@ function render() {
     closePop();
     return;
   }
-  const active = view.filter((v) => v.left !== null || v.limit === 'reached' || Boolean(v.label));
+  const active = view.filter((v) => v.left !== null || v.displayLeft !== undefined || v.limit === 'reached' || Boolean(v.label));
   const quiet = view.filter((v) => !active.includes(v));
   for (const v of active) {
-    const known = v.left !== null;
-    const b = el('button', `qm qm-${v.level}`);
+    const shownLeft = v.left !== null ? v.left : (v.displayLeft ?? null);
+    const shownLevel = v.displayLevel ?? v.level;
+    const shownLabel = v.displayLabel ?? v.label;
+    const known = shownLeft !== null;
+    const b = el('button', `qm qm-${shownLevel}`);
     b.type = 'button';
     b.dataset.provider = v.key;
     b.setAttribute('aria-haspopup', 'dialog');
     b.setAttribute('aria-expanded', 'false');
-    b.setAttribute('aria-label', known ? t('{provider}: {n}% left', { provider: v.name, n: v.left }) : [`${v.name}:`, v.label, v.note].filter(Boolean).join(' '));
+    b.setAttribute('aria-label', known ? t('{provider}: {n}% left', { provider: v.name, n: shownLeft }) : [`${v.name}:`, shownLabel, v.note].filter(Boolean).join(' '));
     b.title = [`${v.name}`, ...(known ? [...v.lines, v.updated] : [...v.lines, v.note])].filter(Boolean).join('\n');
-    // 4.3.1: show a progress ring only when the provider reports a real % left; count-only plans get a clean live status dot instead of an empty circle.
-    b.append(known ? ring(v.left, v.level) : statusDot(v.level), el('span', 'qm-name', v.name));
-    if (v.label) b.append(el('span', 'qm-pct num', v.label));
+    // 4.3.1 / 4.5.1: show a progress ring when the provider reports % left or the user set a personal weekly target; count-only plans get a clean status dot.
+    b.append(known ? ring(shownLeft, shownLevel) : statusDot(shownLevel), el('span', 'qm-name', v.name));
+    if (shownLabel) b.append(el('span', 'qm-pct num', shownLabel));
     b.addEventListener('click', () => togglePop(b));
     host.append(b);
   }
@@ -288,15 +330,35 @@ function fillPop() {
   if (!pop) return;
   pop.replaceChildren(el('h3', 'qm-head', t('What is left')));
   for (const v of ui.view) {
-    const sec = el('section', `qm-sec qm-${v.level}`);
+    const shownLeft = v.left !== null ? v.left : (v.displayLeft ?? null);
+    const shownLevel = v.displayLevel ?? v.level;
+    const shownBig = v.displayBig ?? v.big;
+    const sec = el('section', `qm-sec qm-${shownLevel}`);
     const top = el('div', 'qm-top');
-    top.append(ring(v.left, v.level), el('strong', '', v.name));
-    if (v.big) top.append(el('span', 'qm-big num', v.big));
+    top.append(shownLeft !== null ? ring(shownLeft, shownLevel) : statusDot(shownLevel), el('strong', '', v.name));
+    if (shownBig) top.append(el('span', 'qm-big num', shownBig));
     sec.append(top);
     if (v.lines.length) {
       const ul = el('ul', 'qm-lines');
       for (const line of v.lines) ul.append(el('li', '', line));
       sec.append(ul);
+    }
+    if (v.left === null) {
+      const row = el('label', 'qm-target-row small muted');
+      row.append(el('span', '', t('Weekly target')));
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.min = '0';
+      inp.step = '10';
+      inp.className = 'qm-target-input num';
+      inp.placeholder = '200';
+      inp.value = v.softTarget ? String(v.softTarget) : '';
+      inp.addEventListener('change', () => {
+        writeSoftTarget(v.key, inp.value);
+        render();
+      });
+      row.append(inp);
+      sec.append(row);
     }
     if (v.left !== null) sec.append(el('p', 'qm-upd muted small', v.updated));
     else if (v.note) sec.append(el('p', 'qm-upd muted small', v.note));

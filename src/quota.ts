@@ -99,7 +99,7 @@ function codexWindow(h: HeaderLike, id: 'primary' | 'secondary'): QuotaWindow | 
   return { id, usedPercent: clampPct(used), ...(minutes ? { windowMinutes: minutes } : {}), ...(resetAt !== undefined ? { resetsAt: resetAt } : {}) };
 }
 
-/** The ChatGPT plan's windows from a reply's headers (none when the headers are not there). */
+/** The ChatGPT plan's windows from a reply's headers (falls back to standard x-ratelimit-* / anthropic-ratelimit-* headers when present). */
 export function parseCodexHeaders(h: HeaderLike, now = Date.now()): QuotaWindow[] {
   const out: QuotaWindow[] = [];
   for (const id of ['primary', 'secondary'] as const) {
@@ -111,7 +111,36 @@ export function parseCodexHeaders(h: HeaderLike, now = Date.now()): QuotaWindow[
     }
     out.push(w);
   }
-  return out;
+  return out.length ? out : parseStandardRateLimitHeaders(h, now);
+}
+
+/** Parses standard OpenAI / Anthropic / xAI rate-limit headers (`x-ratelimit-*`, `anthropic-ratelimit-*`) into quota windows. */
+export function parseStandardRateLimitHeaders(h: HeaderLike, now = Date.now()): QuotaWindow[] {
+  const specs: Array<{ id: string; rem: string; lim: string; reset: string }> = [
+    { id: 'session', rem: 'anthropic-ratelimit-tokens-remaining', lim: 'anthropic-ratelimit-tokens-limit', reset: 'anthropic-ratelimit-tokens-reset' },
+    { id: 'plan', rem: 'anthropic-ratelimit-requests-remaining', lim: 'anthropic-ratelimit-requests-limit', reset: 'anthropic-ratelimit-requests-reset' },
+    { id: 'session', rem: 'x-ratelimit-remaining-tokens', lim: 'x-ratelimit-limit-tokens', reset: 'x-ratelimit-reset-tokens' },
+    { id: 'plan', rem: 'x-ratelimit-remaining-requests', lim: 'x-ratelimit-limit-requests', reset: 'x-ratelimit-reset-requests' },
+  ];
+  const out = new Map<string, QuotaWindow>();
+  for (const s of specs) {
+    if (out.has(s.id)) continue;
+    const rem = num(header(h, s.rem));
+    const lim = num(header(h, s.lim));
+    if (rem === undefined || lim === undefined || lim <= 0) continue;
+    const usedPercent = clampPct(((lim - rem) / lim) * 100);
+    const resetRaw = header(h, s.reset);
+    let resetsAt = toMs(resetRaw);
+    if (resetsAt === undefined && resetRaw) {
+      const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?$/i.exec(resetRaw.trim());
+      if (m && (m[1] || m[2] || m[3])) {
+        const ms = (Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0)) * 1000;
+        if (ms > 0) resetsAt = now + Math.round(ms);
+      }
+    }
+    out.set(s.id, { id: s.id, usedPercent, ...(resetsAt !== undefined ? { resetsAt } : {}) });
+  }
+  return [...out.values()];
 }
 
 /** The ChatGPT plan's windows from a `codex.rate_limits` stream event (none for any other event). */

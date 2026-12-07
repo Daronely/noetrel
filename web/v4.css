@@ -588,3 +588,7 @@ img.alive-swap { animation: alive-swap 400ms ease-out; }
   .pl-errands > button, .approval .row > button, #call-panel .call-actions button { min-height: 44px; }
   #moments .mo-more-btn { min-width: 44px; }
 }
+
+/* 4.5.1: optional weekly target input in count-only quota popovers */
+.qm-target-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin: var(--s-2) 0 var(--s-1); }
+.qm-target-input { width: 5.5rem; padding: 3px 8px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--fg); font-size: var(--t-xs); text-align: right; }
