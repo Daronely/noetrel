@@ -56,6 +56,19 @@ test('gallery: 6-8 original characters, each a complete, adult, non-romantic cha
   assert.throws(() => checkGalleryFile('bad', bad), /adult/);
 });
 
+test('gallery: card columns stay wide enough for two long tags side by side (#7)', () => {
+  // Two 24-character tags (the limit checkGalleryFile enforces) plus the gap and the card
+  // padding need ~260px, so an auto-fill column narrower than that stacks the pills one per
+  // line. The floor keeps every column wide enough for a long pair to share a row, while a
+  // phone keeps its single full-width column either way.
+  const css = readFileSync(join(ROOT, 'web', 'style.css'), 'utf8');
+  assert.match(
+    css,
+    /\.gallery-cards \{ display: grid; grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, 240px\), 1fr\)\)/,
+    'the gallery grid minimum column is 240px'
+  );
+});
+
 function server(t: { after: (fn: () => void | Promise<void>) => void }) {
   const { dir, cleanup } = tempDir();
   const clock = { now: new Date('2026-10-27T15:00:00Z') };
