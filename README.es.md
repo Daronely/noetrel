@@ -24,7 +24,7 @@
 
 **Actualizar:** en un servidor Linux, `sudo noetrel update` (antes hace una copia de seguridad y vuelve atrás si el servidor no responde) · Docker: `sudo git pull && sudo docker compose up -d --build` · apps de Windows y Mac: Ajustes → Datos y salud → Actualizaciones · Android: Google Play. [Cómo actualizar](docs/INSTALL.md#upgrading).
 
-> **Estado:** 4.5.1, [Abrir PDFs/documentos en nueva pestaña con ticket, objetivos semanales de cuota y guía de Docker](https://github.com/farena-ai/noetrel/releases/tag/v4.5.1). [Ver qué cambió](#novedades)
+> **Estado:** 4.5.2, [Comandos de código, selector @file, panel Git diff/commit, respuestas predictivas y actualizaciones atómicas](https://github.com/farena-ai/noetrel/releases/tag/v4.5.2). [Ver qué cambió](#novedades)
 >
 > Instalador Windows: sin firma ([guía de SmartScreen](docs/INSTALL.md)). El proceso de publicación de macOS exige descargas firmadas y notarizadas; cada compilación se verifica por separado. Android: [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone: [app web en la pantalla de inicio](docs/PHONE.md).
 
@@ -167,6 +167,7 @@ Versiones recientes · 6 de noviembre de 2026. [Historial completo](CHANGELOG.md
 
 | Versión | Qué cambia para ti |
 |---|---|
+| **[4.5.2](https://github.com/farena-ai/noetrel/releases/tag/v4.5.2)** | **Herramientas para programadores y respuestas predictivas:** Comandos `/diff`/`/test`/`/fix`/`/review`/`/commit`, selector `@file`, panel Git diff/commit, chips predictivos en escritorio y móvil, scorecard de modelos y actualizaciones atómicas. |
 | **[4.5.1](https://github.com/farena-ai/noetrel/releases/tag/v4.5.1)** | **Pestañas de documentos con ticket, objetivos de cuota y Docker:** Corrige "Inicia sesión primero" al abrir PDFs/documentos en una nueva pestaña, añade objetivos semanales y cabeceras estándar de cuota, expone APIs de rendimiento/checkpoints/git y documenta Docker/Podman. |
 | **[4.5.0](https://github.com/farena-ai/noetrel/releases/tag/v4.5.0)** | **Estación de trabajo y flota:** Panel interactivo de artefactos (HTML/SVG/código), cambio de tema en 1 clic, Preguntar en tickers, puntos de control duraderos, marcador de modelos, estado git y CLI `noetrel fleet`. |
 | **[4.3.1](https://github.com/farena-ai/noetrel/releases/tag/v4.3.1)** | **Pulido visual y tickers:** Qué sigue centrado en Hoy, deportes ESPN corregidos en servidores con más ligas/cripto/noticias, puntos de estado en cuotas, avatar de vídeo circular limpio, fondo ambiental y título con versión en Windows. |

@@ -250,9 +250,13 @@ fi
 
 log "Installing application to $APP_DIR..."
 mkdir -p "$APP_DIR"
+# 4.5.2: stage each directory/file into a sibling .new path first so an interrupted copy
+# can never leave $APP_DIR/src half-populated.
 for item in src web persona templates skills plugins package.json package-lock.json; do
+  rm -rf "${APP_DIR:?}/.${item}.new"
+  cp -r "$SRC_DIR/$item" "$APP_DIR/.${item}.new"
   rm -rf "${APP_DIR:?}/$item"
-  cp -r "$SRC_DIR/$item" "$APP_DIR/"
+  mv "$APP_DIR/.${item}.new" "$APP_DIR/$item"
 done
 # W2.5: the how-to clips the help plays (served at /docs/media/, src/help-media.ts).
 if [ -d "$SRC_DIR/docs/media" ]; then rm -rf "${APP_DIR:?}/docs/media"; mkdir -p "$APP_DIR/docs"; cp -r "$SRC_DIR/docs/media" "$APP_DIR/docs/"; fi
@@ -437,7 +441,8 @@ HOST="$(env_get SARA_HOST)"
 case "$HOST" in ''|0.0.0.0|::|'[::]') HOST=127.0.0.1 ;; esac
 if [[ "$HOST" == *:* && "$HOST" != \[* ]]; then HOST="[$HOST]"; fi
 HEALTH="http://${HOST}:${PORT}/api/health"
-for _ in $(seq 1 30); do
+# Wait up to 60 s (120 * 0.5 s) so slower HDD hosts with plugins & Chromium finish booting cleanly.
+for _ in $(seq 1 120); do
   curl -fsS "$HEALTH" >/dev/null 2>&1 && break
   sleep 0.5
 done

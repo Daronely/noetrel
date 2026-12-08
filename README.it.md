@@ -24,7 +24,7 @@
 
 **Aggiornare:** su un server Linux `sudo noetrel update` (prima fa un backup e torna indietro se il server non risponde) · Docker: `sudo git pull && sudo docker compose up -d --build` · app per Windows e Mac: Impostazioni → Dati e salute → Aggiornamenti · Android: Google Play. [Come aggiornare](docs/INSTALL.md#upgrading).
 
-> **Stato:** 4.5.1, [Apertura PDF/documenti autenticata in nuova scheda, obiettivi quota e guida Docker](https://github.com/farena-ai/noetrel/releases/tag/v4.5.1). [Vedi cosa è cambiato](#novità)
+> **Stato:** 4.5.2, [Comandi coder, selettore @file, pannello Git diff/commit, risposte predittive e aggiornamenti atomici](https://github.com/farena-ai/noetrel/releases/tag/v4.5.2). [Vedi cosa è cambiato](#novità)
 >
 > Installer Windows: non firmato ([guida SmartScreen](docs/INSTALL.md)). Il processo di rilascio macOS richiede download firmati e autenticati da Apple; ogni build viene verificata separatamente. Android: [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone: [app web nella schermata Home](docs/PHONE.md).
 
@@ -167,6 +167,7 @@ Versioni recenti · 6 novembre 2026. [Registro completo](CHANGELOG.md) · [Tutti
 
 | Versione | Cosa cambia per te |
 |---|---|
+| **[4.5.2](https://github.com/farena-ai/noetrel/releases/tag/v4.5.2)** | **Strumenti coder e risposte predittive:** Comandi `/diff`/`/test`/`/fix`/`/review`/`/commit`, selettore `@file`, pannello Git diff/commit, suggerimenti cliccabili desktop/mobile, pagella modelli e aggiornamenti atomici. |
 | **[4.5.1](https://github.com/farena-ai/noetrel/releases/tag/v4.5.1)** | **Schede documenti autenticate, obiettivi quota e Docker:** Risolve "Accedi prima" aprendo PDF/documenti in nuova scheda, aggiunge obiettivi settimanali e header standard per le quote, API scorecard/checkpoint/git e guida Docker/Podman. |
 | **[4.5.0](https://github.com/farena-ai/noetrel/releases/tag/v4.5.0)** | **Aggiornamento workstation e flotta:** Pannello anteprima interattivo (HTML/SVG/codice), cambio tema in 1 clic, Chiedi dai ticker, checkpoint durevoli, scorecard modelli, stato git e CLI `noetrel fleet`. |
 | **[4.3.1](https://github.com/farena-ai/noetrel/releases/tag/v4.3.1)** | **Rifinitura visiva e ticker:** Cosa c'è dopo centrato in Oggi, sport ESPN risolti su server con più leghe/cripto/notizie, punti di stato per le quote, avatar video circolare pulito, sfondo ambientale e barra del titolo Windows. |

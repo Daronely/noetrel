@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/farena-ai/noetrel/releases/latest"><img src="https://img.shields.io/badge/Download%20v4.5.1-7C5CFC?style=for-the-badge&logo=github&logoColor=white" alt="Download latest"></a>
+  <a href="https://github.com/farena-ai/noetrel/releases/latest"><img src="https://img.shields.io/badge/Download%20v4.5.2-7C5CFC?style=for-the-badge&logo=github&logoColor=white" alt="Download latest"></a>
   <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/60--Second%20Install-1F6F78?style=for-the-badge&logo=docker&logoColor=white" alt="Install guide"></a>
   <a href="https://github.com/farena-ai/noetrel"><img src="https://img.shields.io/badge/%E2%98%85%20Star%20on%20GitHub-B4690E?style=for-the-badge" alt="★ Star on GitHub"></a>
   <a href="https://noetrel.com"><img src="https://img.shields.io/badge/noetrel.com-2B314A?style=for-the-badge" alt="noetrel.com"></a>
@@ -42,9 +42,9 @@
 git clone https://github.com/farena-ai/noetrel && cd noetrel && sudo docker compose up -d
 ```
 
-> **Status:** 4.5.1, [Authenticated Open-in-New-Tab for PDFs/docs, quota weekly targets & rate-limit headers, scorecard/checkpoints/git APIs & Docker guide](https://github.com/farena-ai/noetrel/releases/tag/v4.5.1). Fixes "Sign in first" when opening PDFs and documents in a new tab or external browser, adds personal weekly targets & standard rate-limit header parsing to top-bar quota meters, exposes model scorecard/checkpoints/workspace git APIs, and documents Docker/Podman usage in workspaces. [See what changed](#whats-new)
+> **Status:** 4.5.2, [Coder slash commands, @file picker, live Git diff/commit drawer, working predictive responses, Model Scorecard UI & atomic updates](https://github.com/farena-ai/noetrel/releases/tag/v4.5.2). Adds `/diff`/`/test`/`/fix`/`/review`/`/commit` autocomplete, `@file` fuzzy workspace pinning, clickable Git diff/commit drawer, 1-click "Fix this failure", working desktop + mobile predictive follow-up chips, Model Scorecard UI, atomic server upgrades, and PR #30. [See what changed](#whats-new)
 >
-> Signed Windows installer (`Sara-Setup-4.5.1.exe`), Linux one-liner & Docker (`ghcr.io/farena-ai/noetrel:4.5.1`), VS Code extension (`.vsix`), [Android on Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara), and [iPhone home-screen web app](docs/PHONE.md). The macOS release process requires signed and notarized builds; each macOS release is qualified separately.
+> Signed Windows installer (`Sara-Setup-4.5.2.exe`), Linux one-liner & Docker (`ghcr.io/farena-ai/noetrel:4.5.2`), VS Code extension (`.vsix`), [Android on Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara), and [iPhone home-screen web app](docs/PHONE.md). The macOS release process requires signed and notarized builds; each macOS release is qualified separately.
 
 <p align="center">
   <a href="docs/FOR_CODERS.md"><img src="https://img.shields.io/badge/I%27m%20here%20for%20the%20coding%20harness-6E4BD8?style=for-the-badge" alt="I'm here for the coding harness" height="34"></a>
@@ -231,10 +231,10 @@ sudo noetrel status
 
 | Platform | How to install |
 |---|---|
-| **Windows** | Download signed `Sara-Setup-4.5.1.exe` from [Latest Release](https://github.com/farena-ai/noetrel/releases/latest) (runs locally or connects to your server) |
+| **Windows** | Download signed `Sara-Setup-4.5.2.exe` from [Latest Release](https://github.com/farena-ai/noetrel/releases/latest) (runs locally or connects to your server) |
 | **macOS** | `brew install --cask farena-ai/tap/sara` or `.dmg` from [Releases](https://github.com/farena-ai/noetrel/releases) (each macOS build is notarized separately) |
 | **Android &amp; iOS** | [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara) · iPhone Safari Add to Home Screen ([phone guide](docs/PHONE.md)) |
-| **NAS &amp; Homelab** | `ghcr.io/farena-ai/noetrel:4.5.1` · TrueNAS, Proxmox, Unraid, CasaOS, Umbrel, HACS ([all install options](docs/INSTALL.md#other-ways-to-install)) |
+| **NAS &amp; Homelab** | `ghcr.io/farena-ai/noetrel:4.5.2` · TrueNAS, Proxmox, Unraid, CasaOS, Umbrel, HACS ([all install options](docs/INSTALL.md#other-ways-to-install)) |
 | **From Source** | Requires Node 24+: `git clone https://github.com/farena-ai/noetrel && cd noetrel && npm ci && npm start` |
 
 ### Day-to-Day &amp; Fleet Commands
@@ -286,10 +286,11 @@ sudo noetrel fleet update   # update all instances cleanly
 
 <!-- sara:recent-releases:start -->
 
-Recent releases · 7 December 2026. [Full changelog](CHANGELOG.md) · [All downloads](https://github.com/farena-ai/noetrel/releases).
+Recent releases · 8 December 2026. [Full changelog](CHANGELOG.md) · [All downloads](https://github.com/farena-ai/noetrel/releases).
 
 | Release | What changed for you |
 |---|---|
+| **[4.5.2](https://github.com/farena-ai/noetrel/releases/tag/v4.5.2)** | **Coder power tools & predictive responses:** `/diff`/`/test`/`/fix`/`/review`/`/commit` slash commands, `@file` workspace picker, clickable Git diff/commit drawer, 1-click "Fix this failure", desktop + mobile predictive follow-up chips, Model Scorecard UI, durable step checkpoints, atomic updates & PR #30. |
 | **[4.5.1](https://github.com/farena-ai/noetrel/releases/tag/v4.5.1)** | **Authenticated document tabs, quota targets & APIs:** Short-lived view tickets fix "Sign in first" on Open in a new tab for PDFs/docs, weekly targets & standard rate-limit headers for quota meters, scorecard/checkpoints/workspace git endpoints, and Docker/Podman workspace docs. |
 | **[4.5.0](https://github.com/farena-ai/noetrel/releases/tag/v4.5.0)** | **Workstation upgrade &amp; fleet ops:** Interactive Artifact Preview pane (HTML/SVG/code), 1-click top-bar theme toggle, Ticker Ask-Sara, durable turn checkpoints, model scorecard, workspace git awareness, quota soft targets, routine builder templates, and `noetrel fleet` CLI. |
 | **[4.3.1](https://github.com/farena-ai/noetrel/releases/tag/v4.3.1)** | **Visual &amp; ticker polish:** Centered Today's What's next card, fixed ESPN sports on VPS servers with expanded sports/crypto/commodities/news tickers, replaced empty quota rings with live dots, fixed video avatar overlap, added ambient Today/Chat canvas, and added Noetrel + version to the Windows title bar. |
@@ -348,7 +349,7 @@ Short walkthroughs recorded on a clean local-model server ([full playlist →](h
 
 <p align="center">
   <b>Ready to own your AI harness?</b><br><br>
-  <a href="https://github.com/farena-ai/noetrel/releases/latest"><b>Download Noetrel 4.5.1</b></a> ·
+  <a href="https://github.com/farena-ai/noetrel/releases/latest"><b>Download Noetrel 4.5.2</b></a> ·
   <a href="docs/INSTALL.md"><b>Install Guide</b></a> ·
   <a href="https://github.com/farena-ai/noetrel"><b>★ Star on GitHub</b></a>
 </p>

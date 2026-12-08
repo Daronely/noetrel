@@ -5,6 +5,18 @@ Format: newest first. Semantic versions since 1.0.0 (before that `0.<phase>.<pat
 
 ## Unreleased
 
+## 4.5.2 — 2026-12-08
+
+### Highlights
+- **Coder Workstation Power Tools (`web/coder-tools.js`, `src/workspace-git.ts`):**
+  - **Clickable Git Branch & Diff/Commit Drawer:** Live branch & dirty-file chip in coding chats with inline unified diff preview and 1-click *Review diff* / *Commit changes* actions.
+  - **Coder Slash Commands:** `/diff`, `/test`, `/fix`, `/review`, and `/commit` autocomplete in the composer.
+  - **`@file` Workspace Context Picker:** Fuzzy file picker (`GET /api/workspaces/:ws/files`) for pinning exact files directly into coding prompts.
+  - **1-Click "Fix this failure":** Direct recovery button on failed command/test receipt cards.
+  - **Model Scorecard UI:** 30-day per-model reliability and latency table inside Settings → Usage.
+- **Predictive Response ("Suggest my next message") Overhaul (`src/next-ask.ts`, `web/next-ask.js`):** Tuned confidence threshold (`0.72`), expanded offer detection, added clickable desktop + mobile suggestion chips alongside the inline `Tab` ghost placeholder, and added a zero-cost heuristic fallback.
+- **Bulletproof Updates & Long-Run Durability:** Atomic `deploy/install.sh` staging (`.*.new` swap) + 60-second startup health wait, durable turn checkpoints wired into multi-step turns (`src/chat.ts`), VSIX version sync, and gallery card tag width fix from PR #30 (thanks @Daronely!).
+
 ## 4.5.1 — 2026-12-07
 
 ### Highlights

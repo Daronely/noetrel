@@ -124,6 +124,7 @@ import { docCard, madeItem } from './doc-card.js';
 import { downloadUrl, inlineUrl, mediaKind, mediaRow } from './media-inline.js';
 import { autoOpenOn, canView, canViewWs, initDocViewer, openViewer, viewerSwitched } from './doc-viewer.js';
 import { initAuthedTabLinks } from './open-tab.js';
+import { initCoderTools } from './coder-tools.js';
 import { initDrop } from './drop.js';
 import { addSaveButtons, autoSaveMade, fillSaveSettings } from './save-to-pc.js';
 import { initImport, loadImport } from './import.js';
@@ -12415,6 +12416,10 @@ initRoutines({ api, el, openConversation: (id) => { $('#planner').close(); void 
 initReadTogether({ api, current: () => state.currentId });
 initDocViewer({ current: () => state.currentId });
 initAuthedTabLinks();
+initCoderTools({
+  getWorkspace: () => state.conversations?.find((c) => c.id === state.currentId)?.workspace || null,
+  getInput: () => document.getElementById('input'),
+});
 // T121: a web page, SVG, PDF or picture she wrote (T145: and .md/.txt) opens beside the chat from its row in "Files changed".
 setWorkspaceOpener({ can: (path) => Boolean($('#dv-panel')) && !document.body.classList.contains('demo') && canViewWs(path), open: (path) => openViewer({ type: 'ws', ws: state.conv?.workspace || 'main', path, name: String(path).split('/').pop() }) });
 // E4: Watch a file (web/watches.js): Ask about this puts his own question in the message box of the watch's chat.

@@ -26,8 +26,8 @@ export interface NextAskSettings {
 }
 
 export const NEXT_ASK = {
-  /** Below this the guess is not shown (T83: set from real runs, scripts/eval-next-ask.ts). */
-  minConfidence: 0.85,
+  /** Below this the guess is not shown (4.5.2: tuned to 0.72 so strong real-world follow-ups actually appear). */
+  minConfidence: 0.72,
   /**
    * T83: room for the answer. Some hosted models think first whatever is asked (glm-5.3-flash spent
    * all of 120 tokens thinking on 15 of 50 real cases and wrote nothing, deepseek-v4.1-flash sometimes
@@ -44,7 +44,7 @@ export const NEXT_ASK = {
   cap: { runs: 300, tokens: 300_000 },
   estTokens: 1_900,
   /** How much of the end of her reply is looked at for a question or an offer. */
-  askTail: 300,
+  askTail: 500,
 } as const;
 
 /** Why nothing was suggested (for tests and the web; never shown as an error). */
@@ -105,7 +105,17 @@ export function nextAskBlocked(s: NextAskSettings, conv: Conversation, msgs: Sto
  */
 export function endsWithAsk(text: string): boolean {
   const tail = text.replace(/\s+/g, ' ').trim().slice(-NEXT_ASK.askTail);
-  return /[?？¿]/.test(tail) || /\b(want me to|shall i|should i|would you like|let me know if|if you want(?: me)?|i can [^.]{0,80} if you)\b/i.test(tail);
+  return /[?？¿]/.test(tail) || /\b(want me to|shall i|should i|would you like|let me know if|if you want(?: me)?|i can [^.]{0,80} if you|next step|ready to|would you prefer)\b/i.test(tail);
+}
+
+/** 4.5.2: fast zero-cost fallback when a clear yes/no offer is present and the quick model returns unsure. */
+export function heuristicNextAsk(replyText: string): string | null {
+  const tail = String(replyText ?? '').replace(/\s+/g, ' ').trim().slice(-320);
+  if (!tail) return null;
+  if (/\b(want me to|shall i|should i|would you like me to)\s+(run|re-?run)\s+(the\s+)?(whole\s+)?(test|tests|test suite|checks)\b/i.test(tail)) return 'Yes, run the tests';
+  if (/\b(want me to|shall i|should i|would you like me to)\s+(commit|push|ship|merge)\b/i.test(tail)) return 'Yes, go ahead and commit it';
+  if (/\b(want me to|shall i|should i|would you like me to)\s+(apply|fix|implement|build|update|add)\b/i.test(tail)) return 'Yes, go ahead and do that';
+  return null;
 }
 
 /** The models the guess may use: the quick route, without paid ones unless he allowed them. */

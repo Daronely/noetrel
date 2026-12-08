@@ -62,17 +62,25 @@ export function initNextAsk(o) {
 
   function show(text) {
     s.text = text;
-    if (o.touch?.()) {
-      if (!chip) return;
+    const isTouch = Boolean(o.touch?.());
+    // 4.5.2: show the clickable follow-up chip on BOTH desktop and mobile (like ChatGPT/Claude),
+    // and on desktop also show the inline `⇥ Tab` ghost placeholder in the empty composer.
+    if (chip) {
       const use = doc.createElement('button');
       use.type = 'button';
       use.className = 'next-ask-use';
-      use.title = t('Put it in the message box');
+      use.title = isTouch ? t('Put it in the message box') : t('Put it in the message box (Tab)');
       const words = doc.createElement('span');
       words.className = 'next-ask-text';
       words.dataset.raw = '';
       words.textContent = text;
       use.append(words);
+      if (!isTouch) {
+        const kbd = doc.createElement('kbd');
+        kbd.className = 'next-ask-kbd';
+        kbd.textContent = 'Tab';
+        use.append(kbd);
+      }
       use.addEventListener('click', accept);
       const close = doc.createElement('button');
       close.type = 'button';
@@ -87,8 +95,8 @@ export function initNextAsk(o) {
       label.textContent = t('Suggested');
       chip.replaceChildren(label, use, close);
       chip.hidden = false;
-      return;
     }
+    if (isTouch) return;
     // Greyed in the empty box, where the placeholder is (the browser lines it up with the cursor).
     // data-raw: the guess is the person's words to be, never renamed or translated (web/naming.js).
     s.placeholder = input.placeholder;

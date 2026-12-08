@@ -34,3 +34,38 @@ export function formatWorkspaceGitNote(state: WorkspaceGitState | undefined): st
   const more = state.truncated ? `\n…and more modified files.` : '';
   return `Workspace git branch: ${state.branch}. Local edits in progress:\n${state.dirty.join('\n')}${more}`;
 }
+
+const MAX_DIFF_BYTES = 64 * 1024;
+
+/** 4.5.2: Returns unified git diff for the workspace (or one relative file), capped at 64 KB. */
+export function readWorkspaceDiff(dir: string, file?: string): string {
+  if (!dir || !existsSync(join(dir, '.git'))) return '';
+  const args = ['diff', '--no-color'];
+  const cleanFile = String(file ?? '').trim();
+  if (cleanFile && !cleanFile.startsWith('-') && !cleanFile.includes('..') && !cleanFile.startsWith('/')) {
+    args.push('--', cleanFile);
+  }
+  try {
+    const out = execFileSync('git', args, { cwd: dir, timeout: TIMEOUT_MS, encoding: 'utf8', maxBuffer: MAX_DIFF_BYTES * 2, stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.length > MAX_DIFF_BYTES ? `${out.slice(0, MAX_DIFF_BYTES)}\n…(diff truncated)` : out;
+  } catch {
+    return '';
+  }
+}
+
+/** 4.5.2: Fast fuzzy-filtered workspace file list for `@file` composer autocomplete. */
+export function listWorkspaceFiles(dir: string, query = '', limit = 30): string[] {
+  if (!dir || !existsSync(dir)) return [];
+  let files: string[] = [];
+  if (existsSync(join(dir, '.git'))) {
+    try {
+      const raw = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: dir, timeout: TIMEOUT_MS, encoding: 'utf8', maxBuffer: 2 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+      files = raw.split(/\r?\n/).filter(Boolean);
+    } catch {
+      files = [];
+    }
+  }
+  const q = String(query ?? '').trim().toLowerCase();
+  const filtered = q ? files.filter((f) => f.toLowerCase().includes(q)) : files;
+  return filtered.slice(0, Math.max(1, Math.min(limit, 100)));
+}

@@ -1,6 +1,7 @@
 // One conversational turn: disclosure, safety checks, provider routing, then the agent loop
 // (model → tool calls → results → model …) with streaming and persistence.
 import { runCodeCall, runToolCall, type ToolCallEnv } from './tool-call.ts';
+import { clearTurnCheckpoint, saveTurnCheckpoint } from './turn-checkpoints.ts';
 import { afterEmptyReply, afterFailedCall, type EmptyState } from './turn-failure.ts';
 import { lateNotes, stepContext, stepSystem, type StepSystemInput, type TurnContextState } from './turn-context.ts';
 import { fitSmallPrompt, smallPromptChars } from './small-prompt.ts';
@@ -3102,6 +3103,13 @@ async function* runTurnInner(app: AppContext, conversationId: string, userText: 
   // C1: what the steps' context keeps from step to step (src/turn-context.ts).
   const cx: TurnContextState = { injection, notesStamp: '', activeFold, foldStamp, projectRefDue: true, projectNowRef: undefined };
   for (let step = 0; step < maxSteps; step++) {
+    if (step > 0 && app.store?.db) {
+      try {
+        saveTurnCheckpoint(app.store.db, { conversationId: conv.id, step, maxSteps, receiptsCount: receipts.length, lastTool: receipts.at(-1)?.name ?? null, summary: null });
+      } catch {
+        // Checkpoint persistence must never break a live turn.
+      }
+    }
     // EC21: the tools a run_code script may call in this step (the ones offered to the model now).
     let codeNames: string[] = [];
     let offeredSpecs: ToolSpec[] = [];

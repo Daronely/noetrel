@@ -592,3 +592,20 @@ img.alive-swap { animation: alive-swap 400ms ease-out; }
 /* 4.5.1: optional weekly target input in count-only quota popovers */
 .qm-target-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin: var(--s-2) 0 var(--s-1); }
 .qm-target-input { width: 5.5rem; padding: 3px 8px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--fg); font-size: var(--t-xs); text-align: right; }
+
+/* 4.5.2: Predictive response desktop Tab badge + Coder workstation tools */
+.next-ask-kbd { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); font-size: 11px; opacity: .75; }
+.coder-ac { position: absolute; bottom: 100%; left: 0; right: 0; max-height: 220px; overflow-y: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-2); padding: 4px; z-index: 40; display: grid; gap: 2px; margin-bottom: 6px; }
+.coder-ac-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; padding: 6px 10px; border-radius: 7px; border: 0; background: transparent; color: var(--fg); cursor: pointer; font: inherit; }
+.coder-ac-item:hover, .coder-ac-item.active { background: var(--accent-soft); }
+.coder-ac-main { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+.coder-git-chip { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.coder-git-drawer { width: min(760px, 94vw); max-height: 82vh; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); color: var(--fg); padding: var(--s-4); }
+.coder-git-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s-2); }
+.coder-git-files { list-style: none; padding: 0; margin: 0 0 var(--s-2); font-family: ui-monospace, Consolas, monospace; max-height: 110px; overflow-y: auto; }
+.coder-git-diff { max-height: 44vh; overflow: auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: var(--s-2); font-size: 12px; white-space: pre; }
+.coder-git-acts { display: flex; gap: var(--s-2); justify-content: flex-end; margin-top: var(--s-3); }
+.coder-fix-btn { margin-top: var(--s-1); }
+.coder-scorecard { margin-top: var(--s-3); }
+.coder-sc-table { width: 100%; border-collapse: collapse; }
+.coder-sc-table th, .coder-sc-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); }

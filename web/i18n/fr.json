@@ -29618,5 +29618,20 @@
 "Switch to light theme": "Passer au thème clair",
 "Weekly target": "Objectif hebdomadaire",
 "Invalid document address.": "Adresse de document invalide.",
-"Invalid workspace name.": "Nom d’espace de travail invalide."
+"Invalid workspace name.": "Nom d’espace de travail invalide.",
+"Put it in the message box (Tab)": "Mettre dans la zone de message (Tab)",
+"Inspect uncommitted git changes": "Inspecter les modifications git non validées",
+"Run the project test suite": "Lancer la suite de tests du projet",
+"Diagnose and fix the last failure": "Diagnostiquer et corriger le dernier échec",
+"Review current diff for bugs and security": "Examiner le diff actuel (bugs et sécurité)",
+"Draft a commit message and ask to commit": "Rédiger un message de commit et demander validation",
+"Loading diff…": "Chargement du diff…",
+"Review diff": "Examiner le diff",
+"Commit changes": "Valider les changements",
+"No unstaged diff.": "Aucun diff non indexé.",
+"Could not load diff.": "Impossible de charger le diff.",
+"Fix this failure": "Corriger cet échec",
+"Model scorecard (30 days)": "Scores des modèles (30 jours)",
+"Turns": "Tours",
+"Avg time": "Temps moy."
 }

@@ -3,7 +3,7 @@ import { mcpOAuthCallback } from './routes/mcp-signin.ts';
 import { ViewTicketStore } from './view-ticket.ts';
 import { buildModelScorecard } from './model-scorecard.ts';
 import { listTurnCheckpoints } from './turn-checkpoints.ts';
-import { formatWorkspaceGitNote, readWorkspaceGit } from './workspace-git.ts';
+import { formatWorkspaceGitNote, listWorkspaceFiles, readWorkspaceDiff, readWorkspaceGit } from './workspace-git.ts';
 import { isHomeChat } from './home-chat.ts';
 import { nextModelViewChecked } from './conv-model.ts';
 import { compressedFile, compressible, encodedEtag, etagMatches, pickEncoding } from './static-compress.ts';
@@ -1934,6 +1934,18 @@ export function createSaraServer(opts: ServerOptions): Server {
       const wsDir = join(app.dataDir, 'workspaces', b);
       const git = readWorkspaceGit(wsDir);
       return send(res, 200, { workspace: b, git: git ?? null, note: formatWorkspaceGitNote(git) });
+    }
+    if (a === 'workspaces' && b && c === 'diff' && method === 'GET' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const wsDir = join(app.dataDir, 'workspaces', b);
+      const file = new URL(req.url ?? '/', 'http://local.invalid').searchParams.get('file') ?? undefined;
+      return send(res, 200, { workspace: b, diff: readWorkspaceDiff(wsDir, file) });
+    }
+    if (a === 'workspaces' && b && c === 'files' && method === 'GET' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const wsDir = join(app.dataDir, 'workspaces', b);
+      const q = new URL(req.url ?? '/', 'http://local.invalid').searchParams.get('q') ?? '';
+      return send(res, 200, { workspace: b, files: listWorkspaceFiles(wsDir, q, 30) });
     }
 
     // Demo (app review): the reviewer code unlocks live calls for this demo session.
