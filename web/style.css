@@ -1442,7 +1442,11 @@ p:has(> #dc-status:empty):not(:has(> button:not([hidden]))) { display: none; }
 .rc-edit textarea { font: 13px ui-monospace, Consolas, monospace; min-height: 180px; }
 
 /* Phase 51: start from a character (gallery), bring your history, imported replies */
-.gallery-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--s-25); margin: var(--s-15) 0 var(--s-2); }
+/* Two 24-character tags (the limit gallery.ts enforces) plus the gap are ~260px, so a
+   column below ~285px of card width stacks the pills one per line (#7); 240px keeps every
+   auto-fill column wide enough that a long pair still shares a row, and changes nothing on
+   a phone, where the gallery is a single full-width column either way. */
+.gallery-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--s-25); margin: var(--s-15) 0 var(--s-2); }
 .gallery-card { display: flex; flex-direction: column; gap: var(--s-15); border: 1px solid var(--border); border-radius: 12px; padding: var(--s-25) var(--s-3); background: var(--panel-2); min-width: 0; overflow-wrap: anywhere; }
 .gallery-card.picked { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .gallery-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s-2); }
