@@ -24,7 +24,7 @@
 
 **Aktualisieren:** auf einem Linux-Server `sudo noetrel update` (sichert zuerst und rollt zurück, wenn der Server nicht antwortet) · Docker: `sudo git pull && sudo docker compose up -d --build` · Apps für Windows und Mac: Einstellungen → Daten und Zustand → Updates · Android: Google Play. [Upgrade](docs/INSTALL.md#upgrading).
 
-> **Status:** 4.5.2, [Coder-Befehle, @file-Auswahl, Git-Diff/Commit-Drawer, funktionierende Vorschläge & atomare Updates](https://github.com/farena-ai/noetrel/releases/tag/v4.5.2). [Was sich geändert hat](#was-ist-neu)
+> **Status:** 4.6.0, [Missionskontrolle, Projekt-Terminal, NOETREL.md-Speicher, optionales Pre-Update-Backup & keine Standard-Token-Limits](https://github.com/farena-ai/noetrel/releases/tag/v4.6.0). [Was sich geändert hat](#was-ist-neu)
 >
 > Windows-Installer: unsigniert ([SmartScreen-Hilfe](docs/INSTALL.md)). Der macOS-Release-Prozess verlangt signierte und notarisierte Downloads; jeder Build wird gesondert geprüft. Android: [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone: [Web-App auf dem Home-Bildschirm](docs/PHONE.md).
 
@@ -167,6 +167,7 @@ Aktuelle Releases · 6. November 2026. [Vollständiges Änderungsprotokoll](CHAN
 
 | Version | Was sich für dich ändert |
 |---|---|
+| **[4.6.0](https://github.com/farena-ai/noetrel/releases/tag/v4.6.0)** | **Missionskontrolle, Terminal & schnelle Updates:** Optionales Pre-Update-Backup (`--no-backup`), Standard-Token-Budgets aus, Missionskontrolle (Pause/Steuern), Projekt-Terminal + URL-Prüfung, farbiges Git-Diff + Datei-Revert + Worktrees, `NOETREL.md`-Speicher, Container-Sandboxes und Coding-Eval. |
 | **[4.5.2](https://github.com/farena-ai/noetrel/releases/tag/v4.5.2)** | **Coder-Power-Tools & Vorschläge:** `/diff`/`/test`/`/fix`/`/review`/`/commit`, `@file`-Dateiauswahl, Git-Diff/Commit-Drawer, klickbare Antwortvorschläge, Modell-Scorecard-UI und atomare Updates. |
 | **[4.5.1](https://github.com/farena-ai/noetrel/releases/tag/v4.5.1)** | **Authentifizierte Dokument-Tabs, Kontingent-Ziele & Docker:** Behebt „Zuerst anmelden“ beim Öffnen von PDFs/Dokumenten im neuen Tab, ergänzt Wochenziele & Standard-Rate-Limit-Header für Kontingente, Scorecard/Checkpoints/Git-APIs und Docker/Podman-Doku. |
 | **[4.5.0](https://github.com/farena-ai/noetrel/releases/tag/v4.5.0)** | **Workstation-Upgrade & Fleet-Ops:** Interaktive Artefakt-Vorschau (HTML/SVG/Code), 1-Klick-Theme-Schalter, Ticker-Nachfrage, dauerhafte Checkpoints, Modell-Scorecard, Git-Bewusstsein und `noetrel fleet`-CLI. |

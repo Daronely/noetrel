@@ -24,7 +24,7 @@
 
 **Actualizar:** en un servidor Linux, `sudo noetrel update` (antes hace una copia de seguridad y vuelve atrás si el servidor no responde) · Docker: `sudo git pull && sudo docker compose up -d --build` · apps de Windows y Mac: Ajustes → Datos y salud → Actualizaciones · Android: Google Play. [Cómo actualizar](docs/INSTALL.md#upgrading).
 
-> **Estado:** 4.5.2, [Comandos de código, selector @file, panel Git diff/commit, respuestas predictivas y actualizaciones atómicas](https://github.com/farena-ai/noetrel/releases/tag/v4.5.2). [Ver qué cambió](#novedades)
+> **Estado:** 4.6.0, [Control de misión, Terminal de proyecto, memoria NOETREL.md, copia opcional antes de actualizar y sin límites de tokens por defecto](https://github.com/farena-ai/noetrel/releases/tag/v4.6.0). [Ver qué cambió](#novedades)
 >
 > Instalador Windows: sin firma ([guía de SmartScreen](docs/INSTALL.md)). El proceso de publicación de macOS exige descargas firmadas y notarizadas; cada compilación se verifica por separado. Android: [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone: [app web en la pantalla de inicio](docs/PHONE.md).
 
@@ -167,6 +167,7 @@ Versiones recientes · 6 de noviembre de 2026. [Historial completo](CHANGELOG.md
 
 | Versión | Qué cambia para ti |
 |---|---|
+| **[4.6.0](https://github.com/farena-ai/noetrel/releases/tag/v4.6.0)** | **Control de misión, Terminal y actualizaciones rápidas:** Copia previa opcional (`--no-backup`), presupuestos de tokens desactivados por defecto, panel de Control de misión, Terminal del proyecto con verificación local, diff en color + revertir archivo + worktrees, memoria `NOETREL.md`, sandboxes y evaluación de código. |
 | **[4.5.2](https://github.com/farena-ai/noetrel/releases/tag/v4.5.2)** | **Herramientas para programadores y respuestas predictivas:** Comandos `/diff`/`/test`/`/fix`/`/review`/`/commit`, selector `@file`, panel Git diff/commit, chips predictivos en escritorio y móvil, scorecard de modelos y actualizaciones atómicas. |
 | **[4.5.1](https://github.com/farena-ai/noetrel/releases/tag/v4.5.1)** | **Pestañas de documentos con ticket, objetivos de cuota y Docker:** Corrige "Inicia sesión primero" al abrir PDFs/documentos en una nueva pestaña, añade objetivos semanales y cabeceras estándar de cuota, expone APIs de rendimiento/checkpoints/git y documenta Docker/Podman. |
 | **[4.5.0](https://github.com/farena-ai/noetrel/releases/tag/v4.5.0)** | **Estación de trabajo y flota:** Panel interactivo de artefactos (HTML/SVG/código), cambio de tema en 1 clic, Preguntar en tickers, puntos de control duraderos, marcador de modelos, estado git y CLI `noetrel fleet`. |
