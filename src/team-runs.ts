@@ -148,10 +148,10 @@ const DEFAULT_TOOLS: Record<RoleKind, string[]> = {
   custom: ['read_file', 'list_dir'],
 };
 const DEFAULT_BUDGET: Record<RoleKind, RoleBudget> = {
-  researcher: { tokens: 80_000, minutes: 10, usd: 0 },
-  drafter: { tokens: 60_000, minutes: 10, usd: 0 },
-  checker: { tokens: 30_000, minutes: 5, usd: 0 },
-  custom: { tokens: 40_000, minutes: 10, usd: 0 },
+  researcher: { tokens: 0, minutes: 0, usd: 0 },
+  drafter: { tokens: 0, minutes: 0, usd: 0 },
+  checker: { tokens: 0, minutes: 0, usd: 0 },
+  custom: { tokens: 0, minutes: 0, usd: 0 },
 };
 /** Writing drafts: run during the run (the plan's approval covers them). */
 const DRAFT_TOOLS = new Set(['write_file', 'edit_file', 'add_note', 'update_note']);
@@ -199,7 +199,12 @@ export function checkVerdict(report: string | null): { ok: boolean; detail: stri
 
 const cleanBudget = (v: unknown, base: RoleBudget): RoleBudget => {
   const b = (v ?? {}) as Partial<Record<keyof RoleBudget, unknown>>;
-  const n = (x: unknown, d: number, lo: number, hi: number) => (x === undefined || x === null || x === '' || !Number.isFinite(Number(x)) ? d : Math.min(hi, Math.max(lo, Number(x))));
+  const n = (x: unknown, d: number, lo: number, hi: number) => {
+    if (x === undefined || x === null || x === '' || !Number.isFinite(Number(x))) return d;
+    const num = Number(x);
+    if (num <= 0) return 0;
+    return Math.min(hi, Math.max(lo, num));
+  };
   return { tokens: Math.round(n(b.tokens, base.tokens, 1_000, 2_000_000)), minutes: Math.round(n(b.minutes, base.minutes, 1, 120)), usd: Math.round(n(b.usd, base.usd, 0, 1_000) * 100) / 100 };
 };
 
@@ -635,10 +640,10 @@ export class TeamRuns {
   #overBudget(l: Live, role: RunRole, step: RunStep, next: number): string | undefined {
     const run = l.run;
     const use = this.#roleUse(run, role.id);
-    if (use.tokens + next > role.budget.tokens) return `${role.name}'s budget (about ${role.budget.tokens.toLocaleString('en-US')} tokens)`;
+    if (role.budget.tokens > 0 && use.tokens + next > role.budget.tokens) return `${role.name}'s budget (about ${role.budget.tokens.toLocaleString('en-US')} tokens)`;
     if (role.budget.usd && use.usd >= role.budget.usd) return `${role.name}'s budget of $${role.budget.usd.toFixed(2)}`;
-    if (step.startedAt && Date.now() - l.started > run.plan.limits.minutes * 60_000) return `the time budget (${run.plan.limits.minutes} minutes)`;
-    if (run.tokens + next > run.plan.limits.tokens) return `the run's budget (about ${run.plan.limits.tokens.toLocaleString('en-US')} tokens)`;
+    if (run.plan.limits.minutes > 0 && step.startedAt && Date.now() - l.started > run.plan.limits.minutes * 60_000) return `the time budget (${run.plan.limits.minutes} minutes)`;
+    if (run.plan.limits.tokens > 0 && run.tokens + next > run.plan.limits.tokens) return `the run's budget (about ${run.plan.limits.tokens.toLocaleString('en-US')} tokens)`;
     if (run.plan.limits.usd && run.usd >= run.plan.limits.usd) return `the run's budget of $${run.plan.limits.usd.toFixed(2)}`;
     return undefined;
   }
@@ -684,7 +689,7 @@ export class TeamRuns {
       let ci = 0;
       for (let move = 0; move < TEAM_RUN.maxMoves; move++) {
         await this.#gate(l);
-        if (Date.now() - t0 > role.budget.minutes * 60_000) throw new LimitError(`${role.name}'s time budget (${role.budget.minutes} minutes)`);
+        if (role.budget.minutes > 0 && Date.now() - t0 > role.budget.minutes * 60_000) throw new LimitError(`${role.name}'s time budget (${role.budget.minutes} minutes)`);
         const over = this.#overBudget(l, role, step, est(messages));
         if (over) throw new LimitError(over);
         let reply = '';

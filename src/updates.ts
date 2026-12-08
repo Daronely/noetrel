@@ -190,7 +190,7 @@ export class Updater {
   }
 
   /** Linux: hands the request to the root updater. Windows/macOS: use check() and update() instead. */
-  request(what: 'check' | 'update'): void {
+  request(what: 'check' | 'update' | 'update-nobackup'): void {
     if (this.how === 'release') throw new Error('Use check() or update() here.');
     // Phase 67: the root updater fetches from GitHub: never in private local mode.
     assertOnline('Checking for updates', 'updates');

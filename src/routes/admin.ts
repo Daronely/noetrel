@@ -838,7 +838,8 @@ export function createAdminRoutes(ctx: RouteCtx): RouteHandler {
           return send(res, 200, { ...view(), status });
         }
         try {
-          updater.request(body.action === 'update' ? 'update' : 'check');
+          const reqAction = body.action === 'update' ? (body.backup === false ? 'update-nobackup' : 'update') : 'check';
+          updater.request(reqAction);
         } catch (err) {
           throw new HttpError(409, (err as Error).message);
         }

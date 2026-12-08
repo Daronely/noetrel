@@ -2,6 +2,8 @@
 // (model → tool calls → results → model …) with streaming and persistence.
 import { runCodeCall, runToolCall, type ToolCallEnv } from './tool-call.ts';
 import { clearTurnCheckpoint, saveTurnCheckpoint } from './turn-checkpoints.ts';
+import { upsertMissionRun } from './mission-control.ts';
+import { readProjectMemory } from './project-memory.ts';
 import { afterEmptyReply, afterFailedCall, type EmptyState } from './turn-failure.ts';
 import { lateNotes, stepContext, stepSystem, type StepSystemInput, type TurnContextState } from './turn-context.ts';
 import { fitSmallPrompt, smallPromptChars } from './small-prompt.ts';
@@ -2900,6 +2902,11 @@ async function* runTurnInner(app: AppContext, conversationId: string, userText: 
   }
   // Phase 78 (risk 3): coding runs record git HEAD + the dirty files' hashes per step.
   if (conv.mode === 'coding') rec.workspaceDir = wsDir;
+  // 4.6.0: auto-inject per-project conventions from <workspace>/NOETREL.md when present.
+  if (wsDir && conv.mode === 'coding') {
+    const projMem = readProjectMemory(wsDir).trim();
+    if (projMem) safetyNotes.push(`(Project memory from NOETREL.md — follow these repository conventions:\n${projMem.slice(0, 3000)})`);
+  }
 
   const memCfg = memorySettings(app);
   // 3.4.1: the budget follows this turn's model (and is trimmed for a fallback that holds less).
@@ -3105,7 +3112,9 @@ async function* runTurnInner(app: AppContext, conversationId: string, userText: 
   for (let step = 0; step < maxSteps; step++) {
     if (step > 0 && app.store?.db) {
       try {
-        saveTurnCheckpoint(app.store.db, { conversationId: conv.id, step, maxSteps, receiptsCount: receipts.length, lastTool: receipts.at(-1)?.name ?? null, summary: null });
+        const lastTool = receipts.at(-1)?.name ?? null;
+        saveTurnCheckpoint(app.store.db, { conversationId: conv.id, step, maxSteps, receiptsCount: receipts.length, lastTool, summary: null });
+        upsertMissionRun({ id: conv.id, title: conv.title || 'Coding turn', role: 'coder', status: 'running', step, currentTool: lastTool, workspace: conv.workspace ?? null });
       } catch {
         // Checkpoint persistence must never break a live turn.
       }

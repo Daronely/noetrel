@@ -69,3 +69,60 @@ export function listWorkspaceFiles(dir: string, query = '', limit = 30): string[
   const filtered = q ? files.filter((f) => f.toLowerCase().includes(q)) : files;
   return filtered.slice(0, Math.max(1, Math.min(limit, 100)));
 }
+
+/** 4.6.0: Safely reverts a single modified relative file in a git workspace (`git checkout -- <file>`). */
+export function revertWorkspaceFile(dir: string, file: string): boolean {
+  if (!dir || !existsSync(join(dir, '.git'))) return false;
+  const clean = String(file ?? '').trim();
+  if (!clean || clean.startsWith('-') || clean.startsWith('/') || clean.includes('..') || clean.includes('\\') || /[\r\n\0]/.test(clean)) return false;
+  try {
+    execFileSync('git', ['checkout', '--', clean], { cwd: dir, timeout: TIMEOUT_MS, stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export interface WorkspaceWorktree {
+  path: string;
+  branch: string;
+}
+
+/** 4.6.0: Lists active git worktrees for a workspace. */
+export function listWorkspaceWorktrees(dir: string): WorkspaceWorktree[] {
+  if (!dir || !existsSync(join(dir, '.git'))) return [];
+  try {
+    const raw = execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: dir, timeout: TIMEOUT_MS, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const out: WorkspaceWorktree[] = [];
+    let curPath = '';
+    let curBranch = '';
+    for (const line of raw.split(/\r?\n/)) {
+      if (line.startsWith('worktree ')) curPath = line.slice(9).trim();
+      else if (line.startsWith('branch ')) curBranch = line.slice(7).replace(/^refs\/heads\//, '').trim();
+      else if (!line.trim() && curPath) {
+        out.push({ path: curPath, branch: curBranch || '(detached)' });
+        curPath = '';
+        curBranch = '';
+      }
+    }
+    if (curPath) out.push({ path: curPath, branch: curBranch || '(detached)' });
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/** 4.6.0: Creates an isolated git worktree branch under `.noetrel-worktrees/<slug>`. */
+export function createWorkspaceWorktree(dir: string, rawName: string): { ok: true; branch: string; path: string } | { ok: false; error: string } {
+  if (!dir || !existsSync(join(dir, '.git'))) return { ok: false, error: 'Not a git repository.' };
+  const slug = String(rawName ?? '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  if (!slug) return { ok: false, error: 'Invalid branch name.' };
+  const branch = `noetrel/${slug}`;
+  const wtPath = join(dir, '.noetrel-worktrees', slug);
+  try {
+    execFileSync('git', ['worktree', 'add', '-b', branch, wtPath], { cwd: dir, timeout: 10_000, stdio: ['ignore', 'pipe', 'pipe'] });
+    return { ok: true, branch, path: wtPath };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message || 'Could not create worktree.' };
+  }
+}

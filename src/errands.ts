@@ -31,7 +31,7 @@ import { defineSchema, ensureSchema } from './db-schema.ts';
 import { goalFacts, ONLINE_SERVICE, priceIn, slotForPlanner, timesIn } from './errand-goal.ts';
 import { formatLocal, parseWhen } from './planner.ts';
 
-export const ERRAND = { max: 30, keepLog: 80, followUpDays: 5, maxFollowUps: 2, maxSteps: 12, taskTokens: 30_000, taskMinutes: 10 } as const;
+export const ERRAND = { max: 30, keepLog: 80, followUpDays: 5, maxFollowUps: 2, maxSteps: 12, taskTokens: 0, taskMinutes: 0 } as const;
 export const ERRAND_STATUSES = ['planning', 'working', 'waiting_you', 'waiting_others', 'done', 'stopped'] as const;
 export type ErrandStatus = (typeof ERRAND_STATUSES)[number];
 export const STEP_KINDS = ['research', 'message', 'form', 'browser', 'call', 'purchase', 'wait', 'decide', 'plan'] as const;
@@ -1251,7 +1251,7 @@ export class Errands {
           else if (ev.type === 'tool_result' && asked && ev.status === 'denied') declined = true;
         },
         // W5.5: a Handle it run names its plan step; any other errand its goal.
-        { budget: { tokens: ERRAND.taskTokens, minutes: ERRAND.taskMinutes }, cause: r.errand.facts.handleKind ? { kind: 'handle', label: r.errand.goal, ...(r.step ? { step: r.step } : {}) } : { kind: 'errand', label: r.errand.goal, ...(r.step ? { step: r.step } : {}) } },
+        { ...(ERRAND.taskTokens > 0 || ERRAND.taskMinutes > 0 ? { budget: { ...(ERRAND.taskTokens > 0 ? { tokens: ERRAND.taskTokens } : {}), ...(ERRAND.taskMinutes > 0 ? { minutes: ERRAND.taskMinutes } : {}) } } : {}), cause: r.errand.facts.handleKind ? { kind: 'handle', label: r.errand.goal, ...(r.step ? { step: r.step } : {}) } : { kind: 'errand', label: r.errand.goal, ...(r.step ? { step: r.step } : {}) } },
       );
     } catch (err) {
       error = (err as Error).message;

@@ -95,7 +95,8 @@ test('S8: the plan comes up front with roles, models, tools and budgets; hard-li
   assert.ok(researcher.tools.includes('web_fetch'));
   for (const bad of ['shell', 'change_setting']) assert.ok(!researcher.tools.includes(bad), `${bad} is a hard-limit tool`);
   assert.ok(!researcher.tools.includes('pc_look'), 'computer use only when the person ticks it');
-  assert.ok(researcher.budget.tokens > 0 && researcher.budget.minutes > 0, 'each role has a budget');
+  assert.equal(researcher.budget.tokens, 0, 'role budgets are off by default unless set');
+  assert.equal(researcher.budget.minutes, 0, 'role time budgets are off by default unless set');
   assert.ok(run.plan.limits.tokens >= run.plan.roles.reduce((n, x) => n + x.budget.tokens, 0) - 1, 'the whole budget is shown up front');
   assert.ok(HARD_LIMIT_TOOL('shell', r.app.tools.get('shell')) && HARD_LIMIT_TOOL('change_setting') && !HARD_LIMIT_TOOL('web_search'));
   // The person edits the plan: ticks computer use for the researcher (allowed then), adds a custom role.

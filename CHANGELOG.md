@@ -5,6 +5,27 @@ Format: newest first. Semantic versions since 1.0.0 (before that `0.<phase>.<pat
 
 ## Unreleased
 
+## 4.6.0 — 2026-12-08
+
+### Highlights
+- **Optional Pre-Update Backup (`Settings → Updates` & `sudo noetrel update --no-backup`):** Uncheck *Back up before updating* when you already have a recent backup to skip archiving and finish server updates in ~15 seconds.
+- **No Default Token Budgets:** Automations, errands, and team runs now run without default 30k–40k token cutoffs unless you expressly set a budget limit.
+- **Coder Velocity & Git Power Tools (`web/coder-tools.js`, `src/workspace-git.ts`, `src/scorecard-route.ts`):**
+  - **1-Click Checkpoint Resume Banner:** Interrupted multi-step turns surface right above the composer with *Resume* and *Dismiss* controls.
+  - **Colorized Git Diff Viewer + Per-File Revert:** Syntax-colored `+/-`/`@@` diff drawer with safe single-file revert (`POST /api/workspaces/:ws/revert`).
+  - **1-Click Isolated Branch (Git Worktree):** Spin up `noetrel/<name>` worktrees directly from the Git drawer (`POST /api/workspaces/:ws/worktree`).
+  - **Scorecard-Powered Auto-Route & Failover:** Ranks candidate models by real 30-day scorecard reliability and speed (`GET /api/models/auto-route`).
+- **Visual Mission Control, Project Terminal & Self-Learning Memory (`src/mission-control.ts`, `src/project-terminal.ts`, `src/visual-verify.ts`, `src/project-memory.ts`):**
+  - **Mission Control Board:** Live **Mission** drawer showing active/recent agent runs, current tool, elapsed time, and *Pause* / *Steer* controls.
+  - **Collapsible Project Terminal:** Bounded workspace shell drawer with quick presets (`git status -sb`, `npm run typecheck`, `npm test`), sandbox badge, and 1-click *Fix this failure*.
+  - **Autonomous Visual Verification Loop:** Loopback-only local dev server verifier (`Verify URL` button + `/verify` slash command).
+  - **Self-Learning Project Memory (`NOETREL.md`) & Save as Skill:** Auto-injects `<workspace>/NOETREL.md` conventions into coding turns, plus `/remember` and `/skill` slash commands.
+- **Ecosystem Leadership (`src/routine-engine.ts`, `src/project-sandbox.ts`, `src/mobile-approve.ts`, `src/coding-eval.ts`):**
+  - **Autonomous Routine Templates:** Built-in cron, webhook, and file-watch templates in the Routine Builder and `GET /api/routines/templates`.
+  - **Per-Project Disposable Container Sandboxes:** Auto-detects `.devcontainer/devcontainer.json`, `Dockerfile`, or `docker-compose.yml` for isolated Podman/Docker execution.
+  - **Mobile Push Approvals & Voice-to-Code:** Structured push-approval payloads (`POST /api/approvals/mobile-push`) and spoken command normalization (*"slash test"*, *"at file server dot ts"*).
+  - **In-App Model Coding Eval:** Reproducible local coding benchmark tasks inside *Settings → Usage* (`GET /api/models/coding-eval`).
+
 ## 4.5.2 — 2026-12-08
 
 ### Highlights

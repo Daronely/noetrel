@@ -39,7 +39,7 @@ import { timeOf } from './tools/work.ts';
 import type { Permission, Tool, ToolContext } from './tools/types.ts';
 import { defineSchema, ensureSchema } from './db-schema.ts';
 
-export const AUTOMATION = { max: 50, keepRuns: 50, failPause: 3, lateMs: 12 * 3600_000, calendarEveryMs: 5 * 60_000, taskTokens: 40_000, taskMinutes: 15, seenRing: 100 } as const;
+export const AUTOMATION = { max: 50, keepRuns: 50, failPause: 3, lateMs: 12 * 3600_000, calendarEveryMs: 5 * 60_000, taskTokens: 0, taskMinutes: 0, seenRing: 100 } as const;
 export const EVERY = ['day', 'weekdays', 'week', 'month'] as const;
 export type Every = (typeof EVERY)[number];
 export const TRIGGER_KINDS = ['schedule', 'email', 'webhook', 'live', 'product', 'file', 'calendar'] as const;
@@ -1047,7 +1047,7 @@ export class Automations {
           else if (ev.type === 'approval') asked = true;
           else if (ev.type === 'tool_result' && asked && ev.status === 'denied') declined = true;
         },
-        { budget: { tokens: AUTOMATION.taskTokens, minutes: AUTOMATION.taskMinutes }, cause: { kind: 'automation', label: r.automation.name, how: r.automation.trigger.kind } },
+        { ...(AUTOMATION.taskTokens > 0 || AUTOMATION.taskMinutes > 0 ? { budget: { ...(AUTOMATION.taskTokens > 0 ? { tokens: AUTOMATION.taskTokens } : {}), ...(AUTOMATION.taskMinutes > 0 ? { minutes: AUTOMATION.taskMinutes } : {}) } } : {}), cause: { kind: 'automation', label: r.automation.name, how: r.automation.trigger.kind } },
       );
     } catch (err) {
       error = (err as Error).message;

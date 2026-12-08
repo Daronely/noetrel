@@ -34,6 +34,29 @@ export const ROUTINE_TEMPLATES = [
     schedule: 'weekly',
     prompt: 'Review what we accomplished this week, open to-dos, and suggest the top 3 priorities for next week.',
   },
+  {
+    id: 'morning-triage',
+    title: '7 AM Repo & Server Triage',
+    schedule: 'morning',
+    triggerKind: 'cron',
+    prompt: 'Check open GitHub issues, recent CI failures, and server health, then post a prioritized briefing on Today.',
+  },
+  {
+    id: 'pr-security-audit',
+    title: 'Webhook PR Security Audit',
+    schedule: 'morning',
+    triggerKind: 'webhook',
+    triggerSpec: 'github.pull_request.opened',
+    prompt: 'Review the incoming pull request diff for security issues, missing tests, and breaking API changes.',
+  },
+  {
+    id: 'watch-test-guard',
+    title: 'Workspace Save Test Guard',
+    schedule: 'nightly',
+    triggerKind: 'file-watch',
+    triggerSpec: 'src/**/*.ts',
+    prompt: 'Run the fast unit test suite for changed modules and summarize any regressions.',
+  },
 ];
 
 /** Builds a clean automation payload from a visual When/What/Where selection. */

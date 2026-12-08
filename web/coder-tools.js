@@ -12,11 +12,23 @@ export const CODER_SLASH_COMMANDS = [
   { cmd: '/fix', desc: () => t('Diagnose and fix the last failure'), prompt: 'Diagnose and fix the most recent build or test failure, then re-run to verify.' },
   { cmd: '/review', desc: () => t('Review current diff for bugs and security'), prompt: 'Review my uncommitted git diff for bugs, security issues, and edge cases.' },
   { cmd: '/commit', desc: () => t('Draft a commit message and ask to commit'), prompt: 'Draft a concise commit message for my uncommitted changes and ask for approval to commit.' },
+  { cmd: '/verify', desc: () => t('Verify local dev server for UI or console errors'), prompt: 'Verify my running local dev server URL for HTTP errors, blank screens, and runtime issues.' },
+  { cmd: '/remember', desc: () => t('Save a project convention into NOETREL.md'), prompt: 'Save this convention into NOETREL.md for this workspace so future turns follow it:' },
+  { cmd: '/skill', desc: () => t('Turn this workflow into a reusable skill'), prompt: 'Package the steps we just used into a reusable skill draft.' },
 ];
+
+/** Normalizes spoken voice-to-code phrases ("slash test", "at file server dot ts") into coder syntax. */
+export function normalizeVoiceCode(text) {
+  let s = String(text ?? '').trim();
+  if (!s) return '';
+  s = s.replace(/^slash\s+(diff|test|fix|review|commit|verify|remember|skill)\b/i, (_, cmd) => `/${cmd.toLowerCase()}`);
+  s = s.replace(/\bat\s+file\s+([a-z0-9_/-]+(?:\s+dot\s+[a-z0-9]+)?)/gi, (_, raw) => `@${raw.replace(/\s+dot\s+/gi, '.')}`);
+  return s;
+}
 
 /** Expands a leading coder slash command (e.g. "/test" or "/fix auth") into a full prompt, or null if not one. */
 export function expandCoderSlash(text) {
-  const s = String(text ?? '').trim();
+  const s = normalizeVoiceCode(text);
   if (!s.startsWith('/')) return null;
   const sp = s.indexOf(' ');
   const head = (sp < 0 ? s : s.slice(0, sp)).toLowerCase();
@@ -35,7 +47,7 @@ const el = (tag, cls, text) => {
 
 let wired = false;
 
-export function initCoderTools({ getWorkspace, getInput, sendText } = {}) {
+export function initCoderTools({ getWorkspace, getConvId, getInput, sendText } = {}) {
   if (wired || typeof document === 'undefined') return;
   wired = true;
   const input = typeof getInput === 'function' ? getInput() : document.getElementById('input');
@@ -170,6 +182,30 @@ export function initCoderTools({ getWorkspace, getInput, sendText } = {}) {
   let lastWs = '';
   let lastGit = null;
 
+  const renderColorDiff = (pre, rawDiff) => {
+    pre.replaceChildren();
+    if (!rawDiff || !rawDiff.trim()) {
+      pre.textContent = t('No unstaged diff.');
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    for (const line of rawDiff.split('\n')) {
+      const span = document.createElement('span');
+      span.className = line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff --git')
+        ? 'diff-line diff-hdr'
+        : line.startsWith('@@')
+          ? 'diff-line diff-hunk'
+          : line.startsWith('+')
+            ? 'diff-line diff-add'
+            : line.startsWith('-')
+              ? 'diff-line diff-del'
+              : 'diff-line';
+      span.textContent = `${line}\n`;
+      frag.append(span);
+    }
+    pre.append(frag);
+  };
+
   const openGitDrawer = async () => {
     if (!lastWs || !lastGit) return;
     drawer.replaceChildren();
@@ -180,8 +216,31 @@ export function initCoderTools({ getWorkspace, getInput, sendText } = {}) {
     close.addEventListener('click', () => drawer.close());
     head.append(close);
     const files = el('ul', 'coder-git-files');
-    for (const line of lastGit.dirty) files.append(el('li', 'small', line));
     const pre = el('pre', 'coder-git-diff', t('Loading diff…'));
+    for (const line of lastGit.dirty) {
+      const li = el('li', 'coder-git-file-row small');
+      const relFile = line.slice(3).trim();
+      li.append(el('span', '', line));
+      if (relFile && !line.startsWith('??')) {
+        const rev = el('button', 'ghost small coder-revert-btn', t('Revert'));
+        rev.type = 'button';
+        rev.addEventListener('click', async () => {
+          if (!confirm(t('Revert changes to {file}?', { file: relFile }))) return;
+          const r = await fetch(`/api/workspaces/${encodeURIComponent(lastWs)}/revert`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ file: relFile }),
+          });
+          if (r.ok) {
+            await refreshGitChip();
+            void openGitDrawer();
+          }
+        });
+        li.append(rev);
+      }
+      files.append(li);
+    }
     const acts = el('div', 'coder-git-acts');
     const fillPrompt = (p) => {
       drawer.close();
@@ -192,24 +251,89 @@ export function initCoderTools({ getWorkspace, getInput, sendText } = {}) {
         input.focus();
       }
     };
+    const wtBtn = el('button', 'ghost small', t('New isolated branch'));
+    wtBtn.type = 'button';
+    wtBtn.addEventListener('click', async () => {
+      const name = prompt(t('Branch name for isolated worktree (e.g. fix-auth):'));
+      if (!name?.trim()) return;
+      const r = await fetch(`/api/workspaces/${encodeURIComponent(lastWs)}/worktree`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: name.trim() }),
+      });
+      const d = await r.json().catch(() => null);
+      if (r.ok && d?.branch) {
+        fillPrompt(`Continue work in the new isolated git worktree branch ${d.branch} at ${d.path}.`);
+      } else {
+        alert(d?.error || t('Could not create isolated branch.'));
+      }
+    });
     const revBtn = el('button', 'ghost small', t('Review diff'));
     revBtn.type = 'button';
     revBtn.addEventListener('click', () => fillPrompt(CODER_SLASH_COMMANDS[3].prompt));
     const comBtn = el('button', 'button small', t('Commit changes'));
     comBtn.type = 'button';
     comBtn.addEventListener('click', () => fillPrompt(CODER_SLASH_COMMANDS[4].prompt));
-    acts.append(revBtn, comBtn);
+    acts.append(wtBtn, revBtn, comBtn);
     drawer.append(head, files, pre, acts);
     drawer.showModal();
     try {
       const r = await fetch(`/api/workspaces/${encodeURIComponent(lastWs)}/diff`, { credentials: 'same-origin' });
       const d = r.ok ? await r.json() : null;
-      pre.textContent = d?.diff?.trim() ? d.diff : t('No unstaged diff.');
+      renderColorDiff(pre, d?.diff ?? '');
     } catch {
       pre.textContent = t('Could not load diff.');
     }
   };
   chip.addEventListener('click', () => void openGitDrawer());
+
+  // --- 3b. 1-click Checkpoint Resume Banner for interrupted multi-step turns ---
+  const cpBanner = el('div', 'coder-cp-banner');
+  cpBanner.id = 'coder-cp-banner';
+  cpBanner.hidden = true;
+  form?.prepend(cpBanner);
+  let lastCpConv = '';
+  const refreshCheckpoint = async () => {
+    const cid = typeof getConvId === 'function' ? getConvId() : null;
+    if (!cid || cid === lastCpConv) return;
+    lastCpConv = cid;
+    try {
+      const r = await fetch('/api/checkpoints', { credentials: 'same-origin' });
+      const d = r.ok ? await r.json() : null;
+      const hit = Array.isArray(d?.checkpoints) ? d.checkpoints.find((c) => c.conversationId === cid) : null;
+      if (!hit) {
+        cpBanner.hidden = true;
+        return;
+      }
+      cpBanner.replaceChildren();
+      cpBanner.append(el('span', 'small', t('Interrupted at step {step} — resume where you left off?', { step: hit.step })));
+      const resumeBtn = el('button', 'button small', t('Resume'));
+      resumeBtn.type = 'button';
+      resumeBtn.addEventListener('click', () => {
+        cpBanner.hidden = true;
+        void fetch(`/api/checkpoints/${encodeURIComponent(cid)}`, { method: 'DELETE', credentials: 'same-origin' }).catch(() => {});
+        const p = `Resume from interrupted step ${hit.step}${hit.lastTool ? ` (last tool: ${hit.lastTool})` : ''} and finish the remaining work.`;
+        if (typeof sendText === 'function') sendText(p);
+        else {
+          input.value = p;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.focus();
+        }
+      });
+      const dismissBtn = el('button', 'ghost small', t('Dismiss'));
+      dismissBtn.type = 'button';
+      dismissBtn.addEventListener('click', () => {
+        cpBanner.hidden = true;
+        void fetch(`/api/checkpoints/${encodeURIComponent(cid)}`, { method: 'DELETE', credentials: 'same-origin' }).catch(() => {});
+      });
+      cpBanner.append(resumeBtn, dismissBtn);
+      cpBanner.hidden = false;
+    } catch {
+      cpBanner.hidden = true;
+    }
+  };
+  document.addEventListener('click', () => setTimeout(() => void refreshCheckpoint(), 450));
 
   const refreshGitChip = async () => {
     const ws = typeof getWorkspace === 'function' ? getWorkspace() : null;
@@ -240,6 +364,245 @@ export function initCoderTools({ getWorkspace, getInput, sendText } = {}) {
   };
   setInterval(() => void refreshGitChip(), 20_000);
   document.addEventListener('click', () => setTimeout(() => void refreshGitChip(), 400));
+
+  // --- 3c. 4.6.0 Mission Control Board & Collapsible Project Terminal + Project Memory ---
+  const missionChip = el('button', 'ghost small coder-git-chip', t('Mission'));
+  missionChip.type = 'button';
+  missionChip.id = 'coder-mission-chip';
+  const missionDlg = el('dialog', 'coder-git-drawer');
+  missionDlg.id = 'coder-mission-drawer';
+  document.body.append(missionDlg);
+
+  const openMissionDrawer = async () => {
+    missionDlg.replaceChildren();
+    const head = el('div', 'coder-git-head');
+    head.append(el('strong', '', t('Mission control')));
+    const close = el('button', 'ghost small', t('Close'));
+    close.type = 'button';
+    close.addEventListener('click', () => missionDlg.close());
+    head.append(close);
+    const body = el('div', 'coder-mission-list', t('Loading…'));
+    missionDlg.append(head, body);
+    missionDlg.showModal();
+    try {
+      const r = await fetch('/api/mission-control', { credentials: 'same-origin' });
+      const d = r.ok ? await r.json() : null;
+      const runs = Array.isArray(d?.runs) ? d.runs : [];
+      body.replaceChildren();
+      if (!runs.length) {
+        body.append(el('p', 'muted small', t('No active agent runs right now.')));
+        return;
+      }
+      for (const run of runs.slice(0, 12)) {
+        const row = el('div', 'coder-mission-row');
+        const info = el('div', 'small');
+        const sec = Math.round((run.elapsedMs || 0) / 1000);
+        info.append(
+          el('strong', '', `[${run.role}] ${run.title}`),
+          el('div', 'muted small', `${run.status} · step ${run.step}${run.currentTool ? ` · ${run.currentTool}` : ''} · ${sec}s`),
+        );
+        const btns = el('div', 'coder-mission-btns');
+        const pauseBtn = el('button', 'ghost small', run.status === 'paused' ? t('Resume') : t('Pause'));
+        pauseBtn.type = 'button';
+        pauseBtn.addEventListener('click', async () => {
+          await fetch('/api/mission-control/steer', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ id: run.id, action: 'pause' }),
+          });
+          void openMissionDrawer();
+        });
+        const steerBtn = el('button', 'ghost small', t('Steer'));
+        steerBtn.type = 'button';
+        steerBtn.addEventListener('click', async () => {
+          const note = prompt(t('Steering note for this run:'));
+          if (!note?.trim()) return;
+          await fetch('/api/mission-control/steer', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ id: run.id, action: 'steer', note: note.trim() }),
+          });
+          void openMissionDrawer();
+        });
+        btns.append(pauseBtn, steerBtn);
+        row.append(info, btns);
+        body.append(row);
+      }
+    } catch {
+      body.textContent = t('Could not load mission control.');
+    }
+  };
+  missionChip.addEventListener('click', () => void openMissionDrawer());
+
+  const termChip = el('button', 'ghost small coder-git-chip', t('Terminal'));
+  termChip.type = 'button';
+  termChip.id = 'coder-term-chip';
+  termChip.hidden = true;
+  const termDlg = el('dialog', 'coder-git-drawer');
+  termDlg.id = 'coder-term-drawer';
+  document.body.append(termDlg);
+
+  const openTermDrawer = async () => {
+    const ws = typeof getWorkspace === 'function' ? getWorkspace() : null;
+    if (!ws) return;
+    termDlg.replaceChildren();
+    const head = el('div', 'coder-git-head');
+    head.append(el('strong', '', `${t('Terminal')} · ${ws}`));
+    const sandboxBadge = el('span', 'muted small', '');
+    const verifyBtn = el('button', 'ghost small', t('Verify URL'));
+    verifyBtn.type = 'button';
+    const memBtn = el('button', 'ghost small', t('Project memory'));
+    memBtn.type = 'button';
+    const close = el('button', 'ghost small', t('Close'));
+    close.type = 'button';
+    close.addEventListener('click', () => termDlg.close());
+    head.append(sandboxBadge, verifyBtn, memBtn, close);
+
+    const quick = el('div', 'coder-term-quick');
+    const cmdInput = el('input', 'coder-term-input');
+    cmdInput.type = 'text';
+    cmdInput.placeholder = t('Run a command in this workspace (e.g. npm test)');
+    const runBtn = el('button', 'button small', t('Run'));
+    runBtn.type = 'button';
+    const out = el('pre', 'coder-git-diff', '');
+    const fixRow = el('div', 'coder-git-acts');
+    fixRow.hidden = true;
+
+    const execCmd = async (command) => {
+      const clean = String(command ?? '').trim();
+      if (!clean) return;
+      cmdInput.value = clean;
+      out.textContent = `$ ${clean}\n${t('Running…')}`;
+      fixRow.hidden = true;
+      try {
+        const r = await fetch(`/api/workspaces/${encodeURIComponent(ws)}/exec`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ command: clean }),
+        });
+        const d = await r.json().catch(() => null);
+        const combined = [d?.stdout, d?.stderr].filter(Boolean).join('\n').trim() || t('(no output)');
+        out.textContent = `$ ${clean}  [exit ${d?.exitCode ?? '?'} · ${d?.durationMs ?? 0}ms]\n\n${combined}`;
+        if (!d?.ok) {
+          fixRow.replaceChildren();
+          const fixBtn = el('button', 'button small', t('Fix this failure'));
+          fixBtn.type = 'button';
+          fixBtn.addEventListener('click', () => {
+            termDlg.close();
+            const p = `Command \`${clean}\` failed (exit ${d?.exitCode ?? '?'}):\n${combined.slice(0, 600)}\nFix this failure and re-run to verify.`;
+            if (typeof sendText === 'function') sendText(p);
+            else {
+              input.value = p;
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+              input.focus();
+            }
+          });
+          fixRow.append(fixBtn);
+          fixRow.hidden = false;
+        }
+      } catch {
+        out.textContent = t('Command failed to run.');
+      }
+    };
+
+    for (const preset of ['git status -sb', 'npm run typecheck', 'npm test']) {
+      const b = el('button', 'ghost small', preset);
+      b.type = 'button';
+      b.addEventListener('click', () => void execCmd(preset));
+      quick.append(b);
+    }
+    const bar = el('div', 'coder-term-bar');
+    bar.append(cmdInput, runBtn);
+    runBtn.addEventListener('click', () => void execCmd(cmdInput.value));
+    cmdInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        void execCmd(cmdInput.value);
+      }
+    });
+
+    verifyBtn.addEventListener('click', async () => {
+      const url = prompt(t('Local dev server URL to verify (e.g. http://127.0.0.1:3000):'), 'http://127.0.0.1:3000');
+      if (!url?.trim()) return;
+      out.textContent = `${t('Verifying…')} ${url.trim()}`;
+      fixRow.hidden = true;
+      try {
+        const r = await fetch(`/api/workspaces/${encodeURIComponent(ws)}/visual-verify`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ url: url.trim() }),
+        });
+        const d = await r.json().catch(() => null);
+        out.textContent = d?.summary || t('Verification failed.');
+        if (d && !d.ok) {
+          fixRow.replaceChildren();
+          const fixBtn = el('button', 'button small', t('Fix this failure'));
+          fixBtn.type = 'button';
+          fixBtn.addEventListener('click', () => {
+            termDlg.close();
+            const p = `Visual verification of ${url.trim()} failed:\n${d.summary}\nDiagnose and fix the UI/server issue and re-verify.`;
+            if (typeof sendText === 'function') sendText(p);
+            else {
+              input.value = p;
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+              input.focus();
+            }
+          });
+          fixRow.append(fixBtn);
+          fixRow.hidden = false;
+        }
+      } catch {
+        out.textContent = t('Verification failed.');
+      }
+    });
+
+    memBtn.addEventListener('click', async () => {
+      const r = await fetch(`/api/workspaces/${encodeURIComponent(ws)}/memory`, { credentials: 'same-origin' });
+      const d = r.ok ? await r.json() : null;
+      const rule = prompt(t('Add a convention or lesson to NOETREL.md:'), '');
+      if (rule && rule.trim()) {
+        const w = await fetch(`/api/workspaces/${encodeURIComponent(ws)}/memory`, {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ rule: rule.trim() }),
+        });
+        if (w.ok) {
+          const saved = await w.json().catch(() => null);
+          out.textContent = saved?.content || '';
+        }
+      } else if (d?.content) {
+        out.textContent = d.content;
+      }
+    });
+
+    termDlg.append(head, quick, bar, out, fixRow);
+    termDlg.showModal();
+    cmdInput.focus();
+    void fetch(`/api/workspaces/${encodeURIComponent(ws)}/sandbox`, { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.sandbox?.image) sandboxBadge.textContent = `${d.sandbox.source}: ${d.sandbox.image}`;
+      })
+      .catch(() => {});
+  };
+  termChip.addEventListener('click', () => void openTermDrawer());
+
+  const mountCoderChips = () => {
+    const host = document.querySelector('#chat-head .chat-head-right, #chat-head, .chat-bar');
+    if (host) {
+      if (!missionChip.parentElement) host.append(missionChip);
+      if (!termChip.parentElement) host.append(termChip);
+    }
+    const ws = typeof getWorkspace === 'function' ? getWorkspace() : null;
+    termChip.hidden = !ws;
+  };
+  mountCoderChips();
+  document.addEventListener('click', () => setTimeout(mountCoderChips, 420));
 
   // --- 4. 1-click "Fix this failure" on failed command/tool receipt cards ---
   const messagesEl = document.getElementById('messages');
@@ -302,6 +665,18 @@ export function initCoderTools({ getWorkspace, getInput, sendText } = {}) {
           tbl.append(tr);
         }
         box.append(tbl);
+        const evalBtn = el('button', 'ghost small', t('Coding eval tasks'));
+        evalBtn.type = 'button';
+        evalBtn.addEventListener('click', async () => {
+          const er = await fetch('/api/models/coding-eval', { credentials: 'same-origin' });
+          const ed = er.ok ? await er.json() : null;
+          const tasks = Array.isArray(ed?.tasks) ? ed.tasks : [];
+          if (!tasks.length) return;
+          const list = el('ul', 'small');
+          for (const tk of tasks) list.append(el('li', '', `${tk.title}: ${tk.prompt}`));
+          evalBtn.replaceWith(list);
+        });
+        box.append(evalBtn);
       } catch {
         // Ignore if unavailable.
       }

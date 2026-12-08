@@ -609,3 +609,20 @@ img.alive-swap { animation: alive-swap 400ms ease-out; }
 .coder-scorecard { margin-top: var(--s-3); }
 .coder-sc-table { width: 100%; border-collapse: collapse; }
 .coder-sc-table th, .coder-sc-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); }
+
+/* 4.6.0 Phase 1: Colorized Git diff lines, per-file revert row, and Checkpoint Resume banner */
+.coder-git-file-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.diff-line { display: block; padding: 0 6px; }
+.diff-add { background: rgba(34, 197, 94, 0.14); color: var(--ok, #4ade80); }
+.diff-del { background: rgba(239, 68, 68, 0.14); color: var(--err, #f87171); }
+.diff-hunk { background: rgba(124, 92, 252, 0.14); color: var(--accent, #bfa6ff); }
+.diff-hdr { font-weight: 600; opacity: .85; }
+.coder-cp-banner { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: 6px 10px; margin-bottom: 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--accent-soft); }
+
+/* 4.6.0 Phase 2 & 3: Mission Control board & Collapsible Project Terminal */
+.coder-mission-list { display: grid; gap: var(--s-2); max-height: 54vh; overflow-y: auto; }
+.coder-mission-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.coder-mission-btns { display: flex; gap: 6px; flex: none; }
+.coder-term-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--s-2); }
+.coder-term-bar { display: flex; gap: 6px; margin-bottom: var(--s-2); }
+.coder-term-input { flex: 1 1 auto; min-width: 0; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--fg); }

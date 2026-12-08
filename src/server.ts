@@ -2,8 +2,17 @@
 import { mcpOAuthCallback } from './routes/mcp-signin.ts';
 import { ViewTicketStore } from './view-ticket.ts';
 import { buildModelScorecard } from './model-scorecard.ts';
-import { listTurnCheckpoints } from './turn-checkpoints.ts';
-import { formatWorkspaceGitNote, listWorkspaceFiles, readWorkspaceDiff, readWorkspaceGit } from './workspace-git.ts';
+import { rankModelsForRole, type AutoRouteRole } from './scorecard-route.ts';
+import { listMissionRuns, pauseMissionRun, steerMissionRun, upsertMissionRun } from './mission-control.ts';
+import { runWorkspaceCommand } from './project-terminal.ts';
+import { runLocalVisualVerify } from './visual-verify.ts';
+import { appendProjectMemoryRule, buildSkillDraft, readProjectMemory, writeProjectMemory } from './project-memory.ts';
+import { AUTONOMOUS_ROUTINE_TEMPLATES } from './routine-engine.ts';
+import { detectProjectSandbox } from './project-sandbox.ts';
+import { formatMobileApprovalPayload } from './mobile-approve.ts';
+import { CODING_EVAL_TASKS, scoreCodingEval } from './coding-eval.ts';
+import { clearTurnCheckpoint, listTurnCheckpoints } from './turn-checkpoints.ts';
+import { createWorkspaceWorktree, formatWorkspaceGitNote, listWorkspaceFiles, listWorkspaceWorktrees, readWorkspaceDiff, readWorkspaceGit, revertWorkspaceFile } from './workspace-git.ts';
 import { isHomeChat } from './home-chat.ts';
 import { nextModelViewChecked } from './conv-model.ts';
 import { compressedFile, compressible, encodedEtag, etagMatches, pickEncoding } from './static-compress.ts';
@@ -1926,8 +1935,20 @@ export function createSaraServer(opts: ServerOptions): Server {
       const days = Math.max(1, Math.min(365, Number(new URL(req.url ?? '/', 'http://local.invalid').searchParams.get('days') || 30) || 30));
       return send(res, 200, { days, models: buildModelScorecard(app.store.db, days) });
     }
+    if (a === 'models' && b === 'auto-route' && !c && method === 'GET') {
+      const qs = new URL(req.url ?? '/', 'http://local.invalid').searchParams;
+      const roleRaw = qs.get('role') || 'general';
+      const role: AutoRouteRole = roleRaw === 'quick' || roleRaw === 'coding' ? roleRaw : 'general';
+      const scorecard = buildModelScorecard(app.store.db, 30);
+      const candidates = scorecard.map((r) => r.model);
+      return send(res, 200, { role, ranked: rankModelsForRole(scorecard, candidates, role) });
+    }
     if (a === 'checkpoints' && !b && method === 'GET') {
       return send(res, 200, { checkpoints: listTurnCheckpoints(app.store.db) });
+    }
+    if (a === 'checkpoints' && b && !c && method === 'DELETE') {
+      clearTurnCheckpoint(app.store.db, b);
+      return send(res, 200, { ok: true });
     }
     if (a === 'workspaces' && b && c === 'git' && method === 'GET' && !opts.demo && !opts.member) {
       if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
@@ -1946,6 +1967,108 @@ export function createSaraServer(opts: ServerOptions): Server {
       const wsDir = join(app.dataDir, 'workspaces', b);
       const q = new URL(req.url ?? '/', 'http://local.invalid').searchParams.get('q') ?? '';
       return send(res, 200, { workspace: b, files: listWorkspaceFiles(wsDir, q, 30) });
+    }
+    if (a === 'workspaces' && b && c === 'revert' && method === 'POST' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const body = await readJson(req);
+      const wsDir = join(app.dataDir, 'workspaces', b);
+      if (!revertWorkspaceFile(wsDir, String(body.file ?? ''))) throw new HttpError(400, 'Could not revert file.');
+      return send(res, 200, { ok: true });
+    }
+    if (a === 'workspaces' && b && c === 'worktrees' && method === 'GET' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const wsDir = join(app.dataDir, 'workspaces', b);
+      return send(res, 200, { workspace: b, worktrees: listWorkspaceWorktrees(wsDir) });
+    }
+    if (a === 'workspaces' && b && c === 'worktree' && method === 'POST' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const body = await readJson(req);
+      const wsDir = join(app.dataDir, 'workspaces', b);
+      const r = createWorkspaceWorktree(wsDir, String(body.name ?? ''));
+      if (!r.ok) throw new HttpError(400, r.error);
+      return send(res, 200, r);
+    }
+    // 4.6.0 Phase 2 & 3: Mission Control, Project Terminal, Visual Verify, Project Memory, Sandbox, Routine Templates, Coding Eval, Mobile Approvals.
+    if (a === 'mission-control' && !b && method === 'GET' && !opts.demo && !opts.member) {
+      return send(res, 200, { runs: listMissionRuns(), checkpoints: listTurnCheckpoints(app.store.db) });
+    }
+    if (a === 'mission-control' && b === 'steer' && method === 'POST' && !opts.demo && !opts.member) {
+      const body = await readJson(req);
+      const id = String(body.id ?? '').trim();
+      if (!id) throw new HttpError(400, 'Invalid workspace name.');
+      const action = String(body.action ?? 'steer');
+      if (action === 'register') {
+        const run = upsertMissionRun({
+          id,
+          title: String(body.title ?? id),
+          role: (body.role === 'architect' || body.role === 'coder' || body.role === 'tester' || body.role === 'reviewer') ? body.role : 'helper',
+          currentTool: typeof body.currentTool === 'string' ? body.currentTool : null,
+          workspace: typeof body.workspace === 'string' ? body.workspace : null,
+        });
+        return send(res, 200, { ok: true, run });
+      }
+      const run = action === 'pause' ? pauseMissionRun(id) : steerMissionRun(id, String(body.note ?? ''));
+      return send(res, 200, { ok: Boolean(run), run });
+    }
+    if (a === 'workspaces' && b && c === 'exec' && method === 'POST' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const body = await readJson(req);
+      const wsDir = join(app.dataDir, 'workspaces', b);
+      const result = await runWorkspaceCommand(wsDir, String(body.command ?? ''), { timeoutMs: Number(body.timeoutMs) || 30_000 });
+      return send(res, 200, result);
+    }
+    if (a === 'workspaces' && b && c === 'visual-verify' && method === 'POST' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const body = await readJson(req);
+      const report = await runLocalVisualVerify(String(body.url ?? ''));
+      return send(res, 200, report);
+    }
+    if (a === 'workspaces' && b && c === 'memory' && method === 'GET' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const wsDir = join(app.dataDir, 'workspaces', b);
+      return send(res, 200, { workspace: b, content: readProjectMemory(wsDir) });
+    }
+    if (a === 'workspaces' && b && c === 'memory' && method === 'PUT' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const body = await readJson(req);
+      const wsDir = join(app.dataDir, 'workspaces', b);
+      const content = typeof body.rule === 'string'
+        ? appendProjectMemoryRule(wsDir, body.rule)
+        : writeProjectMemory(wsDir, String(body.content ?? ''));
+      return send(res, 200, { ok: true, workspace: b, content });
+    }
+    if (a === 'workspaces' && b && c === 'sandbox' && method === 'GET' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const wsDir = join(app.dataDir, 'workspaces', b);
+      return send(res, 200, { workspace: b, sandbox: detectProjectSandbox(wsDir) });
+    }
+    if (a === 'skills' && b === 'from-chat' && method === 'POST' && !opts.demo && !opts.member) {
+      const body = await readJson(req);
+      return send(res, 200, buildSkillDraft(String(body.name ?? 'workflow'), String(body.steps ?? '')));
+    }
+    if (a === 'routines' && b === 'templates' && method === 'GET' && !opts.demo) {
+      return send(res, 200, { templates: AUTONOMOUS_ROUTINE_TEMPLATES });
+    }
+    if (a === 'models' && b === 'coding-eval' && !c && method === 'GET') {
+      return send(res, 200, { tasks: CODING_EVAL_TASKS.map(({ id, title, prompt }) => ({ id, title, prompt })) });
+    }
+    if (a === 'models' && b === 'coding-eval' && c === 'score' && method === 'POST' && !opts.demo) {
+      const body = await readJson(req);
+      const replies = (body.replies && typeof body.replies === 'object') ? body.replies as Record<string, string> : {};
+      return send(res, 200, scoreCodingEval(replies));
+    }
+    if (a === 'approvals' && b === 'mobile-push' && method === 'POST' && !opts.demo && !opts.member) {
+      const body = await readJson(req);
+      const host = String(req.headers.host ?? 'localhost:3847');
+      const proto = String(req.headers['x-forwarded-proto'] ?? 'http').split(',')[0]!.trim();
+      const payload = formatMobileApprovalPayload({
+        baseUrl: `${proto}://${host}`,
+        approvalId: String(body.approvalId ?? ''),
+        toolName: String(body.toolName ?? 'command'),
+        summary: String(body.summary ?? ''),
+        risky: Boolean(body.risky),
+      });
+      return send(res, 200, { ok: true, payload });
     }
 
     // Demo (app review): the reviewer code unlocks live calls for this demo session.

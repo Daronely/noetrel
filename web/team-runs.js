@@ -266,7 +266,7 @@ function planEditor(r, rec = null) {
     form.append(card);
   }
   if (p.roles.length < 6) form.append(acts1(btn(t('Add a helper of your own'), 'ghost small', () => {
-    p.roles.push({ id: `own${Date.now() % 100000}`, name: t('Helper'), kind: 'custom', instructions: '', model: 'auto', tools: tools.filter((x) => x.kind === 'read').slice(0, 3).map((x) => x.name), computer: false, budget: { tokens: 40000, minutes: 10, usd: 0 } });
+    p.roles.push({ id: `own${Date.now() % 100000}`, name: t('Helper'), kind: 'custom', instructions: '', model: 'auto', tools: tools.filter((x) => x.kind === 'read').slice(0, 3).map((x) => x.name), computer: false, budget: { tokens: 0, minutes: 0, usd: 0 } });
     redraw();
   })));
   const parts = el('fieldset', 'trn-parts');

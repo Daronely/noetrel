@@ -12418,6 +12418,7 @@ initDocViewer({ current: () => state.currentId });
 initAuthedTabLinks();
 initCoderTools({
   getWorkspace: () => state.conversations?.find((c) => c.id === state.currentId)?.workspace || null,
+  getConvId: () => state.currentId,
   getInput: () => document.getElementById('input'),
 });
 // T121: a web page, SVG, PDF or picture she wrote (T145: and .md/.txt) opens beside the chat from its row in "Files changed".
@@ -12941,10 +12942,10 @@ async function loadUpdates() {
   $('#up-changes').replaceChildren(...(st.changes ?? []).map((c) => el('li', '', c)));
   if (busy && !$('#settings').hidden && $('#settings').open) upTimer = setTimeout(loadUpdates, 2500);
 }
-async function requestUpdate(action) {
+async function requestUpdate(action, extra = {}) {
   try {
     const before = await api('/update').catch(() => null);
-    const r = await api('/update', { method: 'POST', body: { action } });
+    const r = await api('/update', { method: 'POST', body: { action, ...extra } });
     // Windows / macOS answer with the result itself; the server's updater works in the background.
     if (r?.how !== 'release' && before) upWait = { action, at: before.status?.at ?? '', state: before.status?.state ?? '', until: Date.now() + (action === 'update' ? 15 * 60_000 : 90_000) };
   } catch (err) {
@@ -12956,9 +12957,13 @@ async function requestUpdate(action) {
 }
 $('#up-check').addEventListener('click', () => requestUpdate('check'));
 $('#up-go').addEventListener('click', () => {
-  if (!confirm(t('Update now? {brand} makes a backup, installs the new version and restarts (about a minute). If it does not start properly it goes back to this version.'))) return;
+  const backup = $('#up-backup')?.checked !== false;
+  const prompt = backup
+    ? t('Update now? {brand} makes a backup, installs the new version and restarts (about a minute). If it does not start properly it goes back to this version.')
+    : t('Update now without a backup? {brand} installs the new version and restarts right away. If it does not start properly it goes back to this version.');
+  if (!confirm(prompt)) return;
   watchForNewVersion(20 * 60_000);
-  void requestUpdate('update').then((ok) => {
+  void requestUpdate('update', { backup }).then((ok) => {
     if (ok) return;
     clearTimeout(upx.watch);
     upx.startedHere = false;

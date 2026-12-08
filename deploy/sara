@@ -327,18 +327,29 @@ check_updates() {
   fi
 }
 do_update() {
-  local SRC_DIR before after
+  local SRC_DIR before after force=0 skip_backup=0 arg
+  for arg in "$@"; do
+    case "$arg" in
+      --force) force=1 ;;
+      --no-backup) skip_backup=1 ;;
+    esac
+  done
   SRC_DIR="$(src_dir)"
   lock_src "$SRC_DIR"
-  write_status updating "Backing up first…"
-  log "Backing up first..."
-  if ! as_sara --backup --no-workspaces; then write_status failed "The backup failed, so nothing was changed."; die "Backup failed; not updating."; fi
+  if [[ $skip_backup -eq 0 ]]; then
+    write_status updating "Backing up first…"
+    log "Backing up first..."
+    if ! as_sara --backup --no-workspaces; then write_status failed "The backup failed, so nothing was changed."; die "Backup failed; not updating."; fi
+  else
+    write_status updating "Skipping backup, getting the new version…"
+    log "Skipping pre-update backup (--no-backup)."
+  fi
   before="$(installed_rev "$SRC_DIR")"
   write_status updating "Getting the new version…"
   log "Pulling the latest code in $SRC_DIR..."
   if ! git -C "$SRC_DIR" pull --ff-only -q; then write_status failed "Couldn't download the update; nothing was changed."; die "git pull failed"; fi
   after="$(git -C "$SRC_DIR" rev-parse HEAD)"
-  if [[ "$before" == "$after" && "${1:-}" != "--force" ]]; then
+  if [[ "$before" == "$after" && $force -eq 0 ]]; then
     write_status current "Sara is up to date."
     log "Already up to date (${after:0:7})."
     return 0
@@ -426,7 +437,7 @@ case "${1:-help}" in
     sleep 2
     status
     ;;
-  update) need_root update; do_update "${2:-}" ;;
+  update) need_root update; shift; do_update "$@" ;;
   check-updates) need_root check-updates; check_updates ;;
   devtools) need_root devtools; run_devtools --via manual ;;
   # Started by sara-updater.path when Settings → Updates asks (the request file holds one word).
@@ -435,16 +446,17 @@ case "${1:-help}" in
     rf="$DATA_DIR/update-request"
     req=""
     # Only a plain file sara wrote: never follow a symlink she might have planted.
-    if [[ -f "$rf" && ! -L "$rf" ]]; then req="$(head -c 16 -- "$rf" 2>/dev/null | tr -cd 'a-z-' || true)"; fi
+    if [[ -f "$rf" && ! -L "$rf" ]]; then req="$(head -c 24 -- "$rf" 2>/dev/null | tr -cd 'a-z-' || true)"; fi
     # Say it started before the request file goes, so Settings never sees a gap with the old status.
     case "$req" in
       check) write_status checking "Checking for updates…" ;;
-      update) write_status updating "Starting the update…" ;;
+      update|update-nobackup) write_status updating "Starting the update…" ;;
     esac
     rm -f -- "$rf"
     case "$req" in
       check) check_updates ;;
       update) do_update ;;
+      update-nobackup) do_update --no-backup ;;
       # rootapply: one owner-approved code change (or its undo); the helper checks everything itself.
       selfcode) if load_selfcode; then sc_web_request || true; else log "No code-change helper here; update first."; fi ;;
       # T209: the toolchain doctor's "Install developer tools" (after the owner's OK): in the background.
