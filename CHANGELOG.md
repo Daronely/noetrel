@@ -5,6 +5,8 @@ Format: newest first. Semantic versions since 1.0.0 (before that `0.<phase>.<pat
 
 ## Unreleased
 
+- **Receipt check in Dutch (`src/receipts.ts`, issue #4):** the check that compares what she says she did with the tools that really ran now also reads Dutch — the perfect-tense verb forms for created / saved / written / deleted / ran / installed / committed / searched / reminded / listed / sent / scheduled (`I18N`, `MORE`, `KEEP`, `SEND_VERB`, `SCHEDULE_VERB`), passives ("zijn opgeslagen"), left states ("de map is weg", "bestaat niet meer"), the browser and phone-width checks, negations ("niet", "geen", "niets", "nooit") scoped to their own clause, the clause separator "maar", and conditionals ("als", "zodra", "wanneer"). Dutch compounds like "boodschappenlijst" are matched as the German ones are. 40 labelled heldout replies were written **before** the patterns (`evals/claims-multilingual.json`, `heldout.nl`, half real claims, with tools on the clean ones); the Dutch verb-last form crosses file names with dots (`config.yaml`), as the German entry does. `node scripts/eval-claims.ts`: Dutch heldout **precision 1.00, recall 1.00** (shown by default 1.00 / 0.95); every other language scores exactly as before. Tests: `test/phase62.test.ts` covers Dutch positives (send, schedule, write, commit, tests, web, remind, planner, browser, clause-scoped negation) and negatives (negation, quoted example, question, plan, earlier work).
+
 ## 4.7.0 — 2026-12-08
 
 ### Highlights
