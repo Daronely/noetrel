@@ -5,6 +5,17 @@ Format: newest first. Semantic versions since 1.0.0 (before that `0.<phase>.<pat
 
 ## Unreleased
 
+## 4.7.0 — 2026-12-08
+
+### Highlights
+- **Predictive Response ("Suggest my next message") Fix (`src/next-ask.ts`, `web/app.js`):** Fixed the root causes preventing follow-up suggestions from appearing in browser chats — `mode: 'on'` now suggests natural follow-ups after any substantive reply (not only `?` endings), `NEXT_ASK_SYSTEM` uses a practical follow-up prompt instead of 8 refusal rules, `heuristicNextAsk` acts as an instant zero-cost fallback, and opening an existing chat where the assistant spoke last triggers a fresh suggestion automatically.
+- **Discord — Always Respond Personality Mode (`src/bridges/discord-servers.ts`, `src/bridges/discord.ts`, `web/place-setup.js`):** Per-server and per-channel toggle in *Settings → Discord → Servers* so she can join conversations naturally like a person in allowed channels without being `@`-mentioned or called by name — including seeing shared images and reading PDFs or Word (`.docx`) documents — while keeping all existing `@`-free, `@everyone`, bot-to-bot, loop-guard, and skip-channel controls intact.
+- **Harness UI Polish & `Ctrl+K` Command Palette (`web/coder-tools.js`, `web/v4.css`):** Unified `.coder-bar` workstation strip in the chat header (Git, Mission Control, Terminal, `⌘K`), searchable `Ctrl+K` / `Cmd+K` Command Palette, `Ctrl+J` Terminal toggle, per-file **Stage** and **Draft PR** actions in the Git Diff drawer, and 1-click **Verify workspace** in the Project Terminal.
+- **Coding Accuracy & Long-Run Mastery (`src/repo-map.ts`, `src/verify-gate.ts`, `src/context-meter.ts`, `src/long-run-guard.ts`, `src/git-hunks.ts`):**
+  - Auto-injected compact **Symbol Repo Map** (`GET /api/workspaces/:ws/repo-map`) in coding turns so the model sees exported functions, classes, and types immediately.
+  - **Verify-Before-Done Workspace Gate** (`POST /api/workspaces/:ws/verify-gate`) auto-detecting `npm run typecheck`, `npm test`, `cargo check`, `go vet`, or `pytest`.
+  - **Context-Window Breakdown Meter** (`GET /api/conversations/:id/context-meter`), **Mid-Run Tool History Compaction**, **Mid-Run Scorecard Failover**, and **Unified Diff Hunk Stats + Per-File Staging + PR Drafts**.
+
 ## 4.6.0 — 2026-12-08
 
 ### Highlights

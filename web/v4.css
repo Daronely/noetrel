@@ -626,3 +626,9 @@ img.alive-swap { animation: alive-swap 400ms ease-out; }
 .coder-term-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--s-2); }
 .coder-term-bar { display: flex; gap: 6px; margin-bottom: var(--s-2); }
 .coder-term-input { flex: 1 1 auto; min-width: 0; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--fg); }
+
+/* 4.7.0: Unified Coder Workstation Bar & Ctrl+K Command Palette */
+.coder-bar { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); }
+.coder-bar .coder-git-chip { padding: 3px 8px; border-radius: 7px; font-size: 11.5px; }
+.coder-cmd-dlg { width: min(560px, 92vw); border: 1px solid var(--border); border-radius: 14px; background: var(--panel); color: var(--fg); padding: var(--s-3); box-shadow: var(--shadow-2); }
+.coder-cmd-list { display: grid; gap: 2px; margin-top: var(--s-2); max-height: 50vh; overflow-y: auto; }

@@ -50,7 +50,7 @@ import { firstDelivery } from './inbound-once.ts';
 import { turnTimer, type TurnTimer, type TurnTimings } from './turn-timing.ts';
 import { decideAnyCompanion } from '../group-round.ts';
 import type { GroupRoom } from '../group.ts';
-import { channelAccess, forServer, inviteUrl, refusedReason, refusedWhere, REFUSED_QUIET_MS, serverOf, skipChannel, type DiscordServer, type Overwrite, type PermName } from './discord-servers.ts';
+import { alwaysRespondInChannel, channelAccess, forServer, inviteUrl, refusedReason, refusedWhere, REFUSED_QUIET_MS, serverOf, skipChannel, type DiscordServer, type Overwrite, type PermName } from './discord-servers.ts';
 import { placeExtra } from './place-setup.ts';
 
 export interface DiscordSettings {
@@ -1527,13 +1527,18 @@ export class DiscordBridge {
     let extra: TurnExtra = {};
     let pictureText = '';
     let shared: Shared | undefined;
+    const alwaysPersonality = !isDm && alwaysRespondInChannel(cfg, msg.guild_id, msg.channel_id, this.#threadParent.get(msg.channel_id));
     if (sharing.length) {
       const lang = isOwner ? ownerLanguage(this.#app) : this.#otherLang(msg.author.id, msg.guild_id);
       const shown = (msg.author.global_name || msg.author.username).replace(/[[\]]/g, '') || 'someone';
-      shared = await takeSharedFiles(this.#app, { who: isOwner ? 'owner' : 'person', name: shown, othersPhotos: isOwner || othersPhotosOn(this.#app, 'discord', msg.channel_id) }, sharing.map((a) => this.#chatFile(a)));
+      shared = await takeSharedFiles(this.#app, { who: isOwner ? 'owner' : 'person', name: shown, othersPhotos: isOwner || alwaysPersonality || othersPhotosOn(this.#app, 'discord', msg.channel_id) }, sharing.map((a) => this.#chatFile(a)));
       if (shared.blocked) return void (await this.send(msg.channel_id, MINOR_BLOCK_REPLY));
       for (const l of shared.lines) await this.send(msg.channel_id, say(this.#app, lang, l));
       if (shared.readOnce) extra = { ...extra, readOnce: shared.readOnce };
+    }
+    if (alwaysPersonality) {
+      const cue = '[Always Respond Personality Mode: participate naturally in this Discord channel like a real person in the conversation. React directly to any shared images, PDFs, or Word documents in your own voice, keep replies conversational and concise.]';
+      extra = { ...extra, readOnce: [cue, extra.readOnce].filter(Boolean).join('\n\n') };
     }
     // T200: no file here, but the message asks about one ("read the PDF Scott posted"): an earlier one in this channel.
     if (!isBot && !isDm && !all.length && !pictures.length && asksAboutFile(heard || text)) {
@@ -1751,7 +1756,10 @@ export class DiscordBridge {
   #called(msg: DMessage, cfg: DiscordSettings): boolean {
     if (msg.mentions?.some((u) => u.id === this.#me?.id) || msg.referenced_message?.author?.id === this.#me?.id) return true;
     if (cfg.answerName && nameCalled(msg.content, this.#app.persona.name)) return true;
-    return Boolean(cfg.answerEveryone && msg.mention_everyone);
+    if (cfg.answerEveryone && msg.mention_everyone) return true;
+    // 4.7.0: Always Respond Personality Mode (per-server & per-channel, human messages only; bot-to-bot stays on answerBots).
+    if (!msg.author.bot && !msg.webhook_id && alwaysRespondInChannel(cfg, msg.guild_id, msg.channel_id, this.#threadParent.get(msg.channel_id))) return true;
+    return false;
   }
 
   #conversation(msg: DMessage, isOwnerDm: boolean, nsfw: boolean, ownerWork = false): Conversation {

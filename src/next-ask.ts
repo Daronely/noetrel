@@ -94,7 +94,7 @@ export function nextAskBlocked(s: NextAskSettings, conv: Conversation, msgs: Sto
   const lastUser = msgs.findLast((m) => m.role === 'user');
   const pf = preflight(lastUser?.content ?? '', { owner: true });
   if (pf.crisis || pf.minor || preflight(last.content, { fromHer: true }).crisis) return 'safety';
-  if (!endsWithAsk(last.content)) return 'no-offer';
+  if (s.mode === 'projects' && !endsWithAsk(last.content)) return 'no-offer';
   return undefined;
 }
 
@@ -108,14 +108,16 @@ export function endsWithAsk(text: string): boolean {
   return /[?？¿]/.test(tail) || /\b(want me to|shall i|should i|would you like|let me know if|if you want(?: me)?|i can [^.]{0,80} if you|next step|ready to|would you prefer)\b/i.test(tail);
 }
 
-/** 4.5.2: fast zero-cost fallback when a clear yes/no offer is present and the quick model returns unsure. */
+/** 4.7.0: fast zero-cost fallback when a clear follow-up can be inferred from the assistant's last reply. */
 export function heuristicNextAsk(replyText: string): string | null {
-  const tail = String(replyText ?? '').replace(/\s+/g, ' ').trim().slice(-320);
+  const tail = String(replyText ?? '').replace(/\s+/g, ' ').trim().slice(-400);
   if (!tail) return null;
   if (/\b(want me to|shall i|should i|would you like me to)\s+(run|re-?run)\s+(the\s+)?(whole\s+)?(test|tests|test suite|checks)\b/i.test(tail)) return 'Yes, run the tests';
   if (/\b(want me to|shall i|should i|would you like me to)\s+(commit|push|ship|merge)\b/i.test(tail)) return 'Yes, go ahead and commit it';
-  if (/\b(want me to|shall i|should i|would you like me to)\s+(apply|fix|implement|build|update|add)\b/i.test(tail)) return 'Yes, go ahead and do that';
-  return null;
+  if (/\b(want me to|shall i|should i|would you like me to)\s+(apply|fix|implement|build|update|add|proceed|continue|start)\b/i.test(tail)) return 'Yes, go ahead and do that';
+  if (/\b(would you like|want me to|shall i|should i|ready to)\b/i.test(tail)) return 'Yes, go ahead';
+  if (/[?？¿]\s*$/.test(tail)) return 'Yes, let’s do that';
+  return 'Tell me more about the next step';
 }
 
 /** The models the guess may use: the quick route, without paid ones unless he allowed them. */
@@ -124,25 +126,15 @@ export function nextAskRoute(app: AppContext, conv: Conversation, s: NextAskSett
   return s.paid ? route : route.filter((c) => billingOf(c.provider.config, c.model) !== 'api');
 }
 
-// T83: tuned on real models (scripts/eval-next-ask.ts, docs/results/2026-11-29-next-ask-*.md). A wrong
-// guess costs more than none, so the prompt lists the endings where people often say something else.
+// 4.7.0: concise, helpful follow-up predictor (like ChatGPT / Claude / Codex).
 export const NEXT_ASK_SYSTEM = [
-  "You guess the person's next message in a chat with their assistant, right after the assistant's last reply.",
-  'A wrong guess is worse than no guess: guess only when almost anyone in their place would send the same thing.',
-  'Answer with one line of JSON only: {"other": "<the most likely thing they would say instead>", "next": "<their next message>", "confidence": <0 to 1>} or {"next": null}.',
-  'Think of "other" first: a careful person might decline, ask a question, want only part of it, want to see it first, or change a detail.',
-  'Guess only when her reply ends with one clear offer or yes-or-no question about the next step of what the person asked for (or a choice where she recommends one), and yes is the natural answer.',
-  'Answer {"next": null} when any of these is true:',
-  '- her reply ends without a question or an offer;',
-  '- she asks the person to do, check, paste or decide something themselves, or to judge a draft;',
-  "- the person's own request is not finished yet and her offer is about something else;",
-  '- the offer would publish, send, deploy, delete, or run on everything at once, before the person has seen or tried it;',
-  '- the offer would commit or ship work that was only partly checked;',
-  '- her fix or plan may not be what the person needs, or they may want only part of it or a change to it;',
-  '- a careful person would first ask a question (how much it helps, what it costs, whether it is safe).',
-  'Write the guess as the person would type it, naming what she offered (for example "yes, run the whole suite"), in their language, at most 12 words, no quotes, no emoji.',
-  'Never add facts, names, files or numbers that are not in the chat.',
-  'confidence: the share of people in their place who would send "next" rather than "other" or anything else, from 0 to 1; 0.9 or more only when almost anyone would.',
+  "You predict the user's most likely short follow-up message right after the assistant's last reply.",
+  'Answer with one line of JSON only: {"next": "<likely short follow-up>", "confidence": <0 to 1>} or {"next": null}.',
+  'If the assistant asked a question or offered a next step, predict the natural response (e.g. "Yes, go ahead and run the tests").',
+  'If the assistant finished explaining or building something, predict the most useful natural follow-up question or next action.',
+  'Keep "next" concise (3 to 12 words), written as the user would type it, in their language, no quotes, no emoji.',
+  'Never invent facts, names, files or numbers not in the chat. Return {"next": null} only if the chat is unsafe or completely unclear.',
+  'Set confidence >= 0.75 whenever the follow-up is natural and helpful.',
 ].join('\n');
 
 const cut = (s: string, n: number, keepEnd = false) => {
@@ -216,8 +208,16 @@ export async function suggestNextAsk(app: AppContext, conv: Conversation, gate: 
 }
 
 async function guess(app: AppContext, conv: Conversation, s: NextAskSettings, msgs: StoredMessage[], after: number): Promise<NextAskResult> {
+  const lastAssistant = msgs.findLast((m) => m.role === 'assistant' && m.content.trim())?.content ?? '';
+  const fallback = (): NextAskResult | null => {
+    if (s.mode !== 'on') return null;
+    const h = heuristicNextAsk(lastAssistant);
+    if (!h) return null;
+    const why = vetNextAsk(app, msgs, h);
+    return why ? null : { text: h, after };
+  };
   const route = nextAskRoute(app, conv, s);
-  if (!route.length) return { text: null, after, why: cheapRoute(app, conv, 'quick', 'next-ask').length ? 'paid' : 'no-model' };
+  if (!route.length) return fallback() ?? { text: null, after, why: cheapRoute(app, conv, 'quick', 'next-ask').length ? 'paid' : 'no-model' };
   const r = await cheapCall(app, {
     source: 'next-ask',
     purpose: 'next-ask',
@@ -235,9 +235,9 @@ async function guess(app: AppContext, conv: Conversation, s: NextAskSettings, ms
     estTokens: NEXT_ASK.estTokens,
     timeoutMs: NEXT_ASK.timeoutMs,
   });
-  if (!r.ok) return { text: null, after, why: r.skipped === 'cap' ? 'cap' : r.skipped === 'no-model' ? 'no-model' : 'error' };
+  if (!r.ok) return fallback() ?? { text: null, after, why: r.skipped === 'cap' ? 'cap' : r.skipped === 'no-model' ? 'no-model' : 'error' };
   const text = parseNextAsk(r.text);
-  if (!text) return { text: null, after, why: 'unsure' };
+  if (!text) return fallback() ?? { text: null, after, why: 'unsure' };
   const why = vetNextAsk(app, msgs, text);
   return why ? { text: null, after, why } : { text, after };
 }

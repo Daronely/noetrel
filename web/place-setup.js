@@ -60,7 +60,7 @@ function checkRow(value, label, checked) {
   return l;
 }
 
-const ownSetup = (s) => Boolean(s && (s.answer || s.answerName !== undefined || s.answerEveryone !== undefined || s.channelIds?.length || s.skipChannelIds?.length || s.role || s.notes || s.webLookups));
+const ownSetup = (s) => Boolean(s && (s.answer || s.answerName !== undefined || s.answerEveryone !== undefined || s.alwaysRespond || s.alwaysRespondChannelIds?.length || s.channelIds?.length || s.skipChannelIds?.length || s.role || s.notes || s.webLookups));
 
 /**
  * One list editor. o: { kind: 'discord' | 'telegram', list, empty, invite, inviteNone } (CSS selectors),
@@ -86,12 +86,16 @@ export function placeEditor(o) {
     const ticked = [...box.querySelectorAll('.dcs-chan-list input[type=checkbox]:checked')].map((c) => c.value);
     const typed = v('channelIds') ? v('channelIds').value.split(/[\s,]+/).filter(Boolean) : [];
     const skipped = [...box.querySelectorAll('.dcs-skip-list input[type=checkbox]:checked')].map((c) => c.value);
+    const arTicked = [...box.querySelectorAll('.dcs-always-list input[type=checkbox]:checked')].map((c) => c.value);
+    const arTyped = v('alwaysRespondChannelIds') ? v('alwaysRespondChannelIds').value.split(/[\s,]+/).filter(Boolean) : [];
     return {
       id,
       ...(r?.name ? { name: r.name } : {}),
       ...(v('answer').value ? { answer: v('answer').value } : {}),
       ...(tri('answerName') !== undefined ? { answerName: tri('answerName') } : {}),
       ...(tri('answerEveryone') !== undefined ? { answerEveryone: tri('answerEveryone') } : {}),
+      ...(v('alwaysRespond')?.checked ? { alwaysRespond: true } : {}),
+      ...(arTicked.length || arTyped.length ? { alwaysRespondChannelIds: [...arTicked, ...arTyped] } : {}),
       ...(ticked.length || typed.length ? { channelIds: [...ticked, ...typed] } : {}),
       ...(skipped.length ? { skipChannelIds: skipped } : {}),
       ...(v('role').value.trim() ? { role: v('role').value.trim() } : {}),
@@ -241,6 +245,34 @@ export function placeEditor(o) {
         chans.append(skip);
       }
       body.append(chans);
+      const arBox = el('fieldset', 'dcs-channels');
+      arBox.append(el('legend', '', t('Always Respond Personality Mode')));
+      const arRow = el('label', 'row');
+      const arCb = el('input');
+      arCb.type = 'checkbox';
+      arCb.dataset.k = 'alwaysRespond';
+      arCb.checked = Boolean(s.alwaysRespond);
+      arRow.append(arCb, ` ${t('Respond naturally in allowed channels without being called')} `, tipButton(t('Lets her join conversations like a person in this server, including seeing images and reading PDFs or Word docs, even without an @mention or her name.')));
+      arBox.append(arRow);
+      const arPicked = new Set(s.alwaysRespondChannelIds ?? []);
+      if (r.channels.length) {
+        arBox.append(el('p', 'muted small', t('Optional: tick only the channels where Always Respond Personality Mode is allowed (none ticked = all allowed channels in this server).')));
+        const arList = el('div', 'dcs-chan-list dcs-always-list');
+        for (const c of r.channels) {
+          arList.append(checkRow(c.id, `#${c.name || c.id}`, arPicked.has(c.id)));
+          arPicked.delete(c.id);
+        }
+        for (const id of arPicked) arList.append(checkRow(id, t('channel {id}', { id: id.slice(-4) }), true));
+        arBox.append(arList);
+      } else {
+        const arIds = el('input');
+        arIds.dataset.k = 'alwaysRespondChannelIds';
+        arIds.spellcheck = false;
+        arIds.placeholder = t('e.g. 123456789012345678');
+        arIds.value = (s.alwaysRespondChannelIds ?? []).join(', ');
+        arBox.append(labelled(t('Always Respond channels (IDs, leave empty for all allowed)'), arIds));
+      }
+      body.append(arBox);
       if (r.present) body.append(checkBox(r));
     }
 

@@ -29595,5 +29595,15 @@
 "Local dev server URL to verify (e.g. http://127.0.0.1:3000):": "URL du serveur local à vérifier (ex. http://127.0.0.1:3000) :",
 "Verifying…": "Vérification…",
 "Verification failed.": "La vérification a échoué.",
-"Coding eval tasks": "Tâches d’évaluation de code"
+"Coding eval tasks": "Tâches d’évaluation de code",
+"Draft PR": "Brouillon PR",
+"Verify workspace": "Vérifier l’espace de travail",
+"Running verification gate…": "Vérification en cours…",
+"Command palette (Ctrl+K)": "Palette de commandes (Ctrl+K)",
+"Jump to command, tool, or workspace action…": "Aller à une commande, un outil ou une action de l’espace de travail…",
+"Always Respond Personality Mode": "Mode Personnalité Réponse Continue",
+"Respond naturally in allowed channels without being called": "Répondre naturellement dans les salons autorisés sans être appelée",
+"Lets her join conversations like a person in this server, including seeing images and reading PDFs or Word docs, even without an @mention or her name.": "Lui permet de participer aux conversations comme une personne sur ce serveur, en voyant les images et en lisant les PDF ou documents Word, même sans @mention ni son nom.",
+"Optional: tick only the channels where Always Respond Personality Mode is allowed (none ticked = all allowed channels in this server).": "Facultatif : cochez uniquement les salons où le Mode Personnalité Réponse Continue est autorisé (aucun coché = tous les salons autorisés de ce serveur).",
+"Always Respond channels (IDs, leave empty for all allowed)": "Salons Réponse Continue (ID, vide = tous les salons autorisés)"
 }

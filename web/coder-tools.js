@@ -222,6 +222,20 @@ export function initCoderTools({ getWorkspace, getConvId, getInput, sendText } =
       const relFile = line.slice(3).trim();
       li.append(el('span', '', line));
       if (relFile && !line.startsWith('??')) {
+        const stg = el('button', 'ghost small coder-revert-btn', t('Stage'));
+        stg.type = 'button';
+        stg.addEventListener('click', async () => {
+          const r = await fetch(`/api/workspaces/${encodeURIComponent(lastWs)}/stage`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ file: relFile, stage: true }),
+          });
+          if (r.ok) {
+            await refreshGitChip();
+            void openGitDrawer();
+          }
+        });
         const rev = el('button', 'ghost small coder-revert-btn', t('Revert'));
         rev.type = 'button';
         rev.addEventListener('click', async () => {
@@ -237,7 +251,7 @@ export function initCoderTools({ getWorkspace, getConvId, getInput, sendText } =
             void openGitDrawer();
           }
         });
-        li.append(rev);
+        li.append(stg, rev);
       }
       files.append(li);
     }
@@ -269,13 +283,21 @@ export function initCoderTools({ getWorkspace, getConvId, getInput, sendText } =
         alert(d?.error || t('Could not create isolated branch.'));
       }
     });
+    const prBtn = el('button', 'ghost small', t('Draft PR'));
+    prBtn.type = 'button';
+    prBtn.addEventListener('click', async () => {
+      const r = await fetch(`/api/workspaces/${encodeURIComponent(lastWs)}/pr-draft`, { credentials: 'same-origin' });
+      const d = r.ok ? await r.json() : null;
+      const title = d?.draft?.title || 'Update workspace';
+      fillPrompt(`Create a GitHub pull request for this branch titled "${title}" with a concise summary of our changes.`);
+    });
     const revBtn = el('button', 'ghost small', t('Review diff'));
     revBtn.type = 'button';
     revBtn.addEventListener('click', () => fillPrompt(CODER_SLASH_COMMANDS[3].prompt));
     const comBtn = el('button', 'button small', t('Commit changes'));
     comBtn.type = 'button';
     comBtn.addEventListener('click', () => fillPrompt(CODER_SLASH_COMMANDS[4].prompt));
-    acts.append(wtBtn, revBtn, comBtn);
+    acts.append(wtBtn, prBtn, revBtn, comBtn);
     drawer.append(head, files, pre, acts);
     drawer.showModal();
     try {
@@ -451,6 +473,8 @@ export function initCoderTools({ getWorkspace, getConvId, getInput, sendText } =
     const head = el('div', 'coder-git-head');
     head.append(el('strong', '', `${t('Terminal')} · ${ws}`));
     const sandboxBadge = el('span', 'muted small', '');
+    const gateBtn = el('button', 'ghost small', t('Verify workspace'));
+    gateBtn.type = 'button';
     const verifyBtn = el('button', 'ghost small', t('Verify URL'));
     verifyBtn.type = 'button';
     const memBtn = el('button', 'ghost small', t('Project memory'));
@@ -458,7 +482,7 @@ export function initCoderTools({ getWorkspace, getConvId, getInput, sendText } =
     const close = el('button', 'ghost small', t('Close'));
     close.type = 'button';
     close.addEventListener('click', () => termDlg.close());
-    head.append(sandboxBadge, verifyBtn, memBtn, close);
+    head.append(sandboxBadge, gateBtn, verifyBtn, memBtn, close);
 
     const quick = el('div', 'coder-term-quick');
     const cmdInput = el('input', 'coder-term-input');
@@ -521,6 +545,24 @@ export function initCoderTools({ getWorkspace, getConvId, getInput, sendText } =
       if (e.key === 'Enter') {
         e.preventDefault();
         void execCmd(cmdInput.value);
+      }
+    });
+
+    gateBtn.addEventListener('click', async () => {
+      out.textContent = t('Running verification gate…');
+      fixRow.hidden = true;
+      try {
+        const r = await fetch(`/api/workspaces/${encodeURIComponent(ws)}/verify-gate`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({}),
+        });
+        const d = await r.json().catch(() => null);
+        const detail = [d?.stdout, d?.stderr].filter(Boolean).join('\n').trim();
+        out.textContent = `${d?.summary || t('Verification failed.')}${detail ? `\n\n${detail}` : ''}`;
+      } catch {
+        out.textContent = t('Verification failed.');
       }
     });
 
@@ -592,11 +634,89 @@ export function initCoderTools({ getWorkspace, getConvId, getInput, sendText } =
   };
   termChip.addEventListener('click', () => void openTermDrawer());
 
+  const cmdChip = el('button', 'ghost small coder-git-chip', '⌘K');
+  cmdChip.type = 'button';
+  cmdChip.id = 'coder-cmd-chip';
+  cmdChip.title = t('Command palette (Ctrl+K)');
+  const cmdDlg = el('dialog', 'coder-cmd-dlg');
+  cmdDlg.id = 'coder-cmd-palette';
+  document.body.append(cmdDlg);
+
+  const openCmdPalette = () => {
+    cmdDlg.replaceChildren();
+    const search = el('input', 'coder-term-input');
+    search.type = 'text';
+    search.placeholder = t('Jump to command, tool, or workspace action…');
+    const list = el('div', 'coder-cmd-list');
+    const actions = [
+      { label: t('Mission control'), run: () => void openMissionDrawer() },
+      { label: t('Terminal'), run: () => void openTermDrawer() },
+      { label: t('Review diff'), run: () => void openGitDrawer() },
+      ...CODER_SLASH_COMMANDS.map((c) => ({
+        label: `${c.cmd} — ${c.desc()}`,
+        run: () => {
+          input.value = c.prompt;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.focus();
+        },
+      })),
+    ];
+    const draw = () => {
+      const q = search.value.trim().toLowerCase();
+      list.replaceChildren();
+      for (const a of actions.filter((x) => !q || x.label.toLowerCase().includes(q))) {
+        const b = el('button', 'coder-ac-item', a.label);
+        b.type = 'button';
+        b.addEventListener('click', () => {
+          cmdDlg.close();
+          a.run();
+        });
+        list.append(b);
+      }
+    };
+    search.addEventListener('input', draw);
+    search.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') cmdDlg.close();
+      else if (e.key === 'Enter') {
+        const first = list.querySelector('button');
+        if (first) {
+          e.preventDefault();
+          first.click();
+        }
+      }
+    });
+    draw();
+    cmdDlg.append(search, list);
+    cmdDlg.showModal();
+    search.focus();
+  };
+  cmdChip.addEventListener('click', openCmdPalette);
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (cmdDlg.open) cmdDlg.close();
+      else openCmdPalette();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
+      const ws = typeof getWorkspace === 'function' ? getWorkspace() : null;
+      if (ws) {
+        e.preventDefault();
+        if (termDlg.open) termDlg.close();
+        else void openTermDrawer();
+      }
+    }
+  });
+
+  const barWrap = el('div', 'coder-bar');
+  barWrap.id = 'coder-workstation-bar';
+
   const mountCoderChips = () => {
     const host = document.querySelector('#chat-head .chat-head-right, #chat-head, .chat-bar');
     if (host) {
-      if (!missionChip.parentElement) host.append(missionChip);
-      if (!termChip.parentElement) host.append(termChip);
+      if (!barWrap.parentElement) host.append(barWrap);
+      if (chip.parentElement !== barWrap) barWrap.append(chip);
+      if (missionChip.parentElement !== barWrap) barWrap.append(missionChip);
+      if (termChip.parentElement !== barWrap) barWrap.append(termChip);
+      if (cmdChip.parentElement !== barWrap) barWrap.append(cmdChip);
     }
     const ws = typeof getWorkspace === 'function' ? getWorkspace() : null;
     termChip.hidden = !ws;

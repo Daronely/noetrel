@@ -22,6 +22,10 @@ export interface DiscordServer extends PlaceSetup {
   channelIds?: string[];
   /** T206: channels she never answers in (the owner's "Stop answering there"). Threads follow their channel. */
   skipChannelIds?: string[];
+  /** 4.7.0: Always Respond Personality Mode — participate naturally in allowed channels without being called. */
+  alwaysRespond?: boolean;
+  /** 4.7.0: Restrict Always Respond Personality Mode to specific channel IDs (empty = all allowed channels in this server). */
+  alwaysRespondChannelIds?: string[];
 }
 
 export const MAX_SERVERS = MAX_PLACES;
@@ -60,7 +64,10 @@ export function cleanServers(v: unknown): DiscordServer[] {
     if (ch.length) s.channelIds = ch;
     const skip = ids(r.skipChannelIds);
     if (skip.length) s.skipChannelIds = skip;
-    if (setsSomething(s)) out.push(s);
+    if (r.alwaysRespond === true) s.alwaysRespond = true;
+    const arCh = ids(r.alwaysRespondChannelIds);
+    if (arCh.length) s.alwaysRespondChannelIds = arCh;
+    if (setsSomething(s) || s.alwaysRespond || s.alwaysRespondChannelIds?.length) out.push(s);
     if (out.length >= MAX_SERVERS) break;
   }
   return out;
@@ -76,6 +83,15 @@ export function channelAllowed(s: DiscordServer | undefined, channelId: string, 
   if (is(s?.skipChannelIds)) return false;
   if (!s?.channelIds?.length) return true;
   return is(s.channelIds);
+}
+
+/** 4.7.0: True when Always Respond Personality Mode is enabled for this guild + channel (or its parent channel for threads). */
+export function alwaysRespondInChannel(cfg: DiscordSettings, guildId: string | undefined, channelId: string, parentId?: string): boolean {
+  const s = serverOf(cfg, guildId);
+  if (!s?.alwaysRespond) return false;
+  if (s.answer === 'off' || !channelAllowed(s, channelId, parentId)) return false;
+  if (!s.alwaysRespondChannelIds?.length) return true;
+  return Boolean(s.alwaysRespondChannelIds.includes(channelId) || (parentId && s.alwaysRespondChannelIds.includes(parentId)));
 }
 
 /**

@@ -11,6 +11,10 @@ import { AUTONOMOUS_ROUTINE_TEMPLATES } from './routine-engine.ts';
 import { detectProjectSandbox } from './project-sandbox.ts';
 import { formatMobileApprovalPayload } from './mobile-approve.ts';
 import { CODING_EVAL_TASKS, scoreCodingEval } from './coding-eval.ts';
+import { buildRepoMap } from './repo-map.ts';
+import { runVerifyGate } from './verify-gate.ts';
+import { computeContextBreakdown } from './context-meter.ts';
+import { draftPullRequestInfo, parseDiffFiles, stageWorkspaceFile } from './git-hunks.ts';
 import { clearTurnCheckpoint, listTurnCheckpoints } from './turn-checkpoints.ts';
 import { createWorkspaceWorktree, formatWorkspaceGitNote, listWorkspaceFiles, listWorkspaceWorktrees, readWorkspaceDiff, readWorkspaceGit, revertWorkspaceFile } from './workspace-git.ts';
 import { isHomeChat } from './home-chat.ts';
@@ -2069,6 +2073,44 @@ export function createSaraServer(opts: ServerOptions): Server {
         risky: Boolean(body.risky),
       });
       return send(res, 200, { ok: true, payload });
+    }
+    // 4.7.0 Sprints 2 & 3: Repo Map, Verify Gate, Stage/Unstage, PR Draft, Context Meter.
+    if (a === 'workspaces' && b && c === 'repo-map' && method === 'GET' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const wsDir = join(app.dataDir, 'workspaces', b);
+      return send(res, 200, { workspace: b, ...buildRepoMap(wsDir) });
+    }
+    if (a === 'workspaces' && b && c === 'verify-gate' && method === 'POST' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const body = await readJson(req);
+      const wsDir = join(app.dataDir, 'workspaces', b);
+      const result = await runVerifyGate(wsDir, typeof body.command === 'string' ? body.command : undefined);
+      return send(res, 200, result);
+    }
+    if (a === 'workspaces' && b && c === 'stage' && method === 'POST' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const body = await readJson(req);
+      const wsDir = join(app.dataDir, 'workspaces', b);
+      const ok = stageWorkspaceFile(wsDir, String(body.file ?? ''), body.stage !== false);
+      if (!ok) throw new HttpError(400, 'Could not revert file.');
+      return send(res, 200, { ok: true });
+    }
+    if (a === 'workspaces' && b && c === 'pr-draft' && method === 'GET' && !opts.demo && !opts.member) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(b)) throw new HttpError(400, 'Invalid workspace name.');
+      const wsDir = join(app.dataDir, 'workspaces', b);
+      const draft = draftPullRequestInfo(wsDir);
+      const diff = readWorkspaceDiff(wsDir);
+      return send(res, 200, { workspace: b, draft, files: parseDiffFiles(diff) });
+    }
+    if (a === 'conversations' && b && c === 'context-meter' && method === 'GET' && !opts.demo) {
+      const msgs = app.store.messages(b);
+      let historyChars = 0;
+      let toolOutputChars = 0;
+      for (const m of msgs) {
+        if (m.role === 'tool') toolOutputChars += m.content.length;
+        else historyChars += m.content.length;
+      }
+      return send(res, 200, computeContextBreakdown({ systemChars: 4800, historyChars, toolOutputChars }));
     }
 
     // Demo (app review): the reviewer code unlocks live calls for this demo session.

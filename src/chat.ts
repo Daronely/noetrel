@@ -4,6 +4,7 @@ import { runCodeCall, runToolCall, type ToolCallEnv } from './tool-call.ts';
 import { clearTurnCheckpoint, saveTurnCheckpoint } from './turn-checkpoints.ts';
 import { upsertMissionRun } from './mission-control.ts';
 import { readProjectMemory } from './project-memory.ts';
+import { buildRepoMap } from './repo-map.ts';
 import { afterEmptyReply, afterFailedCall, type EmptyState } from './turn-failure.ts';
 import { lateNotes, stepContext, stepSystem, type StepSystemInput, type TurnContextState } from './turn-context.ts';
 import { fitSmallPrompt, smallPromptChars } from './small-prompt.ts';
@@ -2902,10 +2903,12 @@ async function* runTurnInner(app: AppContext, conversationId: string, userText: 
   }
   // Phase 78 (risk 3): coding runs record git HEAD + the dirty files' hashes per step.
   if (conv.mode === 'coding') rec.workspaceDir = wsDir;
-  // 4.6.0: auto-inject per-project conventions from <workspace>/NOETREL.md when present.
+  // 4.6.0 / 4.7.0: auto-inject per-project conventions from <workspace>/NOETREL.md and compact symbol repo map.
   if (wsDir && conv.mode === 'coding') {
     const projMem = readProjectMemory(wsDir).trim();
     if (projMem) safetyNotes.push(`(Project memory from NOETREL.md — follow these repository conventions:\n${projMem.slice(0, 3000)})`);
+    const rmap = buildRepoMap(wsDir, 2200);
+    if (rmap.summary) safetyNotes.push(`(Workspace symbol map — ${rmap.filesScanned} files scanned:\n${rmap.summary})`);
   }
 
   const memCfg = memorySettings(app);

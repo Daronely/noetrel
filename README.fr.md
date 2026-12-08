@@ -24,7 +24,7 @@
 
 **Mettre à jour :** sur un serveur Linux, `sudo noetrel update` (sauvegarde d’abord, revient en arrière s’il ne répond pas) · Docker : `sudo git pull && sudo docker compose up -d --build` · apps Windows et Mac : Réglages → Données et santé → Mises à jour · Android : Google Play. [Mettre à niveau](docs/INSTALL.md#upgrading).
 
-> **État :** 4.6.0, [Centre de mission, Terminal projet, mémoire NOETREL.md, sauvegarde optionnelle avant mise à jour et budgets désactivés par défaut](https://github.com/farena-ai/noetrel/releases/tag/v4.6.0). [Voir les nouveautés](#quoi-de-neuf)
+> **État :** 4.7.0, [Réponses prédictives, Mode Personnalité Discord, palette Ctrl+K, carte des symboles et précision de code](https://github.com/farena-ai/noetrel/releases/tag/v4.7.0). [Voir les nouveautés](#quoi-de-neuf)
 >
 > Installateur Windows : non signé ([aide SmartScreen](docs/INSTALL.md)). Le processus de publication macOS exige des téléchargements signés et notariés ; chaque compilation est vérifiée séparément. Android : [Google Play](https://play.google.com/store/apps/details?id=com.backstagecoding.sara). iPhone : [app web sur l’écran d’accueil](docs/PHONE.md).
 
@@ -167,6 +167,7 @@ Versions récentes · 6 novembre 2026. [Journal complet](CHANGELOG.md) · [Tous 
 
 | Version | Ce qui change pour vous |
 |---|---|
+| **[4.7.0](https://github.com/farena-ai/noetrel/releases/tag/v4.7.0)** | **Réponses prédictives, Discord et précision de code :** Suggestions fiables navigateur/bureau, Mode Personnalité Réponse Continue Discord (images, PDF, Word), palette `Ctrl+K`, carte de symboles, vérification avant fin, compactage en cours et brouillons PR. |
 | **[4.6.0](https://github.com/farena-ai/noetrel/releases/tag/v4.6.0)** | **Centre de mission, Terminal et mises à jour rapides :** Sauvegarde préalable optionnelle (`--no-backup`), budgets de tokens désactivés par défaut, tableau Centre de mission, Terminal projet + vérification locale, diff coloré + annulation par fichier + worktrees, mémoire `NOETREL.md`, sandboxes et évaluation de code. |
 | **[4.5.2](https://github.com/farena-ai/noetrel/releases/tag/v4.5.2)** | **Outils développeur et réponses prédictives :** Commandes `/diff`/`/test`/`/fix`/`/review`/`/commit`, sélecteur `@file`, tiroir Git diff/commit, suggestions cliquables bureau/mobile, tableau de bord modèles et mises à jour atomiques. |
 | **[4.5.1](https://github.com/farena-ai/noetrel/releases/tag/v4.5.1)** | **Onglets documents authentifiés, objectifs de quota et Docker :** Corrige « Connectez-vous d’abord » pour les PDF/documents ouverts dans un nouvel onglet, ajoute les objectifs hebdomadaires de quota, expose les API scorecard/checkpoints/git et documente Docker/Podman. |

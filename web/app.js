@@ -1614,6 +1614,11 @@ async function openConversation(id) {
   // Phase 37: an activity you're doing together here.
   if (conv.together && !together.data) together.data = await api('/together').catch(() => null);
   renderTogetherBar();
+  // 4.7.0: offer predictive next message when opening a conversation where the assistant spoke last.
+  if (!conv.activity && !state.streaming && !isGroup(conv) && !conv.offRecord && !conv.private) {
+    const lastVis = (conv.messages ?? []).findLast((m) => m.role === 'user' || m.role === 'assistant');
+    if (lastVis?.role === 'assistant' && lastVis.content?.trim()) void nextAsk.offer(conv.id);
+  }
 }
 
 /** Loads the next page of earlier messages, keeping the view where it was. */
